@@ -1,5 +1,7 @@
 let url = "views/tanimlamalar/api.php";
 let actionTable;
+const SUMMARY_KEY = "defterkodu_summary_cards_state";
+const SUMMARY_CLASS = "defterkodu-summary-hidden";
 
 $(document).ready(function () {
   // Initialize flatpickr for date inputs with Turkish locale
@@ -23,7 +25,7 @@ $(document).ready(function () {
   let datatableOptions =
     typeof getDatatableOptions === "function" ? getDatatableOptions() : {};
 
-    datatableOptions = {
+    datatableOptions = applyLengthStateSave({
         ...datatableOptions,
         processing: true,
         serverSide: true,
@@ -35,15 +37,15 @@ $(document).ready(function () {
             },
         },
         columns: [
-            { data: "id", className: "text-center" },
-            { data: "tur_adi", className: "text-center" },
-            { data: "defter_bolge", className: "text-center" },
-            { data: "defter_mahalle", className: "text-center" },
-            { data: "defter_abone_sayisi", className: "text-center" },
-            { data: "defter_api_abone_sayisi", className: "text-center" },
+            { data: "id", className: "text-center", render: function (d, t) { return t === "display" ? '<span class="row-index-badge">' + d + "</span>" : d; } },
+            { data: "tur_adi", className: "text-center", render: function (d, t) { return t === "display" ? '<span class="badge bg-light text-dark border font-size-12 px-2">' + $("<div>").text(d || "").html() + "</span>" : d; } },
+            { data: "defter_bolge", render: function (d, t) { return t === "display" && d ? '<span class="badge-group">' + $("<div>").text(d).html() + "</span>" : d; } },
+            { data: "defter_mahalle" },
+            { data: "defter_abone_sayisi", className: "text-center text-nowrap" },
+            { data: "defter_api_abone_sayisi", className: "text-center text-nowrap" },
             { data: "baslangic_tarihi", className: "text-center" },
             { data: "bitis_tarihi", className: "text-center" },
-            { data: "aciklama", className: "text-center" },
+            { data: "aciklama", className: "text-secondary font-size-12" },
             { data: "islem", className: "text-center", orderable: false },
         ],
         order: [[0, "desc"]],
@@ -56,13 +58,64 @@ $(document).ready(function () {
                 },
             },
         ],
-    };
+    });
 
-    actionTable = $("#actionTable").DataTable(datatableOptions);
+    actionTable = $("#defterKoduTable").DataTable(datatableOptions);
+
+    const $container = $("#summaryCardsContainer");
+    const $toggle = $("#btnToggleSummaryCards");
+
+    function setSummaryVisible(visible) {
+        document.documentElement.classList.toggle(SUMMARY_CLASS, !visible);
+        try { localStorage.setItem(SUMMARY_KEY, visible ? "visible" : "hidden"); } catch (e) {}
+        $toggle
+            .attr("aria-expanded", visible ? "true" : "false")
+            .attr("aria-label", visible ? "Özet kartlarını gizle" : "Özet kartlarını göster")
+            .attr("title", visible ? "Özet kartlarını gizle" : "Özet kartlarını göster")
+            .html(visible ? '<i class="bx bx-chevron-up"></i>' : '<i class="bx bx-chevron-down"></i>');
+    }
+
+    if ($container.length && $toggle.length) {
+        const hidden = document.documentElement.classList.contains(SUMMARY_CLASS);
+        $toggle.attr("aria-expanded", hidden ? "false" : "true");
+        $toggle.html(hidden ? '<i class="bx bx-chevron-down"></i>' : '<i class="bx bx-chevron-up"></i>');
+        $toggle.on("click", function () {
+            setSummaryVisible(document.documentElement.classList.contains(SUMMARY_CLASS));
+        });
+    }
+
+    $("#btnHeaderPrint").on("click", function () {
+        window.print();
+    });
+
+    $("#defterKoduTable tbody").on("click", "tr", function (e) {
+        if ($(e.target).closest("td:last-child, a, button").length) {
+            return;
+        }
+        $(this).find(".duzenle").trigger("click");
+    });
+
+    actionTable.on("xhr.dt", function () { refreshSummary(); });
 });
 
+function refreshSummary() {
+    const nf = (v) => new Intl.NumberFormat("tr-TR").format(v);
+    $.post(url, { action: "defter-kodu-ozet" }, function (res) {
+        if (res && res.status === "success" && res.summary) {
+            const s = res.summary;
+            $("#kpi_toplam").text(nf(s.toplam));
+            $("#kpi_sub_toplam").text("Bölge: " + nf(s.bolge));
+            $("#kpi_abone").text(nf(s.abone));
+            $("#kpi_api").text(nf(s.api_abone));
+            $("#kpi_sub_api").text("Sorgulanan defter: " + nf(s.api_sorgulanan));
+            $("#kpi_fark").text(nf(s.fark));
+        }
+    }, "json");
+}
+
 // Excel'e Aktar butonuna tıklandığında tüm filtrelenmiş veriyi çek
-$(document).on("click", "#btnExcelAktar", function () {
+$(document).on("click", "#btnExcelAktar", function (e) {
+    e.preventDefault();
     if (actionTable) {
         let params = actionTable.ajax.params();
         
@@ -165,6 +218,7 @@ $(document).on("click", "#actionKaydet", function () {
 
 $(document).on("click", ".duzenle", function (e) {
   e.preventDefault();
+  e.stopPropagation();
   var id = $(this).data("id");
 
   var formData = new FormData();
@@ -216,6 +270,7 @@ $(document).on("click", ".duzenle", function (e) {
 
 $(document).on("click", ".sil", function (e) {
   e.preventDefault();
+  e.stopPropagation();
   var id = $(this).data("id");
 
   swal
@@ -331,7 +386,8 @@ $(document).on("submit", "#formExcelYukle", function (e) {
 });
 
 // İcmal Butonu Tıklama
-$(document).on("click", "#btnIcmal", function () {
+$(document).on("click", "#btnIcmal", function (e) {
+    e.preventDefault();
     $("#icmalModal").modal("show");
     $("#icmalContent").html(`
         <div class="text-center p-4">
@@ -375,7 +431,7 @@ $(document).on("click", ".icmal-bolge-filter", function () {
   
   // Gelişmiş filtre inputunu bul ve değeri set et (badge görünmesi için)
   // Bölge sütunu indexi 2
-  let $filterInput = $('#actionTable thead tr.dt-filter-row th').eq(2).find('input');
+  let $filterInput = $('#defterKoduTable thead tr.dt-filter-row th').eq(2).find('input');
   
   if ($filterInput.length) {
       $filterInput.val(bolge).trigger('input');
@@ -397,7 +453,8 @@ $(document).on("click", ".icmal-bolge-filter", function () {
 });
 
 // API'den sorgula butonu tetikleyici
-$(document).on("click", "#btnApiSorgula", function () {
+$(document).on("click", "#btnApiSorgula", function (e) {
+  e.preventDefault();
   swal.fire({
     title: "Emin misiniz?",
     text: "Defter kodlarının abone sayıları API üzerinden güncellenecektir. Bu işlem birkaç saniye sürebilir.",

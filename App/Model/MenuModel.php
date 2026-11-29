@@ -376,8 +376,8 @@ class MenuModel extends Model
         $parts = explode('/', $link);
         if (count($parts) > 1) {
             $prefix = $parts[0] . '/';
-            $stmt = $this->db->prepare("SELECT * FROM {$this->table} WHERE menu_link LIKE ? AND is_active = 1 ORDER BY menu_order ASC LIMIT 1");
-            $stmt->execute([$prefix . '%']);
+            $stmt = $this->db->prepare("SELECT * FROM {$this->table} WHERE menu_link LIKE ? AND is_active = 1 ORDER BY (CASE WHEN menu_link = ? THEN 0 WHEN menu_link = ? THEN 1 ELSE 2 END), menu_order ASC LIMIT 1");
+            $stmt->execute([$prefix . '%', $prefix . 'list', $prefix . 'index']);
             $result = $stmt->fetch(PDO::FETCH_OBJ);
             if ($result) {
                 return $result;

@@ -1,184 +1,253 @@
 <?php
 require_once dirname(__DIR__, 3) . '/Autoloader.php';
-use App\Helper\Security;
+
 use App\Helper\Form;
 use App\Model\IcraDaireleriModel;
+use App\Service\Gate;
+
+if (!Gate::allows('tanimlamalar/icra-daireleri/list')) {
+    echo '<div class="container-fluid"><div class="alert alert-danger mt-3">Bu sayfa için yetkiniz bulunmamaktadır.</div></div>';
+    return;
+}
+
+$maintitle = "Tanımlamalar";
+$title = "İcra Dairesi Tanımlamaları";
 
 $Model = new IcraDaireleriModel();
-$liste = $Model->all()->orderBy('daire_adi', 'ASC')->get();
+$summary = $Model->summary((int) ($_SESSION['firma_id'] ?? 0));
+$e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 ?>
+<script>try { document.documentElement.classList.toggle('icradaireleri-summary-hidden', localStorage.getItem('icradaireleri_summary_cards_state') === 'hidden'); } catch (e) {}</script>
+<style>
+#summaryCardsContainer { overflow: hidden; max-height: 1100px; opacity: 1; transition: max-height .3s ease, opacity .3s ease, margin .3s ease; }
+.icradaireleri-summary-hidden #summaryCardsContainer { max-height: 0 !important; opacity: 0; margin-top: 0 !important; margin-bottom: 0 !important; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { #summaryCardsContainer { transition: none; } }
+#icraDaireleriTable tbody tr { cursor: pointer; }
+</style>
+
+<?php include 'layouts/breadcrumb.php'; ?>
 
 <div class="container-fluid">
-    <?php
-    $maintitle = "Tanımlamalar";
-    $title = "İcra Dairesi Tanımlamaları";
-    ?>
-    <?php include 'layouts/breadcrumb.php'; ?>
+    <div class="row align-items-center mb-3">
+        <div class="col-md-6 col-12 d-flex align-items-center gap-3">
+            <div class="p-2 bg-primary-subtle text-primary rounded-3 border border-primary-subtle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" style="width: 44px; height: 44px;">
+                <i class="bx bx-buildings fs-4 text-primary"></i>
+            </div>
+            <div>
+                <h4 class="mb-0 fw-bold text-dark font-size-16">İcra Daireleri</h4>
+                <p class="text-muted mb-0 font-size-12">İcra işlemlerinde kullanılacak daire, vergi ve IBAN bilgilerini yönetin</p>
+            </div>
+        </div>
 
-    <style>
-        .modal-content { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); }
-        .form-floating-custom .form-control:focus { box-shadow: 0 0 0 0.25rem rgba(85, 110, 230, 0.15); border-color: #556ee6; }
-        .btn-primary { background: linear-gradient(135deg, #556ee6 0%, #3452e1 100%); border: none; font-weight: 600; padding: 10px 24px; box-shadow: 0 4px 15px rgba(85, 110, 230, 0.35); }
-        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(85, 110, 230, 0.45); }
-        .daire-adi-link { cursor: pointer; color: var(--bs-primary); transition: color 0.2s ease; }
-        .daire-adi-link:hover { color: var(--bs-link-hover-color); text-decoration: underline; }
-    </style>
+        <div class="personel-action-toolbar col-md-6 col-12 d-flex align-items-center justify-content-md-end gap-2 mt-2 mt-md-0">
+            <button type="button" class="btn btn-primary top-action-btn shadow-sm text-white" id="btnEkle">
+                <i class="bx bx-plus font-size-16"></i> Yeni İcra Dairesi
+            </button>
 
-    <div class="row">
-        <div class="col-12">
-            <div class="card border-0 shadow-lg" style="border-radius: 15px; overflow: hidden;">
-                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
-                    <div>
-                        <h4 class="card-title mb-1 text-primary fw-bold">İcra Daireleri Listesi</h4>
-                        <p class="text-muted mb-0 small">İcra işlemlerinde kullanılacak daire bilgilerini yönetin.</p>
+            <button type="button" class="btn btn-outline-secondary bg-white top-icon-btn shadow-sm" id="btnToggleSummaryCards" title="Özet Kartları Göster/Gizle" aria-label="Özet kartlarını gizle" aria-expanded="true">
+                <i class="bx bx-chevron-up"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3 summary-cards-group" id="summaryCardsContainer">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-kpi-card h-100 mb-0">
+                <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="summary-kpi-label">TOPLAM DAİRE</span>
+                            <h3 class="summary-kpi-value my-1" id="kpi_toplam"><?php echo (int) $summary->toplam; ?></h3>
+                        </div>
+                        <div class="summary-kpi-icon bg-primary-subtle text-primary border border-primary-subtle">
+                            <i class="bx bx-buildings"></i>
+                        </div>
                     </div>
-                    <button type="button" id="btnEkle" class="btn btn-primary btn-rounded waves-effect waves-light shadow-sm">
-                        <i data-feather="plus-circle" class="me-1"></i> Yeni İcra Dairesi Ekle
-                    </button>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="summary-kpi-subtext" id="kpi_sub_il">İl: <?php echo (int) $summary->il_sayisi; ?></span>
+                        <button type="button" class="btn btn-sm btn-subtle-primary rounded-pill px-2 py-0 status-quick-filter d-flex align-items-center gap-1 summary-pill-btn active" data-status="all">
+                            <i class="bx bx-list-ul"></i> Tümü
+                        </button>
+                    </div>
                 </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table id="datatable-icra" class="table table-hover align-middle mb-0 datatable" style="width:100%">
-                            <thead class="bg-light">
-                                <tr>
-                                    <th class="ps-4">Daire Bilgisi</th>
-                                    <th>Konum</th>
-                                    <th>İletişim</th>
-                                    <th>Vergi Bilgileri</th>
-                                    <th class="text-center">Durum</th>
-                                    <th class="text-end pe-4">İşlemler</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($liste as $item): 
-                                    $enc_id = Security::encrypt($item->id);
-                                    $durumBadge = $item->aktif ? '<span class="badge rounded-pill bg-success-subtle text-success">Aktif</span>' : '<span class="badge rounded-pill bg-danger-subtle text-danger">Pasif</span>';
-                                ?>
-                                <tr id="row_<?php echo $item->id; ?>">
-                                    <td class="ps-4">
-                                        <div class="d-flex align-items-center">
-                                            <div class="avatar-xs me-3">
-                                                <div class="avatar-title rounded-circle bg-primary-subtle text-primary fw-bold">
-                                                    <?php echo mb_substr($item->daire_adi, 0, 1); ?>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <h5 class="font-size-14 mb-1 fw-semibold"><a href="javascript:void(0);" class="duzenle text-primary" data-id="<?php echo $enc_id; ?>"><?php echo $item->daire_adi; ?></a></h5>
-                                                <p class="text-muted mb-0 font-size-12"><?php echo $item->daire_kodu; ?></p>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <p class="mb-1 fw-medium text-dark"><?php echo $item->il; ?></p>
-                                        <p class="text-muted mb-0 font-size-12"><?php echo $item->ilce; ?></p>
-                                    </td>
-                                    <td>
-                                        <div class="d-flex flex-column gap-1">
-                                            <span class="font-size-13 text-dark d-flex align-items-center"><i data-feather="phone" class="me-1 text-primary" style="width: 14px; height: 14px;"></i><?php echo $item->telefon; ?></span>
-                                            <span class="font-size-12 text-muted d-flex align-items-center"><i data-feather="mail" class="me-1" style="width: 14px; height: 14px;"></i><?php echo $item->email; ?></span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <p class="mb-0 font-size-13 text-dark"><?php echo $item->vergi_dairesi; ?></p>
-                                        <p class="text-muted mb-0 font-size-12">No: <?php echo $item->vergi_no; ?></p>
-                                    </td>
-                                    <td class="text-center">
-                                        <?php echo $durumBadge; ?>
-                                    </td>
-                                    <td class="text-end pe-4">
-                                        <div class="dropdown">
-                                            <a href="#" class="dropdown-toggle card-drop" data-bs-toggle="dropdown" aria-expanded="false">
-                                                <i data-feather="more-horizontal" class="text-muted" style="width: 18px; height: 18px;"></i>
-                                            </a>
-                                            <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 10px;">
-                                                <li><a href="javascript:void(0);" class="dropdown-item duzenle py-2" data-id="<?php echo $enc_id; ?>"><i data-feather="edit" class="text-primary me-2" style="width: 16px; height: 16px;"></i> Düzenle</a></li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a href="javascript:void(0);" class="dropdown-item sil py-2 text-danger" data-id="<?php echo $enc_id; ?>"><i data-feather="trash-2" class="me-2" style="width: 16px; height: 16px;"></i> Sil</a></li>
-                                            </ul>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-kpi-card h-100 mb-0">
+                <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="summary-kpi-label">AKTİF DAİRE</span>
+                            <h3 class="summary-kpi-value my-1 text-success" id="kpi_aktif"><?php echo (int) $summary->aktif; ?></h3>
+                        </div>
+                        <div class="summary-kpi-icon bg-success-subtle text-success border border-success-subtle">
+                            <i class="bx bx-check-circle"></i>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="summary-kpi-subtext text-success fw-semibold">Kullanımda olan</span>
+                        <button type="button" class="btn btn-sm btn-subtle-success rounded-pill px-2 py-0 status-quick-filter d-flex align-items-center gap-1 summary-pill-btn" data-status="aktif">
+                            <i class="bx bx-check-circle"></i> Aktif
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-kpi-card h-100 mb-0">
+                <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="summary-kpi-label">PASİF DAİRE</span>
+                            <h3 class="summary-kpi-value my-1 text-danger" id="kpi_pasif"><?php echo (int) $summary->pasif; ?></h3>
+                        </div>
+                        <div class="summary-kpi-icon bg-danger-subtle text-danger border border-danger-subtle">
+                            <i class="bx bx-minus-circle"></i>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="summary-kpi-subtext text-danger fw-semibold">Devre dışı</span>
+                        <button type="button" class="btn btn-sm btn-subtle-danger rounded-pill px-2 py-0 status-quick-filter d-flex align-items-center gap-1 summary-pill-btn" data-status="pasif">
+                            <i class="bx bx-minus-circle"></i> Pasif
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-kpi-card h-100 mb-0">
+                <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="summary-kpi-label">IBAN TANIMLI</span>
+                            <h3 class="summary-kpi-value my-1 text-warning" id="kpi_iban"><?php echo (int) $summary->iban_tanimli; ?></h3>
+                        </div>
+                        <div class="summary-kpi-icon bg-warning-subtle text-warning border border-warning-subtle">
+                            <i class="bx bx-credit-card"></i>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="summary-kpi-subtext">Ödeme bilgisi hazır</span>
+                        <button type="button" class="btn btn-sm btn-subtle-warning rounded-pill px-2 py-0 status-quick-filter d-flex align-items-center gap-1 summary-pill-btn" data-status="iban_var">
+                            <i class="bx bx-filter-alt"></i> IBAN'lı
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <div class="card shadow-sm border-0" id="icraDaireleriListCard">
+        <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <div class="bg-primary-subtle text-primary rounded-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                    <i class="bx bx-list-ul font-size-18"></i>
+                </div>
+                <div>
+                    <h5 class="card-title font-size-14 fw-bold mb-0 text-dark">İcra Daireleri Listesi</h5>
+                    <p class="text-muted font-size-11 mb-0">Anlık filtreleme ve sıralama; satıra tıklayarak düzenleyebilirsiniz</p>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary bg-white shadow-sm" id="btnHeaderPrint" title="Yazdır">
+                    <i class="bx bx-printer font-size-14 me-1"></i> Yazdır
+                </button>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table id="icraDaireleriTable" class="table table-bordered table-hover nowrap align-middle w-100 mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 60px;" data-filter="none">Sıra</th>
+                            <th data-filter="string">Daire Bilgisi</th>
+                            <th data-filter="string">İl / İlçe</th>
+                            <th data-filter="string">İletişim</th>
+                            <th data-filter="string">Vergi / IBAN</th>
+                            <th class="text-center" style="width: 110px;" data-filter="select" data-filter-options="Aktif|Pasif">Durum</th>
+                            <th class="text-center" style="width: 120px;" data-filter="none">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
 
-<!-- Modal -->
+<!-- Ekle / Düzenle Modal -->
 <div class="modal fade" id="modalIcra" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
-            <div class="modal-header border-0 bg-primary py-4 px-4" style="border-radius: 20px 20px 0 0;">
-                <h5 class="modal-title text-white fw-bold" id="modalTitle"><i data-feather="home" class="me-2"></i> İcra Dairesi Ekle</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header">
+                <h5 class="modal-title fw-semibold" id="modalTitle"><i class="bx bx-buildings me-2 text-primary"></i>İcra Dairesi Ekle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
-            <div class="modal-body p-4">
+            <div class="modal-body">
                 <form id="formIcra" class="needs-validation" novalidate>
                     <input type="hidden" name="id" id="icra_id" value="0">
                     <input type="hidden" name="action" value="kaydet">
-                    
+
                     <div class="row g-3">
-                        <!-- Öncelikli / Zorunlu Alanlar -->
                         <div class="col-md-12">
-                            <?= Form::FormFloatInput("text", "daire_adi", "", "Örn: Ankara 5. İcra Dairesi", "İcra Dairesi Adı", "home", "form-control shadow-none", true) ?>
+                            <?php echo Form::FormFloatInput("text", "daire_adi", "", "Örn: Ankara 5. İcra Dairesi", "İcra Dairesi Adı", "home", "form-control", true); ?>
                         </div>
-                        
+
                         <div class="col-md-6">
-                            <?= Form::FormFloatInput("text", "vergi_dairesi", "", "Vergi Dairesi", "Vergi Dairesi", "shield", "form-control shadow-none", true) ?>
+                            <?php echo Form::FormFloatInput("text", "vergi_dairesi", "", "Vergi Dairesi", "Vergi Dairesi", "shield", "form-control", true); ?>
                         </div>
                         <div class="col-md-6">
-                            <?= Form::FormFloatInput("text", "vergi_no", "", "Vergi No", "Vergi No", "credit-card", "form-control shadow-none", true) ?>
+                            <?php echo Form::FormFloatInput("text", "vergi_no", "", "Vergi No", "Vergi No", "credit-card", "form-control", true); ?>
                         </div>
 
                         <div class="col-md-12">
-                            <?= Form::FormFloatInput("text", "iban", "TR", "TR00...", "IBAN Numarası", "hash", "form-control shadow-none mask-iban", true) ?>
-                        </div>
-
-                        <!-- Diğer Bilgiler -->
-                        <div class="col-md-6">
-                            <?= Form::FormFloatInput("text", "daire_kodu", "", "Kod", "Daire Kodu", "hash", "form-control shadow-none") ?>
-                        </div>
-                        <div class="col-md-6">
-                            <?= Form::FormFloatInput("email", "email", "", "E-posta", "E-posta", "mail", "form-control shadow-none") ?>
+                            <?php echo Form::FormFloatInput("text", "iban", "TR", "TR00...", "IBAN Numarası", "hash", "form-control mask-iban", true); ?>
                         </div>
 
                         <div class="col-md-6">
-                            <?= Form::FormFloatInput("text", "il", "", "İl Seçiniz", "İl", "map-pin", "form-control shadow-none") ?>
+                            <?php echo Form::FormFloatInput("text", "daire_kodu", "", "Kod", "Daire Kodu", "hash", "form-control"); ?>
                         </div>
                         <div class="col-md-6">
-                            <?= Form::FormFloatInput("text", "ilce", "", "İlçe Seçiniz", "İlçe", "compass", "form-control shadow-none") ?>
+                            <?php echo Form::FormFloatInput("email", "email", "", "E-posta", "E-posta", "mail", "form-control"); ?>
                         </div>
-                        
+
+                        <div class="col-md-6">
+                            <?php echo Form::FormFloatInput("text", "il", "", "İl", "İl", "map-pin", "form-control"); ?>
+                        </div>
+                        <div class="col-md-6">
+                            <?php echo Form::FormFloatInput("text", "ilce", "", "İlçe", "İlçe", "compass", "form-control"); ?>
+                        </div>
+
                         <div class="col-12">
-                            <?= Form::FormFloatTextarea("adres", "", "Tam Adres", "Adres", "map", "form-control shadow-none", false, "80px") ?>
+                            <?php echo Form::FormFloatTextarea("adres", "", "Tam Adres", "Adres", "map", "form-control", false, "80px"); ?>
                         </div>
-                        
+
                         <div class="col-md-6">
-                            <?= Form::FormFloatInput("text", "telefon", "", "Telefon", "Telefon", "phone", "form-control shadow-none") ?>
+                            <?php echo Form::FormFloatInput("text", "telefon", "", "Telefon", "Telefon", "phone", "form-control"); ?>
                         </div>
                         <div class="col-md-6">
-                            <?= Form::FormFloatInput("text", "faks", "", "Faks", "Faks", "printer", "form-control shadow-none") ?>
+                            <?php echo Form::FormFloatInput("text", "faks", "", "Faks", "Faks", "printer", "form-control"); ?>
                         </div>
-                        
-                        <div class="col-12 mt-4">
+
+                        <div class="col-12 mt-3">
                             <div class="form-check form-switch form-switch-lg p-0 ps-5 ms-2">
                                 <input class="form-check-input" type="checkbox" id="aktif" name="aktif" checked style="cursor: pointer;">
-                                <label class="form-check-label fw-medium text-dark ms-2" for="aktif" style="cursor: pointer;">Kullanılabilir / Aktif</label>
+                                <label class="form-check-label fw-medium ms-2" for="aktif" style="cursor: pointer;">Kullanılabilir / Aktif</label>
                             </div>
                         </div>
                     </div>
                 </form>
             </div>
-            <div class="modal-footer border-0 p-4">
-                <button type="button" class="btn btn-light btn-rounded px-4" data-bs-dismiss="modal">İptal</button>
-                <button type="button" id="btnKaydet" class="btn btn-primary btn-rounded px-5 shadow">Kaydet</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">İptal</button>
+                <button type="button" id="btnKaydet" class="btn btn-primary px-4 shadow-sm">Kaydet</button>
             </div>
         </div>
     </div>
 </div>
 
-<script src="views/tanimlamalar/icra-daireleri/js/script.js?v=<?php echo time(); ?>"></script>
+<script src="views/tanimlamalar/icra-daireleri/js/script.js?v=<?php echo filemtime(__DIR__ . '/js/script.js'); ?>"></script>

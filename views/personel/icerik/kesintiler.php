@@ -66,58 +66,60 @@ foreach ($kesintiler as $k) {
 
 <div class="row">
     <div class="col-12 mb-4">
-        <div class="card border">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+        <div class="card border shadow-sm" style="border-radius: 12px; overflow: hidden;">
+            <div class="card-header bg-transparent border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
                 <div class="d-flex align-items-center gap-2">
                     <div class="avatar-xs d-flex align-items-center justify-content-center bg-danger-subtle text-danger rounded-2" style="width:34px;height:34px;font-size:18px;flex-shrink:0;">
                         <i class="bx bx-minus-circle"></i>
                     </div>
                     <div>
-                        <div class="d-flex align-items-center gap-2">
-                            <h5 class="card-title mb-0 text-dark fw-bold">Personel Kesintileri</h5>
-                            <span class="badge bg-danger">Toplam: <?= number_format($toplamKesinti, 2, ',', '.') ?> TL</span>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <h5 class="card-title mb-0 text-dark font-size-14 fw-semibold">Personel Kesintileri</h5>
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">Toplam: <?= number_format($toplamKesinti, 2, ',', '.') ?> TL</span>
                             <?php if ($aktifSurekliKesinti > 0): ?>
-                                <span class="badge bg-warning text-dark"><i class="bx bx-refresh me-1"></i><?= $aktifSurekliKesinti ?>
-                                    Sürekli Kesinti</span>
+                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold"><i class="bx bx-refresh me-1"></i><?= $aktifSurekliKesinti ?> Sürekli Kesinti</span>
                             <?php endif; ?>
                         </div>
-                        <div class="small text-muted">Personele ait tüm kesinti kayıtlarını ve onay durumlarını yönetin.</div>
+                        <div class="font-size-12 text-muted">Personele ait tüm kesinti kayıtlarını ve onay durumlarını yönetin.</div>
                     </div>
                 </div>
 
-                <div class="d-flex align-items-center gap-3">
+                <div class="d-flex flex-wrap align-items-center gap-2">
                     <!-- Görünüm Modu -->
-                    <div class="segmented-control-container bg-light-subtle">
+                    <div class="segmented-control-container bg-light-subtle" style="padding: 2px;">
                         <input type="radio" class="segmented-control-input" name="kesintiViewMode" id="kesintiViewListe"
                             autocomplete="off" onchange="toggleKesintiView('liste')">
-                        <label class="segmented-control-label py-1" for="kesintiViewListe">
+                        <label class="segmented-control-label py-1 px-2 font-size-12" for="kesintiViewListe">
                             <i class="bx bx-list-ul me-1"></i>Liste
                         </label>
 
                         <input type="radio" class="segmented-control-input" name="kesintiViewMode"
                             id="kesintiViewGruplu" autocomplete="off" checked onchange="toggleKesintiView('gruplu')">
-                        <label class="segmented-control-label py-1" for="kesintiViewGruplu">
+                        <label class="segmented-control-label py-1 px-2 font-size-12" for="kesintiViewGruplu">
                             <i class="bx bx-grid-alt me-1"></i>Gruplu
                         </label>
                     </div>
 
+                    <div class="vr mx-1 d-none d-md-block" style="height: 22px; align-self: center;"></div>
+
                     <!-- İşlemler -->
                     <div class="action-container d-flex align-items-center gap-2">
                         <!-- Filtre Butonu -->
-                        <button class="btn btn-outline-dark d-flex align-items-center" type="button"
-                            data-bs-toggle="collapse" data-bs-target="#filterKesintiCollapse" aria-expanded="false">
-                            <i data-feather="filter" class="me-1" style="width:16px; height:16px;"></i> Filtrele
+                        <button class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#filterKesintiCollapse" aria-expanded="false" style="height: 34px; border-radius: 8px;">
+                            <i data-feather="filter" style="width:14px; height:14px;"></i>
+                            <span>Filtrele</span>
                         </button>
-                        <div class="vr mx-1 d-none d-xl-block" style="height: 25px; align-self: center;"></div>
 
-                        <button type="button" class="btn btn-danger d-flex align-items-center"
-                            id="btnOpenKesintiModal">
-                            <i class="bx bx-plus me-1 fs-5"></i> Yeni Kesinti Ekle
+                        <button type="button" class="btn btn-sm btn-danger d-inline-flex align-items-center gap-1 px-3"
+                            id="btnOpenKesintiModal" style="height: 34px; border-radius: 8px;">
+                            <i class="bx bx-plus font-size-16"></i>
+                            <span>Yeni Kesinti Ekle</span>
                         </button>
                     </div>
                 </div>
             </div>
-            <div class="card-body p-1">
+            <div class="card-body p-2">
                 <!-- Filtre Alanı -->
                 <?php
                 $is_filter_open = $_GET['is_kesinti_filter_open'] ?? null;
@@ -133,7 +135,7 @@ foreach ($kesintiler as $k) {
                 }
                 ?>
                 <div class="collapse border-bottom <?= $collapse_class ?>" id="filterKesintiCollapse">
-                    <div class="p-4 bg-light-subtle">
+                    <div class="px-3 py-2 bg-light-subtle rounded-2 mb-2">
                         <form id="formKesintiFilter" method="GET">
                             <?php foreach ($_GET as $key => $val): ?>
                                 <?php if (!str_starts_with($key, 'filter_kesinti_') && $key !== 'filter_mode'): ?>
@@ -142,64 +144,65 @@ foreach ($kesintiler as $k) {
                                 <?php endif; ?>
                             <?php endforeach; ?>
 
-                            <div class="row g-2 align-items-center">
-                                <!-- Mod Seçimi -->
-                                <div class="col-md-12 d-flex justify-content-end">
-                                    <div class="segmented-control-container bg-white border me-1">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <!-- Sol: Mod Seçimi -->
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span class="font-size-12 fw-semibold text-muted text-nowrap">
+                                        <i class="bx bx-filter-alt me-1 text-primary"></i>Filtre Modu:
+                                    </span>
+                                    <div class="segmented-control-container bg-white border" style="padding: 2px;">
                                         <input type="radio" class="segmented-control-input" name="filter_mode"
                                             id="modeTarih" value="tarih" <?= $filter_mode === 'tarih' ? 'checked' : '' ?>>
-                                        <label class="segmented-control-label py-2" for="modeTarih">Tarih</label>
+                                        <label class="segmented-control-label py-1 px-2 font-size-12" for="modeTarih">Tarih</label>
 
                                         <input type="radio" class="segmented-control-input" name="filter_mode"
                                             id="modeDonem" value="donem" <?= $filter_mode === 'donem' ? 'checked' : '' ?>>
-                                        <label class="segmented-control-label py-2" for="modeDonem">Dönem</label>
+                                        <label class="segmented-control-label py-1 px-2 font-size-12" for="modeDonem">Dönem</label>
 
                                         <input type="radio" class="segmented-control-input" name="filter_mode"
                                             id="modeYil" value="yil" <?= $filter_mode === 'yil' ? 'checked' : '' ?>>
-                                        <label class="segmented-control-label py-2" for="modeYil">Yıl</label>
+                                        <label class="segmented-control-label py-1 px-2 font-size-12" for="modeYil">Yıl</label>
+                                    </div>
+                                </div>
+
+                                <!-- Sağ: Seçili Mod Alanları -->
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <!-- Tarih Aralığı Inputları -->
+                                    <div class="filter-group filter-tarih <?= $filter_mode !== 'tarih' ? 'd-none' : '' ?>" style="min-width: 170px;">
+                                        <?= Form::FormFloatInput("text", "filter_kesinti_baslangic", $_GET['filter_kesinti_baslangic'] ?? '', "Başlangıç Tarihi", "Tarih Seçin", "calendar", "form-control flatpickr", false, null, "off", false, 'id="filter_kesinti_baslangic"') ?>
+                                    </div>
+                                    <div class="filter-group filter-tarih <?= $filter_mode !== 'tarih' ? 'd-none' : '' ?>" style="min-width: 170px;">
+                                        <?= Form::FormFloatInput("text", "filter_kesinti_bitis", $_GET['filter_kesinti_bitis'] ?? '', "Bitiş Tarihi", "Tarih Seçin", "calendar", "form-control flatpickr", false, null, "off", false, 'id="filter_kesinti_bitis"') ?>
                                     </div>
 
-                                <!-- Tarih Aralığı Inputları -->
-                                <div
-                                    class="col-md-2 filter-group filter-tarih <?= $filter_mode !== 'tarih' ? 'd-none' : '' ?>">
-                                    <?= Form::FormFloatInput("text", "filter_kesinti_baslangic", $_GET['filter_kesinti_baslangic'] ?? '', "Başlangıç Tarihi", "Tarih Seçin", "calendar", "form-control flatpickr", false, null, "off", false, 'id="filter_kesinti_baslangic"') ?>
-                                </div>
-                                <div
-                                    class="col-md-2 filter-group filter-tarih <?= $filter_mode !== 'tarih' ? 'd-none' : '' ?>">
-                                    <?= Form::FormFloatInput("text", "filter_kesinti_bitis", $_GET['filter_kesinti_bitis'] ?? '', "Bitiş Tarihi", "Tarih Seçin", "calendar", "form-control flatpickr", false, null, "off", false, 'id="filter_kesinti_bitis"') ?>
-                                </div>
+                                    <!-- Dönem Inputu -->
+                                    <div class="filter-group filter-donem <?= $filter_mode !== 'donem' ? 'd-none' : '' ?>" style="min-width: 220px;">
+                                        <?= Form::FormSelect2(
+                                            name: "filter_kesinti_donem",
+                                            options: ['' => 'Tüm Dönemler'] + ($tum_donemler ?? []),
+                                            selectedValue: $_GET['filter_kesinti_donem'] ?? '',
+                                            label: "Dönem Filtresi",
+                                            icon: "calendar",
+                                            valueField: '',
+                                            textField: '',
+                                            required: false,
+                                        ) ?>
+                                    </div>
 
-                                <!-- Dönem Inputu -->
-                                <div
-                                    class="col-md-2 filter-group filter-donem <?= $filter_mode !== 'donem' ? 'd-none' : '' ?>">
-                                    <?= Form::FormSelect2(
-                                        name: "filter_kesinti_donem",
-                                        options: ['' => 'Tüm Dönemler'] + ($tum_donemler ?? []),
-                                        selectedValue: $_GET['filter_kesinti_donem'] ?? '',
-                                        label: "Dönem Filtresi",
-                                        icon: "calendar",
-                                        valueField: '',
-                                        textField: '',
-                                        required: false,
-                                    ) ?>
+                                    <!-- Yıl Inputu -->
+                                    <div class="filter-group filter-yil <?= $filter_mode !== 'yil' ? 'd-none' : '' ?>" style="min-width: 160px;">
+                                        <?= Form::FormSelect2(
+                                            name: "filter_kesinti_yil",
+                                            options: $years,
+                                            selectedValue: $filter_yil,
+                                            label: "Yıl Filtresi",
+                                            icon: "calendar",
+                                            valueField: '',
+                                            textField: '',
+                                            required: false,
+                                        ) ?>
+                                    </div>
                                 </div>
-
-                                <!-- Yıl Inputu -->
-                                <div class="col-md-2 filter-group filter-yil <?= $filter_mode !== 'yil' ? 'd-none' : '' ?>">
-                                    <?= Form::FormSelect2(
-                                        name: "filter_kesinti_yil",
-                                        options: $years,
-                                        selectedValue: $filter_yil,
-                                        label: "Yıl Filtresi",
-                                        icon: "calendar",
-                                        valueField: '',
-                                        textField: '',
-                                        required: false,
-                                    ) ?>
-                                </div>
-                                </div>
-
-
                             </div>
                         </form>
                     </div>

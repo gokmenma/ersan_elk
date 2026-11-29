@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-11-29 — İcra Daireleri Listesi: Yeni Sayfa Standardına Geçiş
+- [x] `sql/2026_11_29_icra_daireleri_api_policies.sql` oluşturuldu ve yerel veritabanına uygulandı (`liste`, `ozet` API politikaları)
+- [x] `App/Model/IcraDaireleriModel.php` içine `summary()` ve `ajaxList()` metotları eklendi
+- [x] `views/tanimlamalar/icra-daireleri/api.php` içine `liste` ve `ozet` aksiyonları eklendi
+- [x] `views/tanimlamalar/icra-daireleri/list.php` ve `views/tanimlamalar/icra-daireleri/js/script.js` yeni sayfa standardı (4 KPI kartı, sıçramasız aç/kapa, server-side DataTables) ile yenilendi
+- [x] PHP sözdizimi ve model sorgu testleri doğrulandı
+- [ ] Canlı ortamda `sql/2026_11_29_icra_daireleri_api_policies.sql` scriptinin çalıştırılması
+
 ## 2026-11-26 — Personel Listesi: Yeni Sayfa Standardına Geçiş
 - [x] `views/personel/list.php` üst başlık satırı, 4 özet KPI kartı (`Toplam`, `Aktif`, `Pasif`, `Bildirim Abonesi`), `#btnToggleSummaryCards` ve `#personelListCard` yapısına dönüştürüldü
 - [x] `App/Model/PersonelModel.php` ve `views/personel/api.php` `bildirim_acik` sayımını döndürecek şekilde güncellendi
@@ -2487,3 +2495,7 @@
 - Aparat online senkron: ekibi bulunamayan "Kaçak Kontrol" departmanı personelinin online açma/kesme hareketi artık atlanmıyor; kişi bazlı stoğa (sahip_tipi=personel) yazılıyor (`AparatStokModel::kacakKontrolPersoneliMi`, `AparatStokService::otomatikOnlineSenkronize`).
 
 - Eski Demirbaş otomatik zimmet/iade/düşüm akışı (`DemirbasZimmetModel::checkAndProcessAutomaticZimmet`) artık aparat kategorisindeki demirbaşları işlemiyor; aparat stoğu yalnızca Aparat Takip defterinde tutulur. Online sorgulamadaki "Aparat Zimmeti Eksik Personeller" uyarısı bu yüzden çıkmaz.
+
+- 2026-11-29: `tanimlamalar/unvan-ucret` sayfası yeni sayfa standardına (KPI kartları, server-side DataTables, satır tıklama düzenleme) geçirildi; `unvanUcretSummary`/`unvanUcretAjaxList` eklendi; `sql/2026_11_29_unvan_ucret_liste_ozet_policies.sql` yerelde uygulandı (canlıda çalıştırılmalı).
+
+- 2026-11-29: `tanimlamalar/defter-kodu` yeni sayfa standardına geçirildi (KPI, İşlemler menüsü, aksiyon butonları); `defterKoduSummary` + `sql/2026_11_29_defter_kodu_ozet_policy.sql` (yerelde uygulandı, canlıda çalıştırılmalı).

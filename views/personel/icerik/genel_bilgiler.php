@@ -6,110 +6,99 @@ use App\Helper\Security;
 
 <div class="row g-3">
     <div class="col-12">
-        <div class="general-overview p-3 p-lg-4 mb-0">
-            <div class="d-flex align-items-start gap-3">
-                <span class="general-overview-icon"><i class="bx bx-id-card fs-3"></i></span>
-                <div><h4 class="mb-1 text-dark">Genel personel bilgileri</h4><p class="text-muted mb-0">Kimlik, iletişim, kişisel ve fiziksel bilgileri tek form üzerinden yönetin.</p></div>
-            </div>
-        <div class="personel-ai-panel mt-3 mb-0">
-            <div class="personel-ai-glow personel-ai-glow-one"></div>
-            <div class="personel-ai-glow personel-ai-glow-two"></div>
-            <button type="button" class="personel-ai-toggle <?= $id > 0 ? 'collapsed' : '' ?>" data-bs-toggle="collapse"
-                data-bs-target="#personelAiAccordionBody" aria-expanded="<?= $id > 0 ? 'false' : 'true' ?>"
-                aria-controls="personelAiAccordionBody">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="personel-ai-icon flex-shrink-0">
-                        <i class="bx bx-scan" aria-hidden="true"></i>
-                    </span>
+        <div class="general-overview px-3 py-2 mb-0">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="general-overview-icon"><i class="bx bx-id-card fs-4"></i></span>
                     <div>
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <h6 class="personel-ai-title mb-0">Personel belgelerinden yerel OCR ile doldur</h6>
-                            <span class="personel-ai-badge"><i class="bx bx-shield-quarter me-1"></i>Yerel & Güvenli</span>
-                        </div>
+                        <h5 class="mb-0 text-dark fw-semibold font-size-15">Genel personel bilgileri</h5>
+                        <p class="text-muted mb-0 font-size-12">Kimlik, iletişim, kişisel ve fiziksel bilgileri tek form üzerinden yönetin.</p>
                     </div>
                 </div>
-                <span class="personel-ai-chevron"><i class="bx bx-chevron-up"></i></span>
-            </button>
-            <div class="collapse <?= $id > 0 ? '' : 'show' ?>" id="personelAiAccordionBody">
-                <div class="personel-ai-content d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-2">
-                    <p class="personel-ai-description mb-0"><strong>Yapay zekâ kullanılmaz.</strong> Belgeler cihazınızdaki tarayıcıda OCR ile okunur; okuma için sunucuya veya dış servise gönderilmez.</p>
-                    <button type="button" class="btn personel-ai-button text-nowrap" id="btnPersonelBelgeAnalizAc">
-                        <i class="bx bx-scan me-1"></i> Yerel OCR ile Doldur
-                        <i class="bx bx-right-arrow-alt ms-1"></i>
-                    </button>
-                </div>
+                <button type="button"
+                        class="btn btn-sm personel-ocr-trigger d-inline-flex align-items-center gap-2 text-nowrap"
+                        id="btnPersonelBelgeAnalizAc"
+                        data-bs-toggle="tooltip"
+                        data-bs-placement="left"
+                        title="Yapay zekâ kullanılmaz. Belgeler tarayıcıda yerel ve güvenli olarak OCR ile okunur.">
+                    <i class="bx bx-scan font-size-16" aria-hidden="true"></i>
+                    <span>Yerel OCR ile Doldur</span>
+                    <span class="personel-ocr-pill"><i class="bx bx-shield-quarter"></i> Yerel</span>
+                </button>
             </div>
-        </div>
-        
         </div>
     </div>
     <!-- Sol Kolon: Kimlik ve Kişisel Bilgiler -->
-    <div class="col-md-6">
-        <div class="card border general-card">
+    <div class="col-lg-6 d-flex flex-column gap-3">
+        <div class="card border general-card mb-0">
             <div class="card-header bg-transparent border-bottom">
-                <div class="d-flex align-items-center gap-3"><span class="general-section-icon identity"><i class="bx bx-id-card fs-5"></i></span><div><h5 class="card-title mb-1 text-dark">Kimlik bilgileri</h5><div class="general-subtitle">Resmî kimlik ve temel bilgiler</div></div></div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="general-section-icon identity"><i class="bx bx-id-card fs-5"></i></span>
+                    <div>
+                        <h5 class="card-title mb-0 text-dark font-size-14 fw-semibold">Kimlik bilgileri</h5>
+                        <div class="general-subtitle">Resmî kimlik ve temel bilgiler</div>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-2">
+            <div class="card-body p-3">
+                <div class="row g-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormFloatInput("text", "tc_kimlik_no", $personel->tc_kimlik_no ?? "", "11 Haneli TC", "TC Kimlik No", "user", "form-control", true, 11, "off"); ?>
                     </div>
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormFloatInput("text", "dogum_tarihi", Date::dmy($personel->dogum_tarihi ?? null) ?? "", "Doğum Tarihi", "Doğum Tarihi", "calendar", "form-control flatpickr", '', '', "off"); ?>
                     </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormFloatInput("text", "adi_soyadi", $personel->adi_soyadi ?? "", "Ad Soyad", "Adı Soyadı", "user", "form-control", true); ?>
                     </div>
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormSelect2("cinsiyet", ['Erkek' => 'Erkek', 'Kadın' => 'Kadın'], $personel->cinsiyet ?? '', "Cinsiyet", "users"); ?>
                     </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormSelect2("medeni_durum", ['Evli' => 'Evli', 'Bekar' => 'Bekar'], $personel->medeni_durum ?? '', "Medeni Durum", "heart"); ?>
                     </div>
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormFloatInput("text", "kan_grubu", $personel->kan_grubu ?? "", "Kan Gr.", "Kan Grubu", "activity"); ?>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="card border mt-3 general-card">
+        <div class="card border general-card mb-0 flex-grow-1">
             <div class="card-header bg-transparent border-bottom">
-                <div class="d-flex align-items-center gap-3"><span class="general-section-icon personal"><i class="bx bx-user-circle fs-5"></i></span><div><h5 class="card-title mb-1 text-dark">Kişisel detaylar</h5><div class="general-subtitle">Aile, doğum ve çalışma tercihleri</div></div></div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="general-section-icon personal"><i class="bx bx-user-circle fs-5"></i></span>
+                    <div>
+                        <h5 class="card-title mb-0 text-dark font-size-14 fw-semibold">Kişisel detaylar</h5>
+                        <div class="general-subtitle">Aile, doğum ve çalışma tercihleri</div>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-2">
+            <div class="card-body p-3">
+                <div class="row g-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormFloatInput("text", "anne_adi", $personel->anne_adi ?? "", "Anne Adı", "Anne Adı", "user"); ?>
                     </div>
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormFloatInput("text", "baba_adi", $personel->baba_adi ?? "", "Baba Adı", "Baba Adı", "user"); ?>
                     </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormFloatInput("text", "dogum_yeri_il", $personel->dogum_yeri_il ?? "", "Doğum Yeri İl", "Doğum Yeri İl", "map-pin"); ?>
                     </div>
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormFloatInput("text", "dogum_yeri_ilce", $personel->dogum_yeri_ilce ?? "", "Doğum Yeri İlçe", "Doğum Yeri İlçe", "map-pin"); ?>
                     </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormFloatInput("text", "ehliyet_sinifi", $personel->ehliyet_sinifi ?? "", "Ehliyet Sınıfı", "Ehliyet Sınıfı", "credit-card"); ?>
                     </div>
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormSelect2("seyahat_engeli", ['Var' => 'Var', 'Yok' => 'Yok'], $personel->seyahat_engeli ?? 'Yok', "Seyahat Engeli", "truck"); ?>
                     </div>
                     <?php if (\App\Model\KesmeNobetModel::sutunVar('personel', 'telefon_nobeti_tutar')): ?>
-                        <div class="col-md-6 mb-2">
+                        <div class="col-md-12">
                             <?php echo Form::FormSelect2("telefon_nobeti_tutar", ['0' => 'Hayır', '1' => 'Evet'],
                                 (string) ($personel->telefon_nobeti_tutar ?? '0'), "Telefon Nöbeti Tutar", "phone"); ?>
-                            <small class="text-muted d-block mt-1 ms-1">Kesme/Açma modülündeki ofis telefon nöbeti bu personeller arasında dağıtılır.</small>
+                            <small class="text-muted d-block mt-1 ms-1 font-size-11">Kesme/Açma modülündeki ofis telefon nöbeti bu personeller arasında dağıtılır.</small>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -118,51 +107,57 @@ use App\Helper\Security;
     </div>
 
     <!-- Sağ Kolon: İletişim ve Diğer -->
-    <div class="col-md-6">
-        <div class="card border general-card">
+    <div class="col-lg-6 d-flex flex-column gap-3">
+        <div class="card border general-card mb-0">
             <div class="card-header bg-transparent border-bottom">
-                <div class="d-flex align-items-center gap-3"><span class="general-section-icon contact"><i class="bx bx-phone fs-5"></i></span><div><h5 class="card-title mb-1 text-dark">İletişim bilgileri</h5><div class="general-subtitle">Telefon, e-posta ve adres</div></div></div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="general-section-icon contact"><i class="bx bx-phone fs-5"></i></span>
+                    <div>
+                        <h5 class="card-title mb-0 text-dark font-size-14 fw-semibold">İletişim bilgileri</h5>
+                        <div class="general-subtitle">Telefon, e-posta ve adres</div>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-2">
+            <div class="card-body p-3">
+                <div class="row g-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormFloatInput("text", "cep_telefonu", $personel->cep_telefonu ?? "", "Cep Telefonu", "Cep Telefonu", "phone"); ?>
                     </div>
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-6">
                         <?php echo Form::FormFloatInput("text", "cep_telefonu_2", $personel->cep_telefonu_2 ?? "", "2. Cep Telefonu", "2. Cep Telefonu", "phone"); ?>
                     </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-12 mb-2">
+                    <div class="col-md-12">
                         <?php echo Form::FormFloatInput("email", "email_adresi", $personel->email_adresi ?? "", "Email", "Email", "mail", autocomplete: "new-password"); ?>
                     </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-12 mb-2">
-                        <?php echo Form::FormFloatTextarea("adres", $personel->adres ?? "", "Adres", "Adres", "map", "form-control", false, "100px", 3); ?>
+                    <div class="col-md-12">
+                        <?php echo Form::FormFloatTextarea("adres", $personel->adres ?? "", "Adres", "Adres", "map", "form-control", false, "96px", 3); ?>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="card border mt-3 general-card">
+        <div class="card border general-card mb-0 flex-grow-1">
             <div class="card-header bg-transparent border-bottom">
-                <div class="d-flex align-items-center gap-3"><span class="general-section-icon physical"><i class="bx bx-body fs-5"></i></span><div><h5 class="card-title mb-1 text-dark">Fiziksel ve diğer</h5><div class="general-subtitle">Beden ölçüleri ve ek tercihler</div></div></div>
-            </div>
-            <div class="card-body">
-                <div class="row mb-3">
-                    <div class="col-md-4 mb-2">
-                        <?php echo Form::FormFloatInput("text", "ayakkabi_numarasi", $personel->ayakkabi_numarasi ?? "", "Ayakkabı", "Ayakkabı No", "target"); ?>
-                    </div>
-                    <div class="col-md-4 mb-2">
-                        <?php echo Form::FormFloatInput("text", "ust_beden_no", $personel->ust_beden_no ?? "", "Üst", "Üst Beden", "target"); ?>
-                    </div>
-                    <div class="col-md-4 mb-2">
-                        <?php echo Form::FormFloatInput("text", "alt_beden_no", $personel->alt_beden_no ?? "", "Alt", "Alt Beden", "target"); ?>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="general-section-icon physical"><i class="bx bx-body fs-5"></i></span>
+                    <div>
+                        <h5 class="card-title mb-0 text-dark font-size-14 fw-semibold">Fiziksel ve diğer</h5>
+                        <div class="general-subtitle">Beden ölçüleri ve ek tercihler</div>
                     </div>
                 </div>
-                <div class="row mb-3">
-                    <div class="col-md-6 mb-2">
+            </div>
+            <div class="card-body p-3">
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <?php echo Form::FormFloatInput("text", "ayakkabi_numarasi", $personel->ayakkabi_numarasi ?? "", "Ayakkabı", "Ayakkabı No", "target"); ?>
+                    </div>
+                    <div class="col-md-4">
+                        <?php echo Form::FormFloatInput("text", "ust_beden_no", $personel->ust_beden_no ?? "", "Üst", "Üst Beden", "target"); ?>
+                    </div>
+                    <div class="col-md-4">
+                        <?php echo Form::FormFloatInput("text", "alt_beden_no", $personel->alt_beden_no ?? "", "Alt", "Alt Beden", "target"); ?>
+                    </div>
+                    <div class="col-md-12">
                         <?php echo Form::FormSelect2("esi_calisiyor_mu", ['Evet' => 'Evet', 'Hayır' => 'Hayır'], $personel->esi_calisiyor_mu ?? 'Hayır', "Eşi Çalışıyor Mu?", "briefcase"); ?>
                     </div>
                     <div class="col-md-6 d-none">
@@ -175,21 +170,101 @@ use App\Helper\Security;
 </div>
 
 <style>
-    #home .general-overview { background: linear-gradient(135deg, rgba(85,110,230,.12), rgba(52,195,143,.05)); border: 1px solid rgba(85,110,230,.18); border-radius: 14px; }
-    #home .general-overview .personel-ai-panel { box-shadow: none; }
-    #home .general-overview-icon { align-items: center; background: rgba(85,110,230,.12); border-radius: 12px; color: #556ee6; display: inline-flex; flex: 0 0 auto; height: 48px; justify-content: center; width: 48px; }
-    #home .general-help { background: rgba(116,120,141,.055); border-radius: 9px; color: #74788d; font-size: .78rem; padding: .65rem .8rem; }
-    #home .general-card { border: 1px solid rgba(128,137,150,.18) !important; border-radius: 14px; box-shadow: 0 .25rem .75rem rgba(18,38,63,.045); overflow: hidden; }
-    #home > .row.g-3 { align-items: flex-start; }
-    #home .general-card .card-header { background: var(--bs-body-bg,#fff); border-top: 3px solid rgba(85,110,230,.22); padding: 1rem 1.25rem; }
-    #home .general-section-icon { align-items: center; border-radius: 10px; display: inline-flex; height: 36px; justify-content: center; width: 36px; }
+    #home .general-overview {
+        background: var(--bs-card-bg, #ffffff);
+        border: 1px solid rgba(128, 137, 150, 0.2);
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(18, 38, 63, 0.04);
+    }
+    #home .general-overview-icon {
+        align-items: center;
+        background: rgba(var(--bs-primary-rgb), 0.1);
+        border-radius: 10px;
+        color: var(--bs-primary);
+        display: inline-flex;
+        flex: 0 0 auto;
+        height: 40px;
+        justify-content: center;
+        width: 40px;
+    }
+    #home .personel-ocr-trigger {
+        background: rgba(var(--bs-primary-rgb), 0.08);
+        border: 1px solid rgba(var(--bs-primary-rgb), 0.24);
+        color: var(--bs-primary);
+        border-radius: 9px;
+        padding: 7px 12px;
+        font-weight: 600;
+        font-size: 12.5px;
+        transition: all 0.18s ease;
+    }
+    #home .personel-ocr-trigger:hover,
+    #home .personel-ocr-trigger:focus {
+        background: var(--bs-primary);
+        border-color: var(--bs-primary);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb), 0.25);
+    }
+    #home .personel-ocr-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: rgba(var(--bs-primary-rgb), 0.12);
+        color: inherit;
+    }
+    #home .personel-ocr-trigger:hover .personel-ocr-pill,
+    #home .personel-ocr-trigger:focus .personel-ocr-pill {
+        background: rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+    }
+    #home .general-card {
+        border: 1px solid rgba(128, 137, 150, 0.2) !important;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(18, 38, 63, 0.04);
+        overflow: hidden;
+    }
+    #home .general-card .card-header {
+        background: transparent;
+        padding: 0.85rem 1rem;
+    }
+    #home .general-section-icon {
+        align-items: center;
+        border-radius: 9px;
+        display: inline-flex;
+        height: 34px;
+        justify-content: center;
+        width: 34px;
+        flex-shrink: 0;
+    }
     #home .general-section-icon.identity { background: rgba(85,110,230,.12); color: #556ee6; }
     #home .general-section-icon.personal { background: rgba(241,180,76,.14); color: #d89d2f; }
     #home .general-section-icon.contact { background: rgba(80,165,241,.12); color: #50a5f1; }
     #home .general-section-icon.physical { background: rgba(52,195,143,.12); color: #34c38f; }
-    #home .general-subtitle { color: #74788d; font-size: .78rem; }
-    [data-bs-theme="dark"] #home .general-overview { background: linear-gradient(135deg, rgba(85,110,230,.2), rgba(52,195,143,.07)); }
-    @media (max-width: 767.98px) { #home .general-card .card-header, #home .general-card .card-body { padding: 1rem; } }
+    #home .general-subtitle { color: #74788d; font-size: 11.5px; line-height: 1.2; margin-top: 2px; }
+    [data-bs-theme="dark"] #home .general-overview {
+        background: #232837;
+        border-color: #32394e;
+    }
+    [data-bs-theme="dark"] #home .personel-ocr-trigger {
+        background: rgba(var(--bs-primary-rgb), 0.16);
+        border-color: rgba(var(--bs-primary-rgb), 0.35);
+        color: #dbe4ff;
+    }
+    [data-bs-theme="dark"] #home .personel-ocr-trigger:hover,
+    [data-bs-theme="dark"] #home .personel-ocr-trigger:focus {
+        background: var(--bs-primary);
+        border-color: var(--bs-primary);
+        color: #ffffff;
+    }
+    @media (max-width: 767.98px) {
+        #home .general-card .card-header,
+        #home .general-card .card-body { padding: 0.85rem; }
+    }
     .personel-ai-panel {
         position: relative;
         isolation: isolate;

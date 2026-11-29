@@ -659,6 +659,191 @@ class TanimlamalarModel extends Model
         ];
     }
 
+    public function unvanUcretSummary(int $firma_id): object
+    {
+        $stmt = $this->db->prepare("
+            SELECT
+                COUNT(*) AS toplam,
+                COUNT(DISTINCT unvan_departman) AS departman,
+                COALESCE(SUM(unvan_ucret > 0), 0) AS tanimli,
+                COALESCE(SUM(unvan_ucret IS NULL OR unvan_ucret <= 0), 0) AS tanimsiz,
+                COALESCE(AVG(CASE WHEN unvan_ucret > 0 THEN unvan_ucret END), 0) AS ortalama,
+                COALESCE(MAX(unvan_ucret), 0) AS en_yuksek
+            FROM {$this->table}
+            WHERE grup = 'unvan_ucret' AND firma_id = ? AND silinme_tarihi IS NULL
+        ");
+        $stmt->execute([$firma_id]);
+        $s = $stmt->fetch(PDO::FETCH_OBJ);
+        return (object) [
+            'toplam' => (int) ($s->toplam ?? 0),
+            'departman' => (int) ($s->departman ?? 0),
+            'tanimli' => (int) ($s->tanimli ?? 0),
+            'tanimsiz' => (int) ($s->tanimsiz ?? 0),
+            'ortalama' => (float) ($s->ortalama ?? 0),
+            'en_yuksek' => (float) ($s->en_yuksek ?? 0),
+        ];
+    }
+
+    public function unvanUcretAjaxList(array $params, int $firma_id): array
+    {
+        $draw = (int) ($params['draw'] ?? 0);
+        $start = max(0, (int) ($params['start'] ?? 0));
+        $length = (int) ($params['length'] ?? 25);
+        $length = $length < 1 ? 25 : min($length, 500);
+        $search = trim((string) ($params['search']['value'] ?? ''));
+        $statusFilter = (string) ($params['status_filter'] ?? 'all');
+        $columns = $params['columns'] ?? [];
+        $orders = $params['order'] ?? [];
+
+        $where = "grup = 'unvan_ucret' AND firma_id = :firma_id AND silinme_tarihi IS NULL";
+        $bind = [':firma_id' => $firma_id];
+
+        $statusMap = [
+            'tanimli' => 'unvan_ucret > 0',
+            'tanimsiz' => '(unvan_ucret IS NULL OR unvan_ucret <= 0)',
+        ];
+        if (isset($statusMap[$statusFilter])) {
+            $where .= ' AND ' . $statusMap[$statusFilter];
+        }
+
+        if ($search !== '') {
+            $where .= ' AND (unvan_departman LIKE :search OR tur_adi LIKE :search OR aciklama LIKE :search)';
+            $bind[':search'] = '%' . $search . '%';
+        }
+
+        $textCols = [1 => 'unvan_departman', 2 => 'tur_adi', 4 => 'aciklama'];
+
+        foreach ($columns as $i => $column) {
+            $raw = trim((string) ($column['search']['value'] ?? ''));
+            if ($raw === '') {
+                continue;
+            }
+            $i = (int) $i;
+            $mode = 'contains';
+            $val = $raw;
+            if (strpos($raw, ':') !== false) {
+                [$mode, $val] = explode(':', $raw, 2);
+            }
+
+            if ($i === 3) {
+                $num = Helper::formattedMoneyToNumber($val);
+                if ($val !== '' && is_numeric($num)) {
+                    $where .= ' AND unvan_ucret = :col_3';
+                    $bind[':col_3'] = $num;
+                }
+                continue;
+            }
+
+            if (isset($textCols[$i])) {
+                $field = $textCols[$i];
+                $p = ':col_' . $i;
+                if ($mode === 'equals') {
+                    $where .= " AND {$field} = {$p}";
+                    $bind[$p] = $val;
+                } elseif ($mode === 'multi') {
+                    $items = array_values(array_filter(explode('|', $val), fn($v) => $v !== ''));
+                    if ($items) {
+                        $ph = [];
+                        foreach ($items as $k => $item) {
+                            $ph[] = $p . '_' . $k;
+                            $bind[$p . '_' . $k] = $item;
+                        }
+                        $where .= " AND {$field} IN (" . implode(',', $ph) . ')';
+                    }
+                } elseif ($mode === 'startswith') {
+                    $where .= " AND {$field} LIKE {$p}";
+                    $bind[$p] = $val . '%';
+                } elseif ($mode === 'endswith') {
+                    $where .= " AND {$field} LIKE {$p}";
+                    $bind[$p] = '%' . $val;
+                } else {
+                    $where .= " AND {$field} LIKE {$p}";
+                    $bind[$p] = '%' . $val . '%';
+                }
+            }
+        }
+
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM {$this->table} WHERE grup = 'unvan_ucret' AND firma_id = ? AND silinme_tarihi IS NULL");
+        $stmt->execute([$firma_id]);
+        $recordsTotal = (int) $stmt->fetchColumn();
+
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM {$this->table} WHERE {$where}");
+        $stmt->execute($bind);
+        $recordsFiltered = (int) $stmt->fetchColumn();
+
+        $orderMap = [1 => 'unvan_departman', 2 => 'tur_adi', 3 => 'unvan_ucret', 4 => 'aciklama'];
+        $orderBy = 'unvan_departman ASC, tur_adi ASC';
+        if (!empty($orders)) {
+            $idx = (int) ($orders[0]['column'] ?? -1);
+            $dir = strtoupper((string) ($orders[0]['dir'] ?? '')) === 'DESC' ? 'DESC' : 'ASC';
+            if (isset($orderMap[$idx])) {
+                $orderBy = "{$orderMap[$idx]} {$dir}, id DESC";
+            }
+        }
+
+        $stmt = $this->db->prepare("SELECT * FROM {$this->table} WHERE {$where} ORDER BY {$orderBy} LIMIT {$start}, {$length}");
+        $stmt->execute($bind);
+        $rows = $stmt->fetchAll(PDO::FETCH_OBJ);
+
+        $esc = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+
+        $data = [];
+        $sira = $start + 1;
+        foreach ($rows as $row) {
+            $encId = Security::encrypt($row->id);
+            $ucret = (float) ($row->unvan_ucret ?? 0);
+
+            $actions = '<div class="d-flex align-items-center justify-content-center gap-1 action-btn-group">'
+                . '<button type="button" class="btn btn-sm btn-subtle-warning table-action-btn duzenle" data-id="' . $encId . '" title="Düzenle"><i class="bx bx-pencil"></i></button>'
+                . '<button type="button" class="btn btn-sm btn-subtle-danger table-action-btn sil" data-id="' . $encId . '" data-name="' . $esc($row->tur_adi) . '" title="Sil"><i class="bx bx-trash"></i></button>'
+                . '</div>';
+
+            $data[] = [
+                'sira' => '<div class="text-center"><span class="row-index-badge">' . $sira++ . '</span></div>',
+                'departman' => '<span class="badge-group">' . $esc($row->unvan_departman ?: '---') . '</span>',
+                'tur_adi' => '<span class="fw-medium text-dark font-size-13">' . $esc($row->tur_adi) . '</span>',
+                'unvan_ucret' => '<div class="text-center text-nowrap">' . ($ucret > 0
+                    ? '<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">' . $esc(Helper::formattedMoney($ucret)) . '</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">Tanımsız</span>') . '</div>',
+                'aciklama' => '<span class="text-secondary font-size-12">' . $esc($row->aciklama) . '</span>',
+                'actions' => $actions,
+                'enc_id' => $encId,
+            ];
+        }
+
+        return [
+            'draw' => $draw,
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $data,
+        ];
+    }
+
+    public function defterKoduSummary(int $firma_id): object
+    {
+        $stmt = $this->db->prepare("
+            SELECT
+                COUNT(*) AS toplam,
+                COUNT(DISTINCT NULLIF(defter_bolge, '')) AS bolge,
+                COALESCE(SUM(defter_abone_sayisi), 0) AS abone,
+                COALESCE(SUM(defter_api_abone_sayisi), 0) AS api_abone,
+                COALESCE(SUM(defter_api_abone_sayisi IS NOT NULL), 0) AS api_sorgulanan,
+                COALESCE(SUM(CASE WHEN defter_api_abone_sayisi IS NOT NULL THEN defter_abone_sayisi - defter_api_abone_sayisi ELSE 0 END), 0) AS fark
+            FROM {$this->table}
+            WHERE grup = 'defter_kodu' AND firma_id = ? AND silinme_tarihi IS NULL
+        ");
+        $stmt->execute([$firma_id]);
+        $s = $stmt->fetch(PDO::FETCH_OBJ);
+        return (object) [
+            'toplam' => (int) ($s->toplam ?? 0),
+            'bolge' => (int) ($s->bolge ?? 0),
+            'abone' => (int) ($s->abone ?? 0),
+            'api_abone' => (int) ($s->api_abone ?? 0),
+            'api_sorgulanan' => (int) ($s->api_sorgulanan ?? 0),
+            'fark' => (int) ($s->fark ?? 0),
+        ];
+    }
+
     public function findDemirbasKategorisi(int $id, int $firma_id): ?object
     {
         $stmt = $this->db->prepare("SELECT * FROM {$this->table} WHERE id = ? AND grup = 'demirbas_kategorisi' AND firma_id = ? AND silinme_tarihi IS NULL");

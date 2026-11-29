@@ -1,87 +1,158 @@
 <?php
 
 require_once dirname(__DIR__, 2) . '/Autoloader.php';
-use App\Helper\Security;
 use App\Helper\Form;
-
 use App\Model\TanimlamalarModel;
+
+$maintitle = "Tanımlamalar";
+$title = "Defter Tanımlamaları";
+
 $Tanimlamalar = new TanimlamalarModel();
-
-$defterKodlari = $Tanimlamalar->getByGrup('defter_kodu');
-
+$summary = $Tanimlamalar->defterKoduSummary((int) ($_SESSION['firma_id'] ?? 0));
+$nf = fn($v) => number_format((float) $v, 0, ',', '.');
 ?>
+<script>try { document.documentElement.classList.toggle('defterkodu-summary-hidden', localStorage.getItem('defterkodu_summary_cards_state') === 'hidden'); } catch (e) {}</script>
+<style>
+#summaryCardsContainer { overflow: hidden; max-height: 1100px; opacity: 1; transition: max-height .3s ease, opacity .3s ease, margin .3s ease; }
+.defterkodu-summary-hidden #summaryCardsContainer { max-height: 0 !important; opacity: 0; margin-top: 0 !important; margin-bottom: 0 !important; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { #summaryCardsContainer { transition: none; } }
+#defterKoduTable tbody tr { cursor: pointer; }
+</style>
+
+<?php include 'layouts/breadcrumb.php'; ?>
 
 <div class="container-fluid">
+    <div class="row align-items-center mb-3">
+        <div class="col-md-6 col-12 d-flex align-items-center gap-3">
+            <div class="p-2 bg-primary-subtle text-primary rounded-3 border border-primary-subtle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" style="width: 44px; height: 44px;">
+                <i class="bx bx-book fs-4 text-primary"></i>
+            </div>
+            <div>
+                <h4 class="mb-0 fw-bold text-dark font-size-16">Defter Kodları</h4>
+                <p class="text-muted mb-0 font-size-12">Bölge ve mahalle bazlı defter kodları ile abone sayıları</p>
+            </div>
+        </div>
 
-    <!-- start page title -->
-    <?php
-    $maintitle = "Ana Sayfa";
-    $title = "Defter Tanımlamaları";
-    ?>
-    <?php include 'layouts/breadcrumb.php'; ?>
-    <!-- end page title -->
+        <div class="personel-action-toolbar col-md-6 col-12 d-flex align-items-center justify-content-md-end gap-2 mt-2 mt-md-0">
+            <button type="button" class="btn btn-primary top-action-btn shadow-sm text-white" id="actionEkle" data-bs-toggle="modal" data-bs-target="#actionModal">
+                <i class="bx bx-plus font-size-16"></i> Yeni Defter Kodu
+            </button>
 
-    <div class="row">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <div class="flex-grow-1">
-                        <h4 class="card-title mb-1">Defter Kodları Listesi</h4>
-                        <p class="text-muted small mb-0">Defter kodlarını görüntüleyebilir ve yeni defter kodu ekleyebilirsiniz.</p>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary bg-white top-action-btn dropdown-toggle shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bx bx-cog font-size-16"></i> İşlemler
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="#" id="btnIcmal"><i class="bx bx-list-check me-2"></i>İcmal</a></li>
+                    <li><a class="dropdown-item" href="#" id="btnExcelAktar"><i class="bx bx-download me-2"></i>Excel'e Aktar</a></li>
+                    <li><a class="dropdown-item" href="#" id="btnExcelYukle" data-bs-toggle="modal" data-bs-target="#excelModal"><i class="bx bx-upload me-2"></i>Excel'den Yükle</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="#" id="btnApiSorgula"><i class="bx bx-refresh me-2"></i>API'den Sorgula</a></li>
+                </ul>
+            </div>
+
+            <button type="button" class="btn btn-outline-secondary bg-white top-icon-btn shadow-sm" id="btnToggleSummaryCards" title="Özet Kartları Göster/Gizle" aria-label="Özet kartlarını gizle" aria-expanded="true">
+                <i class="bx bx-chevron-up"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3 summary-cards-group" id="summaryCardsContainer">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-kpi-card h-100 mb-0">
+                <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div><span class="summary-kpi-label">TOPLAM DEFTER</span><h3 class="summary-kpi-value my-1" id="kpi_toplam"><?php echo $nf($summary->toplam); ?></h3></div>
+                        <div class="summary-kpi-icon bg-primary-subtle text-primary border border-primary-subtle"><i class="bx bx-book"></i></div>
                     </div>
-
-                    <div class="d-flex flex-wrap gap-2">
-                        <button type="button" id="btnIcmal" class="btn btn-info waves-effect btn-label waves-light">
-                            <i class="bx bx-list-check label-icon"></i>İcmal
-                        </button>
-
-                        <button type="button" id="btnExcelAktar" class="btn btn-success waves-effect btn-label waves-light">
-                            <i class="bx bx-download label-icon"></i>Excel'e Aktar
-                        </button>
-
-                        <button type="button" id="btnExcelYukle" class="btn btn-success waves-effect btn-label waves-light"
-                            data-bs-toggle="modal" data-bs-target="#excelModal">
-                            <i class="bx bx-upload label-icon"></i>Excelden Yükle
-                        </button>
-
-                        <button type="button" id="btnApiSorgula" class="btn btn-warning waves-effect btn-label waves-light">
-                            <i class="bx bx-refresh label-icon"></i>Api'den Sorgula
-                        </button>
-
-                        <button type="button" id="actionEkle" class="btn btn-primary waves-effect btn-label waves-light"
-                            data-bs-toggle="modal" data-bs-target="#actionModal">
-                            <i class="bx bx-save label-icon"></i>Yeni Ekle
-                        </button>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="summary-kpi-subtext" id="kpi_sub_toplam">Bölge: <?php echo $nf($summary->bolge); ?></span>
                     </div>
-                </div>
-
-                <div class="card-body">
-                    <div class="table-responsive overflow-auto">
-                        <table id="actionTable" class="datatable table table-bordered nowrap w-100">
-                        <thead>
-                            <tr>
-                                <th class="text-center" data-data="id">Sıra</th>
-                                <th class="text-center" data-filter="number" data-data="tur_adi">Defter Kodu</th>
-                                <th class="text-center" data-filter="string" data-data="defter_bolge">Bölge</th>
-                                <th class="text-center" data-filter="string" data-data="defter_mahalle">Mahalle</th>
-                                <th class="text-center" data-filter="number" data-data="defter_abone_sayisi">Abone Sayısı</th>
-                                <th class="text-center" data-filter="number" data-data="defter_api_abone_sayisi">Api Abone Sayısı</th>
-                                <th class="text-center" data-filter="date" data-data="baslangic_tarihi">Başlangıç Tarihi</th>
-                                <th class="text-center" data-filter="date" data-data="bitis_tarihi">Bitiş Tarihi</th>
-                                <th class="text-center" data-data="aciklama">Açıklama</th>
-                                <th style="width:5%" data-data="islem" data-orderable="false">İşlem</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                        </tbody>
-                    </table>
-
                 </div>
             </div>
-        </div> <!-- end col -->
-    </div> <!-- end row -->
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-kpi-card h-100 mb-0">
+                <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div><span class="summary-kpi-label">TOPLAM ABONE</span><h3 class="summary-kpi-value my-1 text-success" id="kpi_abone"><?php echo $nf($summary->abone); ?></h3></div>
+                        <div class="summary-kpi-icon bg-success-subtle text-success border border-success-subtle"><i class="bx bx-group"></i></div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="summary-kpi-subtext" id="kpi_sub_abone">Sistemde kayıtlı abone</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-kpi-card h-100 mb-0">
+                <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div><span class="summary-kpi-label">API ABONE</span><h3 class="summary-kpi-value my-1 text-info" id="kpi_api"><?php echo $nf($summary->api_abone); ?></h3></div>
+                        <div class="summary-kpi-icon bg-info-subtle text-info border border-info-subtle"><i class="bx bx-sync"></i></div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="summary-kpi-subtext" id="kpi_sub_api">Sorgulanan defter: <?php echo $nf($summary->api_sorgulanan); ?></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-kpi-card h-100 mb-0">
+                <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div><span class="summary-kpi-label">ABONE FARKI</span><h3 class="summary-kpi-value my-1 text-warning" id="kpi_fark"><?php echo $nf($summary->fark); ?></h3></div>
+                        <div class="summary-kpi-icon bg-warning-subtle text-warning border border-warning-subtle"><i class="bx bx-git-compare"></i></div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="summary-kpi-subtext" id="kpi_sub_fark">Kayıtlı - API (sorgulananlar)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-</div> <!-- container-fluid -->
+    <div class="card shadow-sm border-0" id="defterKoduListCard">
+        <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+                <div class="bg-primary-subtle text-primary rounded-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                    <i class="bx bx-list-ul font-size-18"></i>
+                </div>
+                <div>
+                    <h5 class="card-title font-size-14 fw-bold mb-0 text-dark">Defter Kodları Listesi</h5>
+                    <p class="text-muted font-size-11 mb-0">Anlık filtreleme ve sıralama; satıra tıklayarak düzenleyebilirsiniz</p>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary bg-white shadow-sm" id="btnHeaderPrint" title="Yazdır">
+                    <i class="bx bx-printer font-size-14 me-1"></i> Yazdır
+                </button>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table id="defterKoduTable" class="table table-bordered table-hover nowrap align-middle w-100 mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 60px;" data-data="id">Sıra</th>
+                            <th class="text-center" data-filter="number" data-data="tur_adi">Defter Kodu</th>
+                            <th data-filter="string" data-data="defter_bolge">Bölge</th>
+                            <th data-filter="string" data-data="defter_mahalle">Mahalle</th>
+                            <th class="text-center" data-filter="number" data-data="defter_abone_sayisi">Abone Sayısı</th>
+                            <th class="text-center" data-filter="number" data-data="defter_api_abone_sayisi">API Abone Sayısı</th>
+                            <th class="text-center" data-filter="date" data-data="baslangic_tarihi">Başlangıç Tarihi</th>
+                            <th class="text-center" data-filter="date" data-data="bitis_tarihi">Bitiş Tarihi</th>
+                            <th data-data="aciklama">Açıklama</th>
+                            <th class="text-center" style="width: 100px;" data-data="islem" data-orderable="false">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
 
 <div class="modal fade" id="actionModal" tabindex="-1" aria-labelledby="actionModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -280,4 +351,4 @@ $defterKodlari = $Tanimlamalar->getByGrup('defter_kodu');
     </div>
 </div>
 
-<script src="views/tanimlamalar/js/defter-kodu.js?v=<?= time() ?>"></script>
+<script src="<?php echo \App\Helper\Helper::assetVersion('views/tanimlamalar/js/defter-kodu.js'); ?>"></script>

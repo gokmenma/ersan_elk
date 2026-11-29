@@ -1016,6 +1016,28 @@ if (isset($_POST["action"]) && $_POST["action"] == "bolge-kurallari-kaydet") {
     exit;
 }
 
+// Unvan Ücret Listesi (DataTables Ajax)
+if ($action === "unvan-ucret-liste") {
+    try {
+        echo json_encode($Tanimlamalar->unvanUcretAjaxList($_POST, (int) $firma_id), JSON_UNESCAPED_UNICODE);
+    } catch (\Throwable $e) {
+        error_log("unvan-ucret-liste: " . $e->getMessage());
+        echo json_encode(["draw" => (int) ($_POST["draw"] ?? 0), "recordsTotal" => 0, "recordsFiltered" => 0, "data" => [], "error" => "Unvan ücret listesi alınamadı."], JSON_UNESCAPED_UNICODE);
+    }
+    exit;
+}
+
+// Unvan Ücret Özet KPI
+if ($action === "unvan-ucret-ozet") {
+    try {
+        echo json_encode(["status" => "success", "summary" => $Tanimlamalar->unvanUcretSummary((int) $firma_id)], JSON_UNESCAPED_UNICODE);
+    } catch (\Throwable $e) {
+        error_log("unvan-ucret-ozet: " . $e->getMessage());
+        echo json_encode(["status" => "error", "message" => "Özet alınamadı."], JSON_UNESCAPED_UNICODE);
+    }
+    exit;
+}
+
 // Unvan Ücret Kaydet
 if (isset($_POST["action"]) && $_POST["action"] == "unvan-ucret-kaydet") {
     $id = Security::decrypt($_POST["unvan_ucret_id"]);
@@ -1462,6 +1484,17 @@ if (isset($_POST["action"]) && $_POST["action"] == "defter-kodu-excel-yukle") {
     exit;
 }
 
+// Defter Kodu Özet KPI
+if (isset($_POST["action"]) && $_POST["action"] == "defter-kodu-ozet") {
+    try {
+        echo json_encode(["status" => "success", "summary" => $Tanimlamalar->defterKoduSummary((int) $firma_id)], JSON_UNESCAPED_UNICODE);
+    } catch (\Throwable $e) {
+        error_log("defter-kodu-ozet: " . $e->getMessage());
+        echo json_encode(["status" => "error", "message" => "Özet alınamadı."], JSON_UNESCAPED_UNICODE);
+    }
+    exit;
+}
+
 // Defter Kodu Listesi (Server-Side)
 if (isset($_POST["action"]) && $_POST["action"] == "defter-kodu-liste") {
     $result = $Tanimlamalar->getServerSideData('defter_kodu', $_POST);
@@ -1479,24 +1512,10 @@ if (isset($_POST["action"]) && $_POST["action"] == "defter-kodu-liste") {
         $nestedData['baslangic_tarihi'] = $row->baslangic_tarihi ? date('d.m.Y', strtotime($row->baslangic_tarihi)) : '';
         $nestedData['bitis_tarihi'] = $row->bitis_tarihi ? date('d.m.Y', strtotime($row->bitis_tarihi)) : '';
         $nestedData['aciklama'] = $row->aciklama;
-        $nestedData['islem'] = '
-            <div class="flex-shrink-0">
-                <div class="dropdown align-self-start">
-                    <a class="dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                        data-bs-boundary="viewport" aria-haspopup="true" aria-expanded="false">
-                        <i class="bx bx-dots-vertical-rounded font-size-24 text-dark"></i>
-                    </a>
-                    <div class="dropdown-menu">
-                        <a href="#" class="dropdown-item duzenle"
-                            data-id="' . $enc_id . '"><span
-                                class="mdi mdi-account-edit font-size-18"></span>
-                            Düzenle</a>
-                        <a href="#" class="dropdown-item sil" data-id="' . $enc_id . '">
-                            <span class="mdi mdi-delete font-size-18"></span>
-                            Sil</a>
-                    </div>
-                </div>
-            </div>';
+        $nestedData['islem'] = '<div class="d-flex align-items-center justify-content-center gap-1 action-btn-group">'
+            . '<button type="button" class="btn btn-sm btn-subtle-warning table-action-btn duzenle" data-id="' . $enc_id . '" title="Düzenle"><i class="bx bx-pencil"></i></button>'
+            . '<button type="button" class="btn btn-sm btn-subtle-danger table-action-btn sil" data-id="' . $enc_id . '" data-name="' . htmlspecialchars((string) $row->tur_adi, ENT_QUOTES, 'UTF-8') . '" title="Sil"><i class="bx bx-trash"></i></button>'
+            . '</div>';
         $data[] = $nestedData;
     }
 

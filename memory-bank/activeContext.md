@@ -1,5 +1,11 @@
 # Active Context
 
+## İcra Daireleri Listesi (`tanimlamalar/icra-daireleri/list`) — Yeni Sayfa Standardına Geçiş (2026-11-29)
+- `App/Model/IcraDaireleriModel.php`: `summary()` ve `ajaxList()` metotları PDO parametrik bağlama ve HTML escaping ile eklendi (durum filtreleri: `all`, `aktif`, `pasif`, `iban_var`; kompozit sütun filtreleri ve sıralama).
+- `views/tanimlamalar/icra-daireleri/api.php`: `liste` ve `ozet` aksiyonları eklendi; `Gate::authorizeApiPolicy` ve `error_log` ile hata yönetimi düzenlendi.
+- `views/tanimlamalar/icra-daireleri/list.php` ve `views/tanimlamalar/icra-daireleri/js/script.js`: `AGENTS.md` Bölüm 8 standardına uygun olarak breadcrumb, üst araç çubuğu (`+ Yeni İcra Dairesi` ve `#btnToggleSummaryCards`), 4 özet KPI kartı (`Toplam Daire`, `Aktif Daire`, `Pasif Daire`, `IBAN Tanımlı`), `#icraDaireleriListCard` server-side DataTables (`applyLengthStateSave`), hızlı durum filtreleri, yazdırma ve modal üzerinden sayfa yenilemeden CRUD akışına geçirildi.
+- `sql/2026_11_29_icra_daireleri_api_policies.sql`: `tanimlamalar/icra-daireleri/api` için `liste` ve `ozet` politikaları `permission_key` üzerinden eklendi ve yerel DB'ye uygulandı.
+
 ## Personel Listesi (`personel/list`) — Yeni Sayfa Standardına Geçiş (2026-11-26)
 - `views/personel/list.php`: Sayfa üst yapısı `AGENTS.md` Bölüm 8 / `evrak-takip/list.php` standardına uyarlandı. `layouts/breadcrumb.php` sonrası üst başlık satırı (`Personel Yönetimi`, `bx-group` ikonu, sağda `+ Yeni Personel`, `Detay`, `İşlemler` dropdown ve `#btnToggleSummaryCards`), 4 adet minimal özet KPI kartı (`#summaryCardsContainer`: Toplam Personel, Aktif Personel, Pasif Personel, Bildirim Abonesi) ve `#personelListCard` DataTables liste kartı eklendi.
 - `App/Model/PersonelModel.php` (`personelSayilari`) & `views/personel/api.php` (`personel-list`): `bildirim_acik` sayımı `counts` yanıtına eklendi.

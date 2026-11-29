@@ -39,106 +39,145 @@ if (!$aktifCalismaVar && empty($calismaGecmisi) && $id > 0 && !empty($personel->
 
 <style>
     #calisma .work-overview {
-        background: linear-gradient(135deg, rgba(85, 110, 230, .13), rgba(80, 165, 241, .05));
-        border: 1px solid rgba(85, 110, 230, .18);
-        border-radius: 14px;
-        overflow: hidden;
+        background: var(--bs-card-bg, #ffffff);
+        border: 1px solid rgba(128, 137, 150, .2);
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(18, 38, 63, .04);
     }
     #calisma .work-overview-icon,
     #modalCalismaBilgi .work-guide-icon {
         align-items: center;
-        background: rgba(85, 110, 230, .12);
-        border-radius: 12px;
-        color: #556ee6;
+        background: rgba(var(--bs-primary-rgb), .1);
+        border-radius: 10px;
+        color: var(--bs-primary);
         display: inline-flex;
         flex: 0 0 auto;
-        height: 48px;
+        height: 40px;
         justify-content: center;
-        width: 48px;
+        width: 40px;
     }
-    #calisma .work-stat {
-        background: var(--bs-body-bg, #fff);
-        border: 1px solid rgba(128, 137, 150, .18);
-        border-radius: 10px;
-        min-width: 132px;
-        padding: .65rem .85rem;
+    #calisma .work-stat-chips {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem;
     }
-    #calisma .work-stat-label { color: #74788d; font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
-    #calisma .work-stat-value { color: var(--bs-heading-color, #343a40); font-size: .95rem; font-weight: 600; }
+    #calisma .work-stat-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .45rem;
+        background: #f8fafc;
+        border: 1px solid rgba(128, 137, 150, .2);
+        border-radius: 8px;
+        padding: .35rem .65rem;
+        font-size: 12px;
+        line-height: 1.2;
+    }
+    #calisma .work-stat-chip-label {
+        color: #74788d;
+        font-size: 11px;
+        font-weight: 500;
+    }
+    #calisma .work-stat-chip-value {
+        color: var(--bs-heading-color, #343a40);
+        font-weight: 600;
+        font-size: 12px;
+    }
+    #calisma .work-current-card,
+    #calisma .work-table-card {
+        border: 1px solid rgba(128, 137, 150, .2) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 2px 10px rgba(18, 38, 63, .04);
+        overflow: hidden;
+    }
+    #calisma .work-current-card .card-header,
+    #calisma .work-table-card .card-header {
+        background: transparent;
+        padding: .8rem 1rem;
+    }
     #calisma .work-summary-card {
-        background: rgba(255, 255, 255, .72);
+        background: #f8fafc;
         border: 1px solid rgba(128, 137, 150, .18) !important;
         border-radius: 10px !important;
-        padding: .8rem;
+        padding: .65rem .75rem;
     }
-    #calisma .work-summary-card .work-detail-label { color: #74788d; font-size: .72rem; margin-bottom: .35rem; white-space: nowrap; }
-    #calisma .work-summary-card .work-detail-value { color: var(--bs-heading-color, #343a40); font-size: .9rem; font-weight: 600; margin: 0; }
-    #calisma .work-table-card { border-radius: 14px !important; overflow: hidden; }
-    #calisma .work-table-card .card-header { background: var(--bs-body-bg, #fff); }
-    #calisma .work-table-card .table > :not(caption) > * > * { padding: .85rem .9rem; }
+    #calisma .work-summary-card .work-detail-label { color: #74788d; font-size: 11px; margin-bottom: .3rem; white-space: nowrap; }
+    #calisma .work-summary-card .work-detail-value { color: var(--bs-heading-color, #343a40); font-size: 13px; font-weight: 600; margin: 0; }
+    #calisma .work-table-card .table > :not(caption) > * > * { padding: .75rem .85rem; }
     #calisma .work-table-card .table thead th { color: #74788d; font-size: .75rem; letter-spacing: .025em; text-transform: uppercase; white-space: nowrap; }
     #modalCalismaBilgi .work-guide-step { border-left: 2px solid rgba(85, 110, 230, .2); padding: 0 0 1.25rem 1.25rem; position: relative; }
     #modalCalismaBilgi .work-guide-step:last-child { border-left-color: transparent; padding-bottom: 0; }
     #modalCalismaBilgi .work-guide-step::before { background: #556ee6; border: 4px solid #eef0fd; border-radius: 50%; content: ''; height: 14px; left: -8px; position: absolute; top: 3px; width: 14px; }
-    [data-bs-theme="dark"] #calisma .work-overview { background: linear-gradient(135deg, rgba(85, 110, 230, .2), rgba(80, 165, 241, .08)); }
-    [data-bs-theme="dark"] #calisma .work-summary-card { background: rgba(255, 255, 255, .035); }
+    [data-bs-theme="dark"] #calisma .work-overview { background: #232837; border-color: #32394e; }
+    [data-bs-theme="dark"] #calisma .work-stat-chip,
+    [data-bs-theme="dark"] #calisma .work-summary-card { background: rgba(255, 255, 255, .04); border-color: #32394e !important; }
     @media (max-width: 767.98px) {
-        #calisma .work-stat { flex: 1 1 calc(50% - .5rem); min-width: 0; }
         #calisma .work-table-card .card-header { align-items: stretch !important; flex-direction: column; gap: .75rem; }
         #calisma .work-table-card .card-header .btn { width: 100%; }
     }
 </style>
 
-<div class="work-overview mb-3 p-3 p-lg-4">
-    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
-        <div class="d-flex align-items-start gap-3">
-            <span class="work-overview-icon"><i class="bx bx-briefcase-alt-2 fs-3"></i></span>
+<div class="work-overview mb-3 px-3 py-2">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <span class="work-overview-icon"><i class="bx bx-briefcase-alt-2 fs-4"></i></span>
             <div>
-                <h4 class="mb-1 text-dark">Çalışma yaşam döngüsü</h4>
-                <p class="text-muted mb-0">Güncel bilgiler, ekip atamaları ve geçmiş çalışma dönemleri tek ekrandan yönetilir.</p>
+                <h5 class="mb-0 text-dark fw-semibold font-size-15">Çalışma yaşam döngüsü</h5>
+                <p class="text-muted mb-0 font-size-12">Güncel bilgiler, ekip atamaları ve geçmiş çalışma dönemleri tek ekrandan yönetilir.</p>
             </div>
         </div>
-        <button type="button" class="btn btn-outline-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#modalCalismaBilgi">
-            <i class="bx bx-help-circle me-1"></i> Tablolar nasıl çalışır?
-        </button>
-    </div>
-    <div class="d-flex flex-wrap gap-2 mt-3">
-        <div class="work-stat">
-            <div class="work-stat-label">Çalışma durumu</div>
-            <div class="work-stat-value mt-1" id="workCurrentStatus">
-                <?php if ($id <= 0): ?>
-                    <span class="text-muted">● Taslak</span>
-                <?php elseif ($aktifCalismaVar): ?>
-                    <span class="text-success">● Aktif</span>
-                <?php else: ?>
-                    <span class="text-secondary">● Pasif</span>
-                <?php endif; ?>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="work-stat-chips">
+                <div class="work-stat-chip">
+                    <span class="work-stat-chip-label">Durum:</span>
+                    <span class="work-stat-chip-value" id="workCurrentStatus">
+                        <?php if ($id <= 0): ?>
+                            <span class="text-muted">● Taslak</span>
+                        <?php elseif ($aktifCalismaVar): ?>
+                            <span class="text-success">● Aktif</span>
+                        <?php else: ?>
+                            <span class="text-secondary">● Pasif</span>
+                        <?php endif; ?>
+                    </span>
+                </div>
+                <div class="work-stat-chip">
+                    <span class="work-stat-chip-label">Aktif Ekip:</span>
+                    <span class="work-stat-chip-value"><span id="workActiveTeamCount"><?= (int) $aktifEkipSayisi ?></span> kayıt</span>
+                </div>
+                <div class="work-stat-chip">
+                    <span class="work-stat-chip-label">Geçmiş:</span>
+                    <span class="work-stat-chip-value"><span id="workHistoryCount"><?= count($calismaGecmisi) ?></span> dönem</span>
+                </div>
             </div>
-        </div>
-        <div class="work-stat">
-            <div class="work-stat-label">Aktif ekip</div>
-            <div class="work-stat-value mt-1"><span id="workActiveTeamCount"><?= (int) $aktifEkipSayisi ?></span> kayıt</div>
-        </div>
-        <div class="work-stat">
-            <div class="work-stat-label">Çalışma geçmişi</div>
-            <div class="work-stat-value mt-1"><span id="workHistoryCount"><?= count($calismaGecmisi) ?></span> dönem</div>
+            <button type="button" class="btn btn-sm btn-soft-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#modalCalismaBilgi">
+                <i class="bx bx-help-circle me-1"></i> Tablolar nasıl çalışır?
+            </button>
         </div>
     </div>
+</div>
 
-    <!-- Hidden inputs to preserve parent form submission -->
-    <input type="hidden" name="ise_giris_tarihi" value="<?= Date::dmY($personel->ise_giris_tarihi ?? Date::today()) ?>">
-    <input type="hidden" name="isten_cikis_tarihi" value="<?= Date::dmY($personel->isten_cikis_tarihi ?? null) ?>">
-    <input type="hidden" name="personel_sinifi" id="personel_sinifi" value="<?= htmlspecialchars($personel->personel_sinifi ?? 'Beyaz Yaka') ?>">
-    <input type="hidden" name="saha_takibi" id="saha_takibi" value="<?= htmlspecialchars($personel->saha_takibi ?? '0') ?>">
-    <input type="hidden" name="arac_kullanim" id="arac_kullanim" value="<?= htmlspecialchars($personel->arac_kullanim ?? 'Yok') ?>">
-    <input type="hidden" name="sgk_yapilan_firma" id="sgk_yapilan_firma" value="<?= htmlspecialchars($personel->sgk_yapilan_firma ?? 'Yok') ?>">
-    <input type="hidden" name="gorunum_modulleri" id="gorunum_modulleri" value="<?= htmlspecialchars($personel->gorunum_modulleri ?? 'bordro,personel') ?>">
+<!-- Hidden inputs to preserve parent form submission -->
+<input type="hidden" name="ise_giris_tarihi" value="<?= Date::dmY($personel->ise_giris_tarihi ?? Date::today()) ?>">
+<input type="hidden" name="isten_cikis_tarihi" value="<?= Date::dmY($personel->isten_cikis_tarihi ?? null) ?>">
+<input type="hidden" name="personel_sinifi" id="personel_sinifi" value="<?= htmlspecialchars($personel->personel_sinifi ?? 'Beyaz Yaka') ?>">
+<input type="hidden" name="saha_takibi" id="saha_takibi" value="<?= htmlspecialchars($personel->saha_takibi ?? '0') ?>">
+<input type="hidden" name="arac_kullanim" id="arac_kullanim" value="<?= htmlspecialchars($personel->arac_kullanim ?? 'Yok') ?>">
+<input type="hidden" name="sgk_yapilan_firma" id="sgk_yapilan_firma" value="<?= htmlspecialchars($personel->sgk_yapilan_firma ?? 'Yok') ?>">
+<input type="hidden" name="gorunum_modulleri" id="gorunum_modulleri" value="<?= htmlspecialchars($personel->gorunum_modulleri ?? 'bordro,personel') ?>">
 
-    <div class="border-top mt-3 pt-3">
-        <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="small fw-semibold text-dark"><i class="bx bx-calendar-check me-1 text-primary"></i> Güncel dönem bilgileri</span>
-            <span class="badge bg-primary"><i class="bx bx-check-double me-1"></i>Güncel Dönem</span>
+<div class="card border work-current-card mb-3">
+    <div class="card-header border-bottom d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+            <span class="avatar-xs d-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-2" style="width:30px;height:30px;font-size:16px;flex-shrink:0;">
+                <i class="bx bx-calendar-check"></i>
+            </span>
+            <h5 class="card-title mb-0 text-dark font-size-14 fw-semibold">Güncel dönem bilgileri</h5>
         </div>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">
+            <i class="bx bx-check-double me-1"></i>Güncel Dönem
+        </span>
+    </div>
+    <div class="card-body p-3">
         <div class="row g-2">
             <div class="col-6 col-md-4 col-xl-2"><div class="work-summary-card h-100"><div class="work-detail-label"><i class="bx bx-calendar me-1 text-primary"></i>İşe Giriş</div><p class="work-detail-value" id="display_ise_giris_tarihi"><?= Date::dmY($personel->ise_giris_tarihi ?? Date::today()) ?></p></div></div>
             <div class="col-6 col-md-4 col-xl-2"><div class="work-summary-card h-100"><div class="work-detail-label"><i class="bx bx-calendar-x me-1 text-danger"></i>İşten Çıkış</div><p class="work-detail-value" id="display_isten_cikis_tarihi"><?= !empty($personel->isten_cikis_tarihi) ? Date::dmY($personel->isten_cikis_tarihi) : '<span class="badge bg-success"><i class="bx bx-play-circle me-1"></i>Devam Ediyor</span>' ?></p></div></div>
@@ -161,7 +200,7 @@ if (!$aktifCalismaVar && empty($calismaGecmisi) && $id > 0 && !empty($personel->
                 <?= Form::FormFloatInput("text", "izin_hakedis_baslangic_tarihi", Date::dmy($personel->izin_hakedis_baslangic_tarihi ?? null) ?? "", "İlk işe giriş baz alınır", "Yıllık İzin Hakediş Baz Tarihi", "calendar", "form-control flatpickr", '', '', "off") ?>
             </div>
             <div class="col-12 col-md-7 col-lg-8">
-                <div class="small text-muted">
+                <div class="font-size-12 text-muted">
                     <i class="bx bx-info-circle me-1 text-primary"></i>
                     Boş bırakılırsa çalışma geçmişindeki dönemler (aradaki çalışılmayan boşluk günleri hariç tutularak) birleştirilir; sözleşme yenileme ve yeniden işe girişlerde önceki izin hakedişleri kesintisiz devam eder.
                 </div>
@@ -170,19 +209,19 @@ if (!$aktifCalismaVar && empty($calismaGecmisi) && $id > 0 && !empty($personel->
     </div>
 </div>
 
-<div class="row">
+<div class="row g-3">
 
     <!-- Sağ Kolon: Ekip Bilgileri -->
     <div class="col-md-12">
-        <div class="card border h-100 shadow-sm work-table-card">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+        <div class="card border h-100 work-table-card mb-0">
+            <div class="card-header border-bottom d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="avatar-xs d-flex align-items-center justify-content-center bg-warning-subtle text-warning rounded-2" style="width:34px;height:34px;font-size:18px;flex-shrink:0;">
+                    <div class="avatar-xs d-flex align-items-center justify-content-center bg-warning-subtle text-warning rounded-2" style="width:32px;height:32px;font-size:17px;flex-shrink:0;">
                         <i class="bx bx-group"></i>
                     </div>
                     <div>
-                        <h5 class="card-title mb-0 text-dark fw-bold">Ekip Atama Geçmişi</h5>
-                        <div class="small text-muted">Personelin görev aldığı ekipleri ve ekip şefliği durumunu tarih bazında yönetin.</div>
+                        <h5 class="card-title mb-0 text-dark font-size-14 fw-semibold">Ekip Atama Geçmişi</h5>
+                        <div class="font-size-12 text-muted">Personelin görev aldığı ekipleri ve ekip şefliği durumunu tarih bazında yönetin.</div>
                     </div>
                 </div>
                 <?php if ($id > 0): ?>
@@ -191,7 +230,7 @@ if (!$aktifCalismaVar && empty($calismaGecmisi) && $id > 0 && !empty($personel->
                     </button>
                 <?php endif; ?>
             </div>
-            <div class="card-body p-1">
+            <div class="card-body p-2">
                 <?php if ($id > 0): ?>
                     <div class="table-responsive">
                         <table id="tblEkipGecmisi" class="table table-hover align-middle mb-0 w-100">
@@ -255,16 +294,16 @@ if (!$aktifCalismaVar && empty($calismaGecmisi) && $id > 0 && !empty($personel->
     </div>
 
     <!-- Sağ Kolon altı: Çalışma Bilgileri Geçmişi -->
-    <div class="col-md-12 mt-3">
-        <div class="card border h-100 shadow-sm work-table-card">
-            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+    <div class="col-md-12">
+        <div class="card border h-100 work-table-card mb-0">
+            <div class="card-header border-bottom d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="avatar-xs d-flex align-items-center justify-content-center bg-warning-subtle text-warning rounded-2" style="width:34px;height:34px;font-size:18px;flex-shrink:0;">
+                    <div class="avatar-xs d-flex align-items-center justify-content-center bg-warning-subtle text-warning rounded-2" style="width:32px;height:32px;font-size:17px;flex-shrink:0;">
                         <i class="bx bx-book-open"></i>
                     </div>
                     <div>
-                        <h5 class="card-title mb-0 text-dark fw-bold">Çalışma Bilgileri Geçmişi</h5>
-                        <div class="small text-muted">SGK firması ve çalışma tercihlerini dönemler halinde kayıt altında tutun.</div>
+                        <h5 class="card-title mb-0 text-dark font-size-14 fw-semibold">Çalışma Bilgileri Geçmişi</h5>
+                        <div class="font-size-12 text-muted">SGK firması ve çalışma tercihlerini dönemler halinde kayıt altında tutun.</div>
                     </div>
                 </div>
                 <?php if ($id > 0): ?>
@@ -273,7 +312,7 @@ if (!$aktifCalismaVar && empty($calismaGecmisi) && $id > 0 && !empty($personel->
                     </button>
                 <?php endif; ?>
             </div>
-            <div class="card-body p-1">
+            <div class="card-body p-2">
                 <?php if ($id > 0): ?>
                     <div class="table-responsive">
                         <table id="tblCalismaGecmisi" class="table table-hover align-middle mb-0 w-100">

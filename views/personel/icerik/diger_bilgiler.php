@@ -4,24 +4,25 @@ use App\Helper\Form;
 
 <style>
     #diger .other-overview {
-        background: linear-gradient(135deg, rgba(85, 110, 230, .12), rgba(52, 195, 143, .05));
-        border: 1px solid rgba(85, 110, 230, .18);
-        border-radius: 14px;
+        background: var(--bs-card-bg, #ffffff);
+        border: 1px solid rgba(128, 137, 150, .2);
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(18, 38, 63, .04);
     }
     #diger .other-overview-icon, #diger .other-section-icon { align-items: center; display: inline-flex; flex: 0 0 auto; justify-content: center; }
-    #diger .other-overview-icon { background: rgba(85, 110, 230, .12); border-radius: 12px; color: #556ee6; height: 48px; width: 48px; }
+    #diger .other-overview-icon { background: rgba(var(--bs-primary-rgb), .1); border-radius: 10px; color: var(--bs-primary); height: 40px; width: 40px; }
     #diger .other-section-card {
-        border: 1px solid rgba(128, 137, 150, .18) !important;
-        border-radius: 14px;
-        box-shadow: 0 .25rem .75rem rgba(18, 38, 63, .045);
+        border: 1px solid rgba(128, 137, 150, .2) !important;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(18, 38, 63, .04);
         height: 100%;
         overflow: hidden;
         transition: border-color .2s ease, box-shadow .2s ease;
     }
-    #diger .other-section-card:hover { border-color: rgba(85, 110, 230, .32) !important; box-shadow: 0 .45rem 1rem rgba(18, 38, 63, .075); }
-    #diger .other-section-card .card-header { background: var(--bs-body-bg, #fff); padding: 1rem 1.25rem; }
-    #diger .other-section-card .card-body { padding: 1.25rem; }
-    #diger .other-section-icon { border-radius: 10px; height: 38px; width: 38px; }
+    #diger .other-section-card:hover { border-color: rgba(var(--bs-primary-rgb), .35) !important; box-shadow: 0 4px 14px rgba(18, 38, 63, .07); }
+    #diger .other-section-card .card-header { background: transparent; padding: .85rem 1rem; }
+    #diger .other-section-card .card-body { padding: 1rem; }
+    #diger .other-section-icon { border-radius: 9px; height: 34px; width: 34px; }
     #diger .other-section-icon.security { background: rgba(85, 110, 230, .12); color: #556ee6; }
     #diger .other-section-icon.mobile { background: rgba(80, 165, 241, .12); color: #50a5f1; }
     #diger .other-section-icon.reference { background: rgba(241, 180, 76, .14); color: #d89d2f; }
@@ -29,21 +30,20 @@ use App\Helper\Form;
     #diger .other-help { background: rgba(116, 120, 141, .055); border-radius: 9px; color: #74788d; font-size: .78rem; padding: .65rem .8rem; }
     #diger .password-toggle { height: 38px; margin-right: 8px; padding: .35rem .55rem; width: 38px; }
     #diger .form-floating-custom { margin-bottom: 0 !important; }
-    [data-bs-theme="dark"] #diger .other-overview { background: linear-gradient(135deg, rgba(85, 110, 230, .2), rgba(52, 195, 143, .07)); }
+    [data-bs-theme="dark"] #diger .other-overview { background: #232837; border-color: #32394e; }
     @media (max-width: 767.98px) {
-        #diger .other-section-card .card-header, #diger .other-section-card .card-body { padding: 1rem; }
+        #diger .other-section-card .card-header, #diger .other-section-card .card-body { padding: .85rem; }
     }
 </style>
 
-<div class="other-overview p-3 p-lg-4 mb-3">
-    <div class="d-flex align-items-start gap-3">
-        <span class="other-overview-icon"><i class="bx bx-id-card fs-3"></i></span>
+<div class="other-overview px-3 py-2 mb-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="other-overview-icon"><i class="bx bx-id-card fs-4"></i></span>
         <div>
-            <h4 class="mb-1 text-dark">Diğer personel bilgileri</h4>
-            <p class="text-muted mb-0">Sistem erişimi, saha uygulaması ve iletişim kurulacak kişileri bu alandan yönetin.</p>
+            <h5 class="mb-0 text-dark fw-semibold font-size-15">Diğer personel bilgileri</h5>
+            <p class="text-muted mb-0 font-size-12">Sistem erişimi, saha uygulaması ve iletişim kurulacak kişileri bu alandan yönetin.</p>
         </div>
     </div>
-   
 </div>
 
 <div class="row g-3">

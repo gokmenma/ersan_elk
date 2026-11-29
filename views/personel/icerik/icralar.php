@@ -312,11 +312,11 @@ if (!empty($icralar)) {
                                             <?php endif; ?>
                                         </div>
                                     </td>
-                                    <td class="text-primary fw-bold btn-icra-kesinti-detay" style="cursor: pointer;" data-id="<?= $i->id ?>" data-icra-dairesi="<?= htmlspecialchars($i->icra_dairesi) ?>" data-dosya-no="<?= htmlspecialchars($i->dosya_no) ?>" data-toplam-borc="<?= $i->toplam_borc ?>">
+                                    <td class="text-primary fw-bold btn-icra-kesinti-detay" style="cursor: pointer;" title="Kesinti geçmişini görüntüle" data-id="<?= $i->id ?>" data-icra-dairesi="<?= htmlspecialchars($i->icra_dairesi) ?>" data-dosya-no="<?= htmlspecialchars($i->dosya_no) ?>" data-toplam-borc="<?= $i->toplam_borc ?>">
                                         <?= number_format($i->toplam_kesilen, 2, ',', '.') ?>
                                         <small>TL</small>
                                     </td>
-                                    <td>
+                                    <td class="btn-icra-kesinti-detay" style="cursor: pointer;" title="Kesinti geçmişini görüntüle" data-id="<?= $i->id ?>" data-icra-dairesi="<?= htmlspecialchars($i->icra_dairesi) ?>" data-dosya-no="<?= htmlspecialchars($i->dosya_no) ?>" data-toplam-borc="<?= $i->toplam_borc ?>">
                                         <?php
                                         $kalanTutar = floatval($i->kalan_tutar);
                                         $kalanClass = $kalanTutar > 0 ? 'text-danger' : 'text-success';

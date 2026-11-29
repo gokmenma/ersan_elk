@@ -5,22 +5,38 @@ use App\Helper\Helper;
 
 <style>
     #finansal .finance-overview {
-        background: linear-gradient(135deg, rgba(85, 110, 230, .12), rgba(80, 165, 241, .05));
-        border: 1px solid rgba(85, 110, 230, .18); border-radius: 14px;
+        background: var(--bs-card-bg, #ffffff);
+        border: 1px solid rgba(128, 137, 150, .2);
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(18, 38, 63, .04);
     }
     #finansal .finance-overview-icon, #finansal .finance-section-icon {
         align-items: center; display: inline-flex; flex: 0 0 auto; justify-content: center;
     }
-    #finansal .finance-overview-icon { background: rgba(85, 110, 230, .12); border-radius: 12px; color: #556ee6; height: 48px; width: 48px; }
-    #finansal .finance-section-card { border: 1px solid rgba(128, 137, 150, .18) !important; border-radius: 14px; box-shadow: 0 .25rem .75rem rgba(18, 38, 63, .045); overflow: hidden; }
-    #finansal .finance-section-card .card-header { background: var(--bs-body-bg, #fff); border-top: 3px solid rgba(85, 110, 230, .28); padding: 1rem 1.25rem; }
-    #finansal .finance-section-icon { border-radius: 10px; height: 36px; width: 36px; }
+    #finansal .finance-overview-icon {
+        background: rgba(var(--bs-primary-rgb), .1);
+        border-radius: 10px;
+        color: var(--bs-primary);
+        height: 40px;
+        width: 40px;
+    }
+    #finansal .finance-section-card {
+        border: 1px solid rgba(128, 137, 150, .2) !important;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(18, 38, 63, .04);
+        overflow: hidden;
+    }
+    #finansal .finance-section-card .card-header {
+        background: transparent;
+        padding: .85rem 1rem;
+    }
+    #finansal .finance-section-icon { border-radius: 9px; height: 34px; width: 34px; }
     #finansal .finance-section-icon.bank { background: rgba(80, 165, 241, .12); color: #50a5f1; }
     #finansal .finance-section-icon.benefit { background: rgba(241, 180, 76, .14); color: #d89d2f; }
     #finansal .finance-section-icon.social { background: rgba(52, 195, 143, .12); color: #34c38f; }
-    #finansal .finance-subtitle { color: #74788d; font-size: .78rem; }
+    #finansal .finance-subtitle { color: #74788d; font-size: 11.5px; line-height: 1.2; margin-top: 2px; }
     #finansal .finance-help { background: rgba(116, 120, 141, .055); border-radius: 9px; color: #74788d; font-size: .78rem; padding: .65rem .8rem; }
-    #finansal .finance-group { background: rgba(116, 120, 141, .035); border: 1px solid rgba(128, 137, 150, .12); border-radius: 12px; padding: 1rem; }
+    #finansal .finance-group { background: #f8fafc; border: 1px solid rgba(128, 137, 150, .16); border-radius: 10px; padding: .9rem 1rem; }
     #finansal .finance-group > h6 { align-items: center; display: flex; gap: .35rem; }
     #finansal .iban-copy-field .form-control { padding-right: 3.25rem; }
     #finansal .iban-copy-button {
@@ -58,9 +74,9 @@ use App\Helper\Helper;
     #finansal .history-card { border: 1px solid rgba(128, 137, 150, .18) !important; border-radius: 14px; overflow: hidden; }
     #finansal .history-card .table > :not(caption) > * > * { padding: .8rem .9rem; }
     #finansal .history-card .table thead th { color: #74788d; font-size: .73rem; letter-spacing: .025em; text-transform: uppercase; white-space: nowrap; }
-    [data-bs-theme="dark"] #finansal .finance-overview { background: linear-gradient(135deg, rgba(85, 110, 230, .2), rgba(80, 165, 241, .08)); }
-    [data-bs-theme="dark"] #finansal .finance-group, [data-bs-theme="dark"] #finansal .social-benefit-card { background: rgba(255,255,255,.035); }
-    @media (max-width: 767.98px) { #finansal .finance-section-card .card-header, #finansal .finance-section-card .card-body { padding: 1rem; } }
+    [data-bs-theme="dark"] #finansal .finance-overview { background: #232837; border-color: #32394e; }
+    [data-bs-theme="dark"] #finansal .finance-group, [data-bs-theme="dark"] #finansal .social-benefit-card { background: rgba(255,255,255,.035); border-color: #32394e; }
+    @media (max-width: 767.98px) { #finansal .finance-section-card .card-header, #finansal .finance-section-card .card-body { padding: .85rem; } }
 
     /* Select2 Multiple Floating Label Fix */
     .form-floating-custom .select2-container--default .select2-selection--multiple {
@@ -112,28 +128,28 @@ use App\Helper\Helper;
     }
 </style>
 
-<div class="finance-overview p-3 p-lg-4 mb-3">
-    <div class="d-flex align-items-start gap-3">
-        <span class="finance-overview-icon"><i class="bx bx-wallet fs-3"></i></span>
+<div class="finance-overview px-3 py-2 mb-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="finance-overview-icon"><i class="bx bx-wallet fs-4"></i></span>
         <div>
-            <h4 class="mb-1 text-dark">Maaş ve yan haklar</h4>
-            <p class="text-muted mb-0">Banka ödeme bilgileri, kesintiler, sosyal yardımlar ve maaş geçmişini tek akışta yönetin.</p>
+            <h5 class="mb-0 text-dark fw-semibold font-size-15">Maaş ve yan haklar</h5>
+            <p class="text-muted mb-0 font-size-12">Banka ödeme bilgileri, kesintiler, sosyal yardımlar ve maaş geçmişini tek akışta yönetin.</p>
         </div>
     </div>
 </div>
 
 <div class="row g-3">
     <div class="col-md-12">
-        <div class="card border finance-section-card">
+        <div class="card border finance-section-card mb-0">
             <div class="card-header bg-transparent border-bottom">
-                <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2">
                     <span class="finance-section-icon bank"><i class="bx bx-money fs-5"></i></span>
-                    <div><h5 class="card-title mb-1 text-dark">Maaş ve banka bilgileri</h5><div class="finance-subtitle">Ödeme hesapları ve vergi matrahı devri</div></div>
+                    <div><h5 class="card-title mb-0 text-dark font-size-14 fw-semibold">Maaş ve banka bilgileri</h5><div class="finance-subtitle">Ödeme hesapları ve vergi matrahı devri</div></div>
                 </div>
             </div>
-            <div class="card-body p-3 p-lg-4">
+            <div class="card-body p-3">
                 <!-- 1. Grup: Banka Bilgileri -->
-                <div class="mb-4 finance-group">
+                <div class="mb-3 finance-group">
                     <h6 class="fw-bold text-muted mb-3"><i class="bx bx-building-house me-1 text-primary"></i>Banka bilgileri</h6>
                     <div class="row">
                         <div class="col-md-4 mb-2">

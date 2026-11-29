@@ -79,7 +79,7 @@ if ($id > 0) {
         'tabs' => [
             'kesintiler' => ['label' => 'Kesintiler', 'icon' => 'bx bx-minus-circle'],
             'ek_odemeler' => ['label' => 'Ek Ödemeler', 'icon' => 'bx bx-plus-circle'],
-            'icralar' => ['label' => 'İcralar', 'icon' => 'bx bx-gavel'],
+            'icralar' => ['label' => 'İcralar', 'icon' => 'mdi mdi-gavel'],
             'vergi_matrahlari' => ['label' => 'Vergi Matrahları', 'icon' => 'bx bx-trending-up'],
             'finansal_islemler' => ['label' => 'Hesap Hareketleri', 'icon' => 'bx bx-transfer-alt'],
         ]
@@ -290,6 +290,12 @@ foreach ($tabCategories as $catKey => $cat) {
                                             <span>Tek Sıra</span>
                                         </span>
                                     </button>
+                                    <button type="button" class="dropdown-item d-flex align-items-center justify-content-between px-3 py-2 tab-layout-switcher tab-layout-opt" data-mode="sidebar">
+                                        <span class="d-flex align-items-center gap-2 font-size-13">
+                                            <i class="bx bx-sidebar font-size-16 text-primary"></i>
+                                            <span>Sol Menü</span>
+                                        </span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -391,6 +397,12 @@ foreach ($tabCategories as $catKey => $cat) {
                                             <span>Tek Sıra</span>
                                         </span>
                                     </button>
+                                    <button type="button" class="dropdown-item d-flex align-items-center justify-content-between px-3 py-2 tab-layout-switcher tab-layout-opt" data-mode="sidebar">
+                                        <span class="d-flex align-items-center gap-2 font-size-13">
+                                            <i class="bx bx-sidebar font-size-16 text-primary"></i>
+                                            <span>Sol Menü</span>
+                                        </span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -412,50 +424,64 @@ foreach ($tabCategories as $catKey => $cat) {
                     };
 
                     window.applyTabLayout = function(mode, shouldScroll) {
-                        mode = (mode === 'single') ? 'single' : 'grouped';
+                        mode = (mode === 'single' || mode === 'sidebar') ? mode : 'grouped';
                         var groupedEl = document.getElementById('personelTabLayoutGrouped');
                         var singleEl = document.getElementById('personelTabLayoutSingle');
+                        var sidebarEl = document.getElementById('personelTabLayoutSidebar');
+                        var navWrapper = document.getElementById('personelTabNavigationWrapper');
+                        var workspaceShell = document.getElementById('personelWorkspaceShell');
 
-                        if (mode === 'single') {
-                            if (groupedEl) groupedEl.classList.add('d-none');
-                            if (singleEl) singleEl.classList.remove('d-none');
-                            document.querySelectorAll('.tab-layout-opt[data-mode="single"]').forEach(function(el){ el.classList.add('is-selected'); });
-                            document.querySelectorAll('.tab-layout-opt[data-mode="grouped"]').forEach(function(el){ el.classList.remove('is-selected'); });
+                        document.querySelectorAll('.tab-layout-opt').forEach(function(el) {
+                            el.classList.toggle('is-selected', el.getAttribute('data-mode') === mode);
+                        });
 
-                            // Senkronize et: o an aktif sekme
-                            var activeLink = document.querySelector('.subtab-nav-link.active, .single-tab-link.active, #personelTabContent > .tab-pane.active, #personelTabContent > form > .tab-pane.active');
-                            if (activeLink) {
-                                var targetId = activeLink.getAttribute('href') || ('#' + activeLink.getAttribute('id'));
+                        var activeLink = document.querySelector('.subtab-nav-link.active, .single-tab-link.active, .sidebar-tab-link.active, #personelTabContent > .tab-pane.active, #personelTabContent > form > .tab-pane.active');
+                        var targetId = activeLink ? (activeLink.getAttribute('href') || (activeLink.getAttribute('id') ? '#' + activeLink.getAttribute('id') : '')) : '';
+
+                        if (mode === 'sidebar') {
+                            document.documentElement.classList.add('personel-tabs-sidebar-mode');
+                            if (workspaceShell) workspaceShell.classList.add('is-sidebar-mode');
+                            if (sidebarEl) sidebarEl.classList.remove('d-none');
+                            if (navWrapper) navWrapper.classList.add('personel-nav-hidden-desktop');
+
+                            if (targetId && targetId !== '#') {
+                                document.querySelectorAll('.sidebar-tab-link').forEach(function(l) {
+                                    l.classList.toggle('active', l.getAttribute('href') === targetId);
+                                });
+                            }
+                        } else {
+                            document.documentElement.classList.remove('personel-tabs-sidebar-mode');
+                            if (workspaceShell) workspaceShell.classList.remove('is-sidebar-mode');
+                            if (sidebarEl) sidebarEl.classList.add('d-none');
+                            if (navWrapper) navWrapper.classList.remove('personel-nav-hidden-desktop');
+
+                            if (mode === 'single') {
+                                if (groupedEl) groupedEl.classList.add('d-none');
+                                if (singleEl) singleEl.classList.remove('d-none');
+
                                 if (targetId && targetId !== '#') {
-                                    document.querySelectorAll('#singleRowTabs .single-tab-link').forEach(function(l){ l.classList.remove('active'); });
+                                    document.querySelectorAll('#singleRowTabs .single-tab-link').forEach(function(l) { l.classList.remove('active'); });
                                     var matchLink = document.querySelector('#singleRowTabs .single-tab-link[href="' + targetId + '"]');
                                     if (matchLink) matchLink.classList.add('active');
                                 }
-                            }
-                            if (shouldScroll) {
-                                setTimeout(window.scrollSingleTabIntoView, 60);
-                            }
-                        } else {
-                            if (singleEl) singleEl.classList.add('d-none');
-                            if (groupedEl) groupedEl.classList.remove('d-none');
-                            document.querySelectorAll('.tab-layout-opt[data-mode="grouped"]').forEach(function(el){ el.classList.add('is-selected'); });
-                            document.querySelectorAll('.tab-layout-opt[data-mode="single"]').forEach(function(el){ el.classList.remove('is-selected'); });
+                                if (shouldScroll) {
+                                    setTimeout(window.scrollSingleTabIntoView, 60);
+                                }
+                            } else {
+                                if (singleEl) singleEl.classList.add('d-none');
+                                if (groupedEl) groupedEl.classList.remove('d-none');
 
-                            // Senkronize et: o an aktif sekme ve kategorisi
-                            var activeLink = document.querySelector('.single-tab-link.active, .subtab-nav-link.active, #personelTabContent > .tab-pane.active, #personelTabContent > form > .tab-pane.active');
-                            if (activeLink) {
-                                var targetId = activeLink.getAttribute('href') || ('#' + activeLink.getAttribute('id'));
                                 if (targetId && targetId !== '#') {
-                                    document.querySelectorAll('.subtab-nav-link').forEach(function(l){ l.classList.remove('active'); });
+                                    document.querySelectorAll('.subtab-nav-link').forEach(function(l) { l.classList.remove('active'); });
                                     var matchSubLink = document.querySelector('.subtab-nav-link[href="' + targetId + '"]');
                                     if (matchSubLink) {
                                         matchSubLink.classList.add('active');
                                         var catKey = matchSubLink.getAttribute('data-category');
                                         if (catKey) {
-                                            document.querySelectorAll('.btn-category-pill').forEach(function(p){ p.classList.remove('active'); });
+                                            document.querySelectorAll('.btn-category-pill').forEach(function(p) { p.classList.remove('active'); });
                                             var catBtn = document.querySelector('.btn-category-pill[data-category-target="' + catKey + '"]');
                                             if (catBtn) catBtn.classList.add('active');
-                                            document.querySelectorAll('.subtab-group').forEach(function(g){ g.classList.add('d-none'); g.classList.remove('d-flex'); });
+                                            document.querySelectorAll('.subtab-group').forEach(function(g) { g.classList.add('d-none'); g.classList.remove('d-flex'); });
                                             var catGroup = document.getElementById('subtabs-' + catKey);
                                             if (catGroup) { catGroup.classList.remove('d-none'); catGroup.classList.add('d-flex'); }
                                         }
@@ -465,29 +491,50 @@ foreach ($tabCategories as $catKey => $cat) {
                         }
                         try {
                             localStorage.setItem('personel_tab_layout_mode', mode);
-                        } catch(e) {}
+                        } catch (e) {}
+                        if (shouldScroll) {
+                            setTimeout(function() { window.dispatchEvent(new Event('resize')); }, 80);
+                        }
                     };
 
-                    document.querySelectorAll('.tab-layout-switcher').forEach(function(option) {
-                        option.addEventListener('click', function(event) {
+                    document.addEventListener('click', function(event) {
+                        var toggleBtn = event.target.closest ? event.target.closest('#btnTogglePersonelSidebar') : null;
+                        if (toggleBtn) {
                             event.preventDefault();
-                            event.stopPropagation();
+                            var collapsed = document.documentElement.classList.toggle('personel-sidebar-collapsed');
+                            try {
+                                localStorage.setItem('personel_sidebar_collapsed', collapsed ? '1' : '0');
+                            } catch (e) {}
+                            setTimeout(function() {
+                                if (typeof adjustVisibleDataTables === 'function') adjustVisibleDataTables();
+                                window.dispatchEvent(new Event('resize'));
+                            }, 220);
+                            return;
+                        }
 
-                            var dropdown = option.closest('.dropdown');
-                            var dropdownButton = dropdown ? dropdown.querySelector('[data-bs-toggle="dropdown"]') : null;
-                            window.applyTabLayout(option.getAttribute('data-mode'), true);
+                        var option = event.target.closest ? event.target.closest('.tab-layout-switcher') : null;
+                        if (!option) return;
 
-                            if (dropdownButton && window.bootstrap && bootstrap.Dropdown) {
-                                var instance = bootstrap.Dropdown.getInstance(dropdownButton);
-                                if (instance) instance.hide();
-                            }
-                        });
+                        event.preventDefault();
+                        event.stopPropagation();
+
+                        var dropdown = option.closest('.dropdown');
+                        var dropdownButton = dropdown ? dropdown.querySelector('[data-bs-toggle="dropdown"]') : null;
+                        window.applyTabLayout(option.getAttribute('data-mode'), true);
+
+                        if (dropdownButton && window.bootstrap && bootstrap.Dropdown) {
+                            var instance = bootstrap.Dropdown.getInstance(dropdownButton);
+                            if (instance) instance.hide();
+                        }
                     });
 
                     (function() {
                         try {
                             var savedMode = localStorage.getItem('personel_tab_layout_mode') || 'grouped';
                             window.applyTabLayout(savedMode, false);
+                            if (localStorage.getItem('personel_sidebar_collapsed') === '1') {
+                                document.documentElement.classList.add('personel-sidebar-collapsed');
+                            }
                         } catch(e) {}
                     })();
                 </script>
@@ -508,7 +555,8 @@ foreach ($tabCategories as $catKey => $cat) {
                         overflow: visible !important;
                     }
 
-                    #personelTabNavigationWrapper .tab-layout-dropdown-menu.show {
+                    #personelTabNavigationWrapper .tab-layout-dropdown-menu.show,
+                    #personelTabLayoutSidebar .tab-layout-dropdown-menu.show {
                         z-index: 1090 !important;
                         pointer-events: auto !important;
                     }
@@ -526,6 +574,11 @@ foreach ($tabCategories as $catKey => $cat) {
                     #personelTabContent > .tab-pane.active,
                     #personelTabContent > form > .tab-pane.active {
                         display: block !important;
+                    }
+
+                    #personelTabContent .dataTables_wrapper,
+                    #personelTabContent table.dataTable {
+                        width: 100% !important;
                     }
 
                     /* Modern Personel Category Pills */
@@ -1000,7 +1053,313 @@ foreach ($tabCategories as $catKey => $cat) {
                         font-size: 80%;
                         color: #f46a6a;
                     }
+
+                    /* Sol Menü (Sidebar) Sekme Görünümü */
+                    @media (min-width: 768px) {
+                        html.personel-tabs-sidebar-mode #personelTabNavigationWrapper,
+                        #personelTabNavigationWrapper.personel-nav-hidden-desktop {
+                            display: none !important;
+                        }
+
+                        html.personel-tabs-sidebar-mode #personelWorkspaceShell,
+                        #personelWorkspaceShell.is-sidebar-mode {
+                            display: flex;
+                            align-items: stretch;
+                            min-height: 540px;
+                        }
+
+                        html.personel-tabs-sidebar-mode #personelTabLayoutSidebar,
+                        #personelWorkspaceShell.is-sidebar-mode #personelTabLayoutSidebar {
+                            display: flex !important;
+                            flex-direction: column;
+                            width: 256px;
+                            flex-shrink: 0;
+                            background-color: #f8fafc;
+                            border-right: 1px solid #e2e8f0;
+                            padding: 14px 12px;
+                        }
+
+                        html.personel-tabs-sidebar-mode #personelTabContent,
+                        #personelWorkspaceShell.is-sidebar-mode #personelTabContent {
+                            flex: 1 1 auto;
+                            min-width: 0;
+                        }
+                    }
+
+                    .personel-sidebar-header {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        padding: 2px 6px 12px 6px;
+                        margin-bottom: 10px;
+                        border-bottom: 1px solid #e2e8f0;
+                    }
+
+                    .personel-sidebar-title {
+                        font-size: 11px;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                        letter-spacing: 0.06em;
+                        color: #64748b;
+                    }
+
+                    .personel-sidebar-scroll {
+                        display: flex;
+                        flex-direction: column;
+                        gap: 14px;
+                        position: sticky;
+                        top: 84px;
+                        max-height: calc(100vh - 110px);
+                        overflow-y: auto;
+                    }
+
+                    .personel-sidebar-cat-title {
+                        font-size: 11px;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                        letter-spacing: 0.05em;
+                        color: #94a3b8;
+                        padding: 0 10px;
+                        margin-bottom: 6px;
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                    }
+
+                    .personel-sidebar-nav {
+                        display: flex;
+                        flex-direction: column;
+                        gap: 3px;
+                    }
+
+                    .sidebar-tab-link {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                        padding: 7px 11px 7px 22px;
+                        border-radius: 8px;
+                        font-size: 13px;
+                        font-weight: 500;
+                        color: #475569;
+                        text-decoration: none;
+                        border: 1px solid transparent;
+                        transition: all 0.15s ease;
+                        position: relative;
+                    }
+
+                    .sidebar-tab-link i {
+                        font-size: 16px;
+                        color: #64748b;
+                        transition: color 0.15s ease;
+                        flex-shrink: 0;
+                    }
+
+                    .sidebar-tab-link:hover {
+                        background-color: #eef2f7;
+                        color: var(--bs-primary);
+                    }
+
+                    .sidebar-tab-link:hover i {
+                        color: var(--bs-primary);
+                    }
+
+                    #personelTabLayoutSidebar .sidebar-tab-link.active {
+                        background-color: rgba(var(--bs-primary-rgb), 0.12) !important;
+                        border-color: rgba(var(--bs-primary-rgb), 0.28) !important;
+                        color: var(--bs-primary) !important;
+                        font-weight: 600 !important;
+                    }
+
+                    #personelTabLayoutSidebar .sidebar-tab-link.active *,
+                    #personelTabLayoutSidebar .sidebar-tab-link.active i,
+                    #personelTabLayoutSidebar .sidebar-tab-link.active span {
+                        color: var(--bs-primary) !important;
+                    }
+
+                    html[data-theme-preset="macos-light"] #personelTabLayoutSidebar .sidebar-tab-link.active {
+                        background: rgba(var(--bs-primary-rgb), 0.12) !important;
+                        color: var(--bs-primary) !important;
+                    }
+
+                    html[data-theme-preset="macos-light"] #personelTabLayoutSidebar .sidebar-tab-link.active *,
+                    html[data-theme-preset="macos-light"] #personelTabLayoutSidebar .sidebar-tab-link.active i,
+                    html[data-theme-preset="macos-light"] #personelTabLayoutSidebar .sidebar-tab-link.active span {
+                        color: var(--bs-primary) !important;
+                    }
+
+                    .sidebar-tab-link.active::before {
+                        content: "";
+                        position: absolute;
+                        left: -12px;
+                        top: 7px;
+                        bottom: 7px;
+                        width: 3px;
+                        border-radius: 0 3px 3px 0;
+                        background-color: var(--bs-primary);
+                    }
+
+                    /* Dark & macOS Dark Mode Overrides for Sidebar Tabs */
+                    html[data-bs-theme="dark"] #personelWorkspaceShell.is-sidebar-mode #personelTabLayoutSidebar,
+                    html[data-bs-theme="dark"].personel-tabs-sidebar-mode #personelTabLayoutSidebar {
+                        background-color: #232837;
+                        border-right-color: #32394e;
+                    }
+
+                    html[data-bs-theme="dark"] .personel-sidebar-header {
+                        border-bottom-color: #32394e;
+                    }
+
+                    html[data-bs-theme="dark"] .personel-sidebar-title,
+                    html[data-bs-theme="dark"] .personel-sidebar-cat-title {
+                        color: #8c96b2;
+                    }
+
+                    html[data-bs-theme="dark"] .sidebar-tab-link {
+                        color: #a6b0cf;
+                    }
+
+                    html[data-bs-theme="dark"] .sidebar-tab-link i {
+                        color: #8c96b2;
+                    }
+
+                    html[data-bs-theme="dark"] .sidebar-tab-link:hover {
+                        background-color: rgba(255, 255, 255, 0.06);
+                        color: #ffffff;
+                    }
+
+                    html[data-bs-theme="dark"] .sidebar-tab-link:hover i {
+                        color: #ffffff;
+                    }
+
+                    html[data-bs-theme="dark"] #personelTabLayoutSidebar .sidebar-tab-link.active {
+                        background-color: rgba(var(--bs-primary-rgb), 0.2) !important;
+                        border-color: rgba(var(--bs-primary-rgb), 0.4) !important;
+                        color: #ffffff !important;
+                    }
+
+                    html[data-bs-theme="dark"] #personelTabLayoutSidebar .sidebar-tab-link.active *,
+                    html[data-bs-theme="dark"] #personelTabLayoutSidebar .sidebar-tab-link.active i,
+                    html[data-bs-theme="dark"] #personelTabLayoutSidebar .sidebar-tab-link.active span {
+                        color: #ffffff !important;
+                    }
+
+                    /* Sidebar Daraltılmış (Collapsed) Görünüm */
+                    @media (min-width: 768px) {
+                        #personelTabLayoutSidebar {
+                            transition: width 0.2s ease, padding 0.2s ease;
+                        }
+
+                        html.personel-sidebar-collapsed.personel-tabs-sidebar-mode #personelTabLayoutSidebar,
+                        html.personel-sidebar-collapsed #personelWorkspaceShell.is-sidebar-mode #personelTabLayoutSidebar {
+                            width: 68px !important;
+                            padding: 14px 8px !important;
+                        }
+
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-header {
+                            justify-content: center;
+                            padding: 2px 0 12px 0;
+                        }
+
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-title,
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-settings-wrap,
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-cat-title,
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .sidebar-tab-link span {
+                            display: none !important;
+                        }
+
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-group + .personel-sidebar-group {
+                            border-top: 1px solid #e2e8f0;
+                            padding-top: 10px;
+                        }
+
+                        html[data-bs-theme="dark"].personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-group + .personel-sidebar-group {
+                            border-top-color: #32394e;
+                        }
+
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .sidebar-tab-link {
+                            justify-content: center;
+                            padding: 9px !important;
+                        }
+
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .sidebar-tab-link.active::before {
+                            left: -8px;
+                        }
+
+                        html.personel-sidebar-collapsed #btnTogglePersonelSidebar i {
+                            transform: rotate(180deg);
+                        }
+                    }
+
+                    #btnTogglePersonelSidebar i {
+                        transition: transform 0.2s ease;
+                    }
                 </style>
+                <div class="personel-workspace-shell" id="personelWorkspaceShell">
+                    <!-- 3. SOL MENÜ GÖRÜNÜMÜ (Sidebar Layout - Desktop Only) -->
+                    <aside id="personelTabLayoutSidebar" class="personel-tab-sidebar d-none" aria-label="Personel Bölümleri">
+                        <div class="personel-sidebar-header">
+                            <span class="personel-sidebar-title">Bölümler</span>
+                            <div class="d-flex align-items-center gap-1">
+                                <button class="btn btn-sm btn-tab-settings d-inline-flex align-items-center justify-content-center shadow-sm" type="button" id="btnTogglePersonelSidebar" title="Menüyü Daralt / Genişlet" aria-label="Menüyü Daralt / Genişlet" style="height: 30px; width: 30px; border-radius: 7px; padding: 0;">
+                                    <i class="bx bx-chevrons-left font-size-17"></i>
+                                </button>
+                                <div class="dropdown personel-sidebar-settings-wrap">
+                                <button class="btn btn-sm btn-tab-settings d-inline-flex align-items-center justify-content-center shadow-sm" type="button" id="tabLayoutDropdownSidebar" data-bs-toggle="dropdown" aria-expanded="false" title="Sekme Düzeni Ayarları" style="height: 30px; width: 30px; border-radius: 7px; padding: 0;">
+                                    <i class="bx bx-cog font-size-16"></i>
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end tab-layout-dropdown-menu shadow-lg border-0 py-2" aria-labelledby="tabLayoutDropdownSidebar" style="min-width: 190px; border-radius: 10px; z-index: 1060;">
+                                    <h6 class="dropdown-header text-uppercase font-size-11 fw-bold text-muted px-3 py-1 mb-1">
+                                        Sekme Düzeni
+                                    </h6>
+                                    <button type="button" class="dropdown-item d-flex align-items-center justify-content-between px-3 py-2 tab-layout-switcher tab-layout-opt" data-mode="grouped">
+                                        <span class="d-flex align-items-center gap-2 font-size-13">
+                                            <i class="bx bx-layer font-size-16 text-primary"></i>
+                                            <span>Gruplu</span>
+                                        </span>
+                                    </button>
+                                    <button type="button" class="dropdown-item d-flex align-items-center justify-content-between px-3 py-2 tab-layout-switcher tab-layout-opt" data-mode="single">
+                                        <span class="d-flex align-items-center gap-2 font-size-13">
+                                            <i class="bx bx-list-ul font-size-16 text-primary"></i>
+                                            <span>Tek Sıra</span>
+                                        </span>
+                                    </button>
+                                    <button type="button" class="dropdown-item d-flex align-items-center justify-content-between px-3 py-2 tab-layout-switcher tab-layout-opt is-selected" data-mode="sidebar">
+                                        <span class="d-flex align-items-center gap-2 font-size-13">
+                                            <i class="bx bx-sidebar font-size-16 text-primary"></i>
+                                            <span>Sol Menü</span>
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
+                            </div>
+                        </div>
+                        <div class="personel-sidebar-scroll no-scrollbar" id="sidebarTabsNav" role="tablist">
+                            <?php foreach ($tabCategories as $catKey => $cat): ?>
+                                <div class="personel-sidebar-group">
+                                    <div class="personel-sidebar-cat-title">
+                                        <i class="<?php echo $cat['icon']; ?> font-size-13"></i>
+                                        <span><?php echo $cat['title']; ?></span>
+                                    </div>
+                                    <div class="personel-sidebar-nav">
+                                        <?php foreach ($cat['tabs'] as $tabKey => $tab):
+                                            $isActive = ($activeTab === $tabKey);
+                                        ?>
+                                            <a class="nav-link sidebar-tab-link <?php echo $isActive ? 'active' : ''; ?>"
+                                               data-bs-toggle="tab"
+                                               href="#<?php echo $tabKey; ?>"
+                                               role="tab"
+                                               title="<?php echo htmlspecialchars($tab['label'], ENT_QUOTES, 'UTF-8'); ?>"
+                                               data-category="<?php echo $catKey; ?>">
+                                                <i class="<?php echo $tab['icon']; ?>"></i>
+                                                <span class="text-truncate"><?php echo $tab['label']; ?></span>
+                                            </a>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </aside>
+
                 <div class="tab-content p-3 text-muted" id="personelTabContent">
                     <form id="personelForm" enctype="multipart/form-data">
                         <input type="hidden" name="personel_id" id="personel_id"
@@ -1125,6 +1484,7 @@ foreach ($tabCategories as $catKey => $cat) {
                         </div>
                     <?php endif; ?>
                 </div>
+                </div><!-- /#personelWorkspaceShell -->
 
             </div><!-- end card-body -->
 
@@ -1340,51 +1700,81 @@ foreach ($tabCategories as $catKey => $cat) {
     }
     window.scrollSingleTabIntoView = scrollSingleTabIntoView;
 
+    function adjustVisibleDataTables() {
+        setTimeout(function() {
+            if (window.jQuery && $.fn && $.fn.dataTable && typeof $.fn.dataTable.tables === 'function') {
+                try {
+                    $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust();
+                } catch (e) {}
+            }
+        }, 60);
+    }
+
     function applyTabLayout(mode, shouldScroll) {
-        mode = (mode === 'single') ? 'single' : 'grouped';
+        mode = (mode === 'single' || mode === 'sidebar') ? mode : 'grouped';
         
         // Menü seçeneklerindeki seçili durumu ve check ikonlarını senkronize et
         $('.tab-layout-opt').removeClass('is-selected');
         $('.tab-layout-opt[data-mode="' + mode + '"]').addClass('is-selected');
 
-        if (mode === 'single') {
-            $('#personelTabLayoutGrouped').addClass('d-none');
-            $('#personelTabLayoutSingle').removeClass('d-none');
-            
-            // Tek sıra görünümünde aktif sekmenin senkronizasyonu
-            var activeLink = $('.subtab-nav-link.active, .single-tab-link.active, #personelTabContent > .tab-pane.active, #personelTabContent > form > .tab-pane.active').first();
-            var targetId = activeLink.attr('href') || (activeLink.attr('id') ? '#' + activeLink.attr('id') : '');
+        var activeLink = $('.subtab-nav-link.active, .single-tab-link.active, .sidebar-tab-link.active, #personelTabContent > .tab-pane.active, #personelTabContent > form > .tab-pane.active').first();
+        var targetId = activeLink.attr('href') || (activeLink.attr('id') ? '#' + activeLink.attr('id') : '');
+
+        if (mode === 'sidebar') {
+            document.documentElement.classList.add('personel-tabs-sidebar-mode');
+            $('#personelWorkspaceShell').addClass('is-sidebar-mode');
+            $('#personelTabLayoutSidebar').removeClass('d-none');
+            $('#personelTabNavigationWrapper').addClass('personel-nav-hidden-desktop');
+
             if (targetId) {
-                $('.single-tab-link').removeClass('active');
-                $('.single-tab-link[href="' + targetId + '"]').addClass('active');
-            }
-            if (shouldScroll) {
-                setTimeout(scrollSingleTabIntoView, 80);
+                $('.sidebar-tab-link').removeClass('active');
+                $('.sidebar-tab-link[href="' + targetId + '"]').addClass('active');
             }
         } else {
-            $('#personelTabLayoutSingle').addClass('d-none');
-            $('#personelTabLayoutGrouped').removeClass('d-none');
+            document.documentElement.classList.remove('personel-tabs-sidebar-mode');
+            $('#personelWorkspaceShell').removeClass('is-sidebar-mode');
+            $('#personelTabLayoutSidebar').addClass('d-none');
+            $('#personelTabNavigationWrapper').removeClass('personel-nav-hidden-desktop');
 
-            // Gruplu görünümde aktif sekmenin kategorisini ve alt sekmesini senkronize et
-            var activeLink = $('.single-tab-link.active, .subtab-nav-link.active, #personelTabContent > .tab-pane.active, #personelTabContent > form > .tab-pane.active').first();
-            var targetId = activeLink.attr('href') || (activeLink.attr('id') ? '#' + activeLink.attr('id') : '');
-            if (targetId) {
-                $('.subtab-nav-link').removeClass('active');
-                var $targetSubLink = $('.subtab-nav-link[href="' + targetId + '"]');
-                $targetSubLink.addClass('active');
-                
-                var catKey = $targetSubLink.data('category') || $targetSubLink.attr('data-category');
-                if (catKey) {
-                    $('.btn-category-pill').removeClass('active');
-                    $('.btn-category-pill[data-category-target="' + catKey + '"]').addClass('active');
-                    $('.subtab-group').addClass('d-none').removeClass('d-flex');
-                    $('#subtabs-' + catKey).removeClass('d-none').addClass('d-flex');
+            if (mode === 'single') {
+                $('#personelTabLayoutGrouped').addClass('d-none');
+                $('#personelTabLayoutSingle').removeClass('d-none');
+
+                // Tek sıra görünümünde aktif sekmenin senkronizasyonu
+                if (targetId) {
+                    $('.single-tab-link').removeClass('active');
+                    $('.single-tab-link[href="' + targetId + '"]').addClass('active');
+                }
+                if (shouldScroll) {
+                    setTimeout(scrollSingleTabIntoView, 80);
+                }
+            } else {
+                $('#personelTabLayoutSingle').addClass('d-none');
+                $('#personelTabLayoutGrouped').removeClass('d-none');
+
+                // Gruplu görünümde aktif sekmenin kategorisini ve alt sekmesini senkronize et
+                if (targetId) {
+                    $('.subtab-nav-link').removeClass('active');
+                    var $targetSubLink = $('.subtab-nav-link[href="' + targetId + '"]');
+                    $targetSubLink.addClass('active');
+
+                    var catKey = $targetSubLink.data('category') || $targetSubLink.attr('data-category');
+                    if (catKey) {
+                        $('.btn-category-pill').removeClass('active');
+                        $('.btn-category-pill[data-category-target="' + catKey + '"]').addClass('active');
+                        $('.subtab-group').addClass('d-none').removeClass('d-flex');
+                        $('#subtabs-' + catKey).removeClass('d-none').addClass('d-flex');
+                    }
                 }
             }
         }
         try {
             localStorage.setItem(TAB_LAYOUT_STORAGE_KEY, mode);
         } catch (e) {}
+        if (shouldScroll) {
+            adjustVisibleDataTables();
+            setTimeout(function() { window.dispatchEvent(new Event('resize')); }, 80);
+        }
     }
     window.applyTabLayout = applyTabLayout;
 
@@ -1427,8 +1817,8 @@ foreach ($tabCategories as $catKey => $cat) {
         }
     });
 
-    // Tab değişikliklerini dinle (Gruplu ve Tek Sıra Senkronizasyonu)
-    $(document).off('click.tabSync', '.subtab-nav-link, .single-tab-link').on('click.tabSync', '.subtab-nav-link, .single-tab-link', function (e) {
+    // Tab değişikliklerini dinle (Gruplu, Tek Sıra ve Sol Menü Senkronizasyonu)
+    $(document).off('click.tabSync', '.subtab-nav-link, .single-tab-link, .sidebar-tab-link').on('click.tabSync', '.subtab-nav-link, .single-tab-link, .sidebar-tab-link', function (e) {
         var targetId = $(this).attr('href');
         if (!targetId || targetId === '#') return;
 
@@ -1438,9 +1828,9 @@ foreach ($tabCategories as $catKey => $cat) {
         $('#personelTabContent > .tab-pane, #personelTabContent > form > .tab-pane').removeClass('active show');
         $(targetId).addClass('active show');
 
-        // Hem gruplu hem tek sıra sekmelerde aktif sınıfını senkronize et
-        $('.subtab-nav-link, .single-tab-link').removeClass('active');
-        $('.subtab-nav-link[href="' + targetId + '"], .single-tab-link[href="' + targetId + '"]').addClass('active');
+        // Tüm görünümlerdeki sekmelerde aktif sınıfını senkronize et
+        $('.subtab-nav-link, .single-tab-link, .sidebar-tab-link').removeClass('active');
+        $('.subtab-nav-link[href="' + targetId + '"], .single-tab-link[href="' + targetId + '"], .sidebar-tab-link[href="' + targetId + '"]').addClass('active');
 
         // Eğer kategori aktif değilse senkronize et
         if (catKey) {
@@ -1462,6 +1852,9 @@ foreach ($tabCategories as $catKey => $cat) {
 
         // Tek sırada ise görünür alana kaydır
         scrollSingleTabIntoView();
+
+        // Sekme görünür olduğunda içindeki DataTables genişliklerini yeniden hizala
+        adjustVisibleDataTables();
     });
 
     // Mobile Tab Click Handler
@@ -1478,7 +1871,7 @@ foreach ($tabCategories as $catKey => $cat) {
     // Personel seçimi değiştiğinde yönlendir
     $(document).off('change.personelSelect', '#personel_select').on('change.personelSelect', '#personel_select', function () {
         var selectedId = $(this).val();
-        var activeTab = $('.subtab-nav-link.active, .single-tab-link.active').first().attr('href') || $('.nav-link.active').first().attr('href');
+        var activeTab = $('.subtab-nav-link.active, .single-tab-link.active, .sidebar-tab-link.active').first().attr('href') || $('.nav-link.active').first().attr('href');
         if (activeTab) {
             activeTab = activeTab.replace('#', '');
         } else {
