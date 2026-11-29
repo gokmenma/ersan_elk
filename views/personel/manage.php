@@ -121,14 +121,14 @@ foreach ($tabCategories as $catKey => $cat) {
 
     <div class="row">
         <div class="col-12">
-            <div class="card">
-                <div class="card-header pb-3">
+            <div class="card" id="personelMainCard">
+                <div class="card-header pb-3" id="personelTopHeader">
                     <div class="row align-items-center">
                         <div class="col-md-7">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="d-flex align-items-center gap-2">
                                     <div class="d-flex flex-column align-items-center position-relative">
-                                        <div class="position-relative" style="width: 72px; height: 72px;">
+                                        <div class="position-relative" style="width: 68px; height: 68px;">
                                             <?php
                                             $rootRoot = dirname(__DIR__, 2) . '/';
                                             $resimYoluAdmin = 'assets/images/users/user-dummy-img.jpg';
@@ -139,7 +139,7 @@ foreach ($tabCategories as $catKey => $cat) {
                                             <img id="personelImage"
                                                 src="<?php echo $resimYoluAdmin; ?>"
                                                 alt="" class="img-thumbnail rounded-3 shadow-sm"
-                                                style="width: 72px; height: 72px; object-fit: cover; cursor: zoom-in;"
+                                                style="width: 68px; height: 68px; object-fit: cover; cursor: zoom-in;"
                                                 onclick="window.open(this.src, '_blank')">
                                             <button type="button" class="btn btn-sm btn-primary position-absolute bottom-0 end-0 rounded-circle shadow-sm"
                                                 id="changePhotoButton" style="width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; transform: translate(15%, 15%);" title="Fotoğraf Değiştir">
@@ -148,21 +148,7 @@ foreach ($tabCategories as $catKey => $cat) {
                                             <input type="file" id="avatarInput" name="resim_yolu" accept="image/*"
                                                 style="display: none;">
                                         </div>
-                                        <span class="badge bg-primary-subtle text-primary mt-1 px-2 py-0" style="font-size: 10px; font-weight: 600;">Resmi Kayıt</span>
                                     </div>
-
-                                    <?php if (!empty($personel->personel_resim_yolu) && file_exists($rootRoot . $personel->personel_resim_yolu)): ?>
-                                        <div class="d-flex flex-column align-items-center position-relative">
-                                            <div class="position-relative" style="width: 72px; height: 72px;">
-                                                <img id="personelPwaImage"
-                                                    src="<?php echo $personel->personel_resim_yolu; ?>"
-                                                    alt="" class="img-thumbnail rounded-3 shadow-sm"
-                                                    style="width: 72px; height: 72px; object-fit: cover; cursor: zoom-in;"
-                                                    onclick="window.open(this.src, '_blank')">
-                                            </div>
-                                            <span class="badge bg-success-subtle text-success mt-1 px-2 py-0" style="font-size: 10px; font-weight: 600;">Mobil</span>
-                                        </div>
-                                    <?php endif; ?>
                                 </div>
                                 <div>
                                     <h5 class="font-size-16 mb-1 text-truncate">
@@ -1056,42 +1042,126 @@ foreach ($tabCategories as $catKey => $cat) {
 
                     /* Sol Menü (Sidebar) Sekme Görünümü */
                     @media (min-width: 768px) {
+                        html.personel-tabs-sidebar-mode #personelTopHeader,
                         html.personel-tabs-sidebar-mode #personelTabNavigationWrapper,
                         #personelTabNavigationWrapper.personel-nav-hidden-desktop {
                             display: none !important;
+                        }
+
+                        html.personel-tabs-sidebar-mode #personelMainCard {
+                            margin-bottom: 0 !important;
+                            overflow: hidden;
                         }
 
                         html.personel-tabs-sidebar-mode #personelWorkspaceShell,
                         #personelWorkspaceShell.is-sidebar-mode {
                             display: flex;
                             align-items: stretch;
+                            height: calc(100vh - 102px);
                             min-height: 540px;
+                            overflow: hidden;
                         }
 
                         html.personel-tabs-sidebar-mode #personelTabLayoutSidebar,
                         #personelWorkspaceShell.is-sidebar-mode #personelTabLayoutSidebar {
                             display: flex !important;
                             flex-direction: column;
-                            width: 256px;
+                            width: 280px;
+                            height: 100%;
                             flex-shrink: 0;
                             background-color: #f8fafc;
                             border-right: 1px solid #e2e8f0;
-                            padding: 14px 12px;
+                            padding: 0;
+                            overflow: hidden;
                         }
 
                         html.personel-tabs-sidebar-mode #personelTabContent,
                         #personelWorkspaceShell.is-sidebar-mode #personelTabContent {
                             flex: 1 1 auto;
                             min-width: 0;
+                            height: 100%;
+                            overflow-y: auto;
+                            padding: 16px 20px 20px 20px !important;
                         }
                     }
 
-                    .personel-sidebar-header {
+                    .personel-sidebar-name-btn {
+                        background: transparent;
+                        border: 1px solid transparent;
+                        border-radius: 7px;
+                        padding: 2px 6px;
+                        margin: -2px -6px 2px -6px;
+                        text-align: left;
+                        width: calc(100% + 12px);
                         display: flex;
                         align-items: center;
                         justify-content: space-between;
-                        padding: 2px 6px 12px 6px;
-                        margin-bottom: 10px;
+                        gap: 4px;
+                        transition: background-color 0.15s ease, border-color 0.15s ease;
+                    }
+
+                    .personel-sidebar-name-btn:hover,
+                    .personel-sidebar-name-btn[aria-expanded="true"] {
+                        background-color: rgba(var(--bs-primary-rgb), 0.08);
+                        border-color: rgba(var(--bs-primary-rgb), 0.2);
+                    }
+
+                    .personel-sidebar-picker-menu {
+                        width: 246px;
+                        max-height: 320px;
+                        overflow: hidden;
+                        border-radius: 10px;
+                        z-index: 1095 !important;
+                    }
+
+                    .personel-sidebar-picker-menu.show {
+                        display: flex !important;
+                        flex-direction: column;
+                    }
+
+                    .personel-sidebar-picker-list {
+                        overflow-y: auto;
+                        max-height: 245px;
+                    }
+
+                    .personel-sidebar-picker-item.active {
+                        background-color: rgba(var(--bs-primary-rgb), 0.12) !important;
+                        color: var(--bs-primary) !important;
+                        font-weight: 600;
+                    }
+
+                    .personel-sidebar-profile {
+                        flex-shrink: 0;
+                        padding: 14px 12px 12px 12px;
+                        border-bottom: 1px solid #e2e8f0;
+                    }
+
+                    .personel-sidebar-actions {
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        margin-top: 10px;
+                    }
+
+                    .personel-sidebar-actions .btn {
+                        flex: 1 1 0;
+                        font-size: 11.5px;
+                        padding: 5px 8px;
+                        border-radius: 7px;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 4px;
+                        white-space: nowrap;
+                    }
+
+                    .personel-sidebar-header {
+                        flex-shrink: 0;
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        padding: 9px 12px;
+                        margin-bottom: 0;
                         border-bottom: 1px solid #e2e8f0;
                     }
 
@@ -1104,12 +1174,12 @@ foreach ($tabCategories as $catKey => $cat) {
                     }
 
                     .personel-sidebar-scroll {
+                        flex: 1 1 auto;
+                        min-height: 0;
                         display: flex;
                         flex-direction: column;
                         gap: 14px;
-                        position: sticky;
-                        top: 84px;
-                        max-height: calc(100vh - 110px);
+                        padding: 12px;
                         overflow-y: auto;
                     }
 
@@ -1205,6 +1275,7 @@ foreach ($tabCategories as $catKey => $cat) {
                         border-right-color: #32394e;
                     }
 
+                    html[data-bs-theme="dark"] .personel-sidebar-profile,
                     html[data-bs-theme="dark"] .personel-sidebar-header {
                         border-bottom-color: #32394e;
                     }
@@ -1252,19 +1323,32 @@ foreach ($tabCategories as $catKey => $cat) {
                         html.personel-sidebar-collapsed.personel-tabs-sidebar-mode #personelTabLayoutSidebar,
                         html.personel-sidebar-collapsed #personelWorkspaceShell.is-sidebar-mode #personelTabLayoutSidebar {
                             width: 68px !important;
-                            padding: 14px 8px !important;
+                            padding: 0 !important;
                         }
 
-                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-header {
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-profile {
+                            padding: 10px 8px !important;
+                            display: flex;
                             justify-content: center;
-                            padding: 2px 0 12px 0;
                         }
 
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-profile-meta,
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-select-wrap,
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-actions,
                         html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-title,
                         html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-settings-wrap,
                         html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-cat-title,
                         html.personel-sidebar-collapsed #personelTabLayoutSidebar .sidebar-tab-link span {
                             display: none !important;
+                        }
+
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-scroll {
+                            padding: 10px 8px !important;
+                        }
+
+                        html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-header {
+                            justify-content: center;
+                            padding: 9px 0;
                         }
 
                         html.personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-group + .personel-sidebar-group {
@@ -1297,6 +1381,74 @@ foreach ($tabCategories as $catKey => $cat) {
                 <div class="personel-workspace-shell" id="personelWorkspaceShell">
                     <!-- 3. SOL MENÜ GÖRÜNÜMÜ (Sidebar Layout - Desktop Only) -->
                     <aside id="personelTabLayoutSidebar" class="personel-tab-sidebar d-none" aria-label="Personel Bölümleri">
+                        <div class="personel-sidebar-profile">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="position-relative flex-shrink-0" style="width: 48px; height: 48px;">
+                                    <img id="personelImageSidebar"
+                                        src="<?php echo $resimYoluAdmin; ?>"
+                                        alt="" class="img-thumbnail rounded-3 shadow-sm"
+                                        style="width: 48px; height: 48px; object-fit: cover; cursor: zoom-in;"
+                                        onclick="window.open(this.src, '_blank')">
+                                    <button type="button" class="btn btn-sm btn-primary position-absolute bottom-0 end-0 rounded-circle shadow-sm"
+                                        id="changePhotoButtonSidebar" style="width: 20px; height: 20px; padding: 0; display: flex; align-items: center; justify-content: center; transform: translate(15%, 15%);" title="Fotoğraf Değiştir">
+                                        <i class="bx bx-camera font-size-11"></i>
+                                    </button>
+                                </div>
+                                <div class="personel-sidebar-profile-meta min-w-0 flex-grow-1">
+                                    <?php if ($id > 0): ?>
+                                        <div class="dropdown">
+                                            <button type="button" class="personel-sidebar-name-btn" id="sidebarPersonelPickerBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Personel Değiştir">
+                                                <span class="font-size-13 fw-bold text-dark text-truncate"><?php echo htmlspecialchars($adi_soyadi_ekipno ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
+                                                <i class="bx bx-chevron-down font-size-16 text-muted flex-shrink-0"></i>
+                                            </button>
+                                            <div class="dropdown-menu personel-sidebar-picker-menu shadow-lg border-0 p-2" aria-labelledby="sidebarPersonelPickerBtn">
+                                                <div class="mb-2">
+                                                    <input type="text" class="form-control form-control-sm" id="sidebarPersonelSearch" placeholder="Personel ara..." autocomplete="off">
+                                                </div>
+                                                <div class="personel-sidebar-picker-list no-scrollbar">
+                                                    <?php foreach ($allPersonel as $pItem): ?>
+                                                        <a href="javascript:void(0);"
+                                                           class="dropdown-item rounded-2 py-1 px-2 font-size-12 text-truncate personel-sidebar-picker-item <?php echo ($pItem->id === $selectedOption) ? 'active' : ''; ?>"
+                                                           data-id="<?php echo htmlspecialchars($pItem->id, ENT_QUOTES, 'UTF-8'); ?>"
+                                                           data-name="<?php echo htmlspecialchars(mb_strtolower($pItem->adi_soyadi ?? '', 'UTF-8'), ENT_QUOTES, 'UTF-8'); ?>">
+                                                            <?php echo htmlspecialchars($pItem->adi_soyadi ?? '', ENT_QUOTES, 'UTF-8'); ?>
+                                                        </a>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    <?php else: ?>
+                                        <h6 class="font-size-13 fw-bold mb-0 text-truncate">
+                                            <?php echo htmlspecialchars($adi_soyadi_ekipno ?? '', ENT_QUOTES, 'UTF-8'); ?>
+                                        </h6>
+                                    <?php endif; ?>
+                                    <div class="text-muted font-size-11 text-truncate">
+                                        <?php echo $personel->gorev ?? 'Görev Tanımsız'; ?> - <?php echo $personel->departman ?? 'Departman Tanımsız'; ?>
+                                    </div>
+                                    <div class="text-muted font-size-11 text-truncate">
+                                        Ekip: <span class="fw-semibold"><?php echo $personel->ekip_adi ?? '---'; ?></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="personel-sidebar-actions">
+                                <a href="index?p=personel/list" class="btn btn-outline-secondary" title="Listeye Dön">
+                                    <i class="mdi mdi-arrow-left-circle font-size-14"></i>
+                                    <span>Liste</span>
+                                </a>
+                                <?php if ($canEditPersonel): ?>
+                                    <a href="index?p=personel/manage" class="btn btn-soft-success" title="Yeni Personel">
+                                        <i class="mdi mdi-plus-circle font-size-14"></i>
+                                        <span>Yeni</span>
+                                    </a>
+                                    <button type="button" id="sidebarSaveButton" class="btn btn-primary fw-semibold" title="Kaydet">
+                                        <i class="mdi mdi-content-save-outline font-size-14"></i>
+                                        <span>Kaydet</span>
+                                    </button>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
                         <div class="personel-sidebar-header">
                             <span class="personel-sidebar-title">Bölümler</span>
                             <div class="d-flex align-items-center gap-1">
@@ -1880,6 +2032,89 @@ foreach ($tabCategories as $catKey => $cat) {
         if (selectedId) {
             window.location.href = 'index?p=personel/manage&id=' + selectedId + '&tab=' + activeTab;
         }
+    });
+
+    // Sidebar personel arama ve seçimi
+    function normalizeTrSearch(str) {
+        return String(str || '')
+            .replace(/İ/g, 'i')
+            .replace(/I/g, 'ı')
+            .toLocaleLowerCase('tr-TR')
+            .replace(/ı/g, 'i')
+            .replace(/ğ/g, 'g')
+            .replace(/ü/g, 'u')
+            .replace(/ş/g, 's')
+            .replace(/ö/g, 'o')
+            .replace(/ç/g, 'c')
+            .trim();
+    }
+
+    function filterSidebarPersonelList(query) {
+        var q = normalizeTrSearch(query);
+        document.querySelectorAll('.personel-sidebar-picker-item').forEach(function (el) {
+            var rawName = el.getAttribute('data-name') || el.textContent || '';
+            var match = (q === '' || normalizeTrSearch(rawName).indexOf(q) !== -1);
+            if (match) {
+                el.classList.remove('d-none');
+                el.style.removeProperty('display');
+            } else {
+                el.classList.add('d-none');
+                el.style.setProperty('display', 'none', 'important');
+            }
+        });
+    }
+
+    $(document).off('shown.bs.dropdown.sidebarPicker', '#sidebarPersonelPickerBtn').on('shown.bs.dropdown.sidebarPicker', '#sidebarPersonelPickerBtn', function () {
+        var searchEl = document.getElementById('sidebarPersonelSearch');
+        if (searchEl) {
+            searchEl.value = '';
+            filterSidebarPersonelList('');
+            setTimeout(function () { searchEl.focus(); }, 40);
+        }
+    });
+
+    document.addEventListener('input', function (e) {
+        if (e.target && e.target.id === 'sidebarPersonelSearch') {
+            filterSidebarPersonelList(e.target.value);
+        }
+    });
+
+    $(document).off('click.sidebarPickerItem', '.personel-sidebar-picker-item').on('click.sidebarPickerItem', '.personel-sidebar-picker-item', function (e) {
+        e.preventDefault();
+        var selectedId = $(this).attr('data-id');
+        var activeTab = $('.subtab-nav-link.active, .single-tab-link.active, .sidebar-tab-link.active').first().attr('href') || $('.nav-link.active').first().attr('href');
+        activeTab = activeTab ? activeTab.replace('#', '') : 'home';
+        if (selectedId) {
+            window.location.href = 'index?p=personel/manage&id=' + encodeURIComponent(selectedId) + '&tab=' + encodeURIComponent(activeTab);
+        }
+    });
+
+    // Sidebar fotoğraf değiştirme ve Kaydet senkronizasyonu
+    $(document).off('click.sidebarPhoto', '#changePhotoButtonSidebar').on('click.sidebarPhoto', '#changePhotoButtonSidebar', function (e) {
+        e.preventDefault();
+        $('#avatarInput').trigger('click');
+    });
+
+    $(document).off('change.sidebarPhotoSync', '#avatarInput').on('change.sidebarPhotoSync', '#avatarInput', function () {
+        var file = this.files && this.files[0];
+        if (file) {
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                $('#personelImageSidebar').attr('src', ev.target.result);
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    $(document).off('click.sidebarSave', '#sidebarSaveButton').on('click.sidebarSave', '#sidebarSaveButton', function (e) {
+        e.preventDefault();
+        var $btn = $(this);
+        if ($btn.prop('disabled')) return;
+        $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Kaydediliyor</span>');
+        $('#saveButton').trigger('click');
+        setTimeout(function () {
+            $btn.prop('disabled', false).html('<i class="mdi mdi-content-save-outline font-size-14"></i><span>Kaydet</span>');
+        }, 1200);
     });
 
     // Başlangıç çalıştırmaları
