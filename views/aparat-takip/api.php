@@ -171,6 +171,17 @@ try {
                 'kritik' => $Stok->kritikStoklar(),
                 'tutarsiz_satir' => $gelismis ? count($Hareket->tutarlilikKontrolu()) : 0,
                 'kirma_bekleyen' => $gelismis ? (int) $kirmaSonuc['bekleyen'] : 0,
+                'bekleyen_acmalar' => $gelismis
+                    ? array_map(static fn($r) => [
+                        'tarih' => (string) $r['tarih'],
+                        'personel' => (string) ($r['personel_adi'] ?? ''),
+                        'ekip' => (string) ($r['ekip_kodu'] ?? ''),
+                        'aparat' => (string) ($r['aparat_adi'] ?? ''),
+                        'gelen' => (int) $r['islenen_adet'],
+                        'islenen' => (int) $r['uygulanan_adet'],
+                        'bekleyen' => (int) $r['bekleyen'],
+                    ], (new \App\Model\AparatOtomatikKirmaModel())->bekleyenAcmalar((int) $_SESSION['firma_id']))
+                    : [],
             ]);
             break;
 

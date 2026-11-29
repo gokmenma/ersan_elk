@@ -81,6 +81,7 @@ foreach (AparatTipiModel::RENKLER as $renk) {
     #sayimAksiyonlar:empty { display: none !important; }
     .sayim-ekip-cikar { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #94a3b8; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; opacity: 0; transition: opacity .15s ease, background-color .15s ease; }
     .sayim-ekip-cikar:hover { background: #fee2e2; color: #dc2626; }
+    .acma-bekleyen-tablo { max-height: 280px; overflow-y: auto; }
     .sayim-ekip-satir:hover .sayim-ekip-cikar { opacity: 1; }
     .sayim-uyeler { font-size: 12px; color: #64748b; }
     .sayim-ekip-sayac { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #e2e8f0; color: #475569; }
@@ -620,6 +621,27 @@ foreach (AparatTipiModel::RENKLER as $renk) {
             <div class="flex-grow-1">
                 Puantajdan gelen <b id="kirmaBekleyenSayi">0</b> adet aparat hareketi (online kesme / açma / kırma), aparat tipi belli olmadığı için işlenmeyi bekliyor.
                 Tanımlar sekmesinde bir aparat tipini <b>“Tipi bilinmeyen online işlemlerde bu tip kullanılsın”</b> olarak işaretleyin.
+            </div>
+        </div>
+
+        <div id="aparatAcmaBekleyen" class="alert alert-warning d-none flex-column gap-2" role="alert">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bx bx-hourglass fs-4"></i>
+                <div class="flex-grow-1">
+                    Puantajdan gelen <b id="acmaBekleyenAdet">0</b> adet online açma (<span id="acmaBekleyenKisi">0</span> personel) stoğa işlenmeyi bekliyor.
+                    <span class="d-block small">Açma, aparatı “Abonede Takılı” havuzundan personele geri verir; bu havuzdaki bakiye yetmediği için işlenemedi. Bakiye oluştuğunda her senkronda otomatik yeniden denenir.</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-light border text-dark text-nowrap" id="btnAcmaBekleyenDetay" aria-expanded="false" aria-controls="acmaBekleyenDetay">
+                    <i class="bx bx-chevron-down me-1"></i>Detay
+                </button>
+            </div>
+            <div id="acmaBekleyenDetay" class="d-none">
+                <div class="table-responsive bg-white rounded-3 border acma-bekleyen-tablo">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>İş Tarihi</th><th>Personel</th><th>Ekip</th><th>Aparat</th><th class="text-center">Gelen</th><th class="text-center">İşlenen</th><th class="text-center">Bekleyen</th></tr></thead>
+                        <tbody id="acmaBekleyenGovde"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
 

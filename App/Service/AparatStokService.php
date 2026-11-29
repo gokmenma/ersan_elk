@@ -964,9 +964,12 @@ class AparatStokService
                     continue;
                 }
 
-                $ekipId = $kayit && (int) $kayit['ekip_id'] > 0
-                    ? (int) $kayit['ekip_id']
-                    : $Kirma->ekipBul($firmaId, $satir['personel_id'], $satir['tarih']);
+                $ekipId = (int) ($satir['ekip_id'] ?? 0);
+                if ($ekipId <= 0) {
+                    $ekipId = $kayit && (int) $kayit['ekip_id'] > 0
+                        ? (int) $kayit['ekip_id']
+                        : $Kirma->ekipBul($firmaId, $satir['personel_id'], $satir['tarih']);
+                }
                 $sahipTipi = 'ekip';
                 $sahipId = $ekipId;
                 if ($islem !== 'hurda' && $ekipId <= 0) {

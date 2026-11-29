@@ -325,6 +325,26 @@
                 $('#aparatKirmaBekleyen').addClass('d-none').removeClass('d-flex');
             }
 
+            const bekleyenAcmalar = res.bekleyen_acmalar || [];
+            if (bekleyenAcmalar.length) {
+                const toplamBekleyen = bekleyenAcmalar.reduce((t, r) => t + (parseInt(r.bekleyen, 10) || 0), 0);
+                const kisiSayisi = new Set(bekleyenAcmalar.map((r) => r.personel)).size;
+                $('#acmaBekleyenAdet').text(toplamBekleyen);
+                $('#acmaBekleyenKisi').text(kisiSayisi);
+                $('#acmaBekleyenGovde').html(bekleyenAcmalar.map((r) => `<tr>
+                    <td class="text-nowrap">${kacir(tarihGoster(r.tarih))}</td>
+                    <td class="fw-medium">${kacir(r.personel || '-')}</td>
+                    <td class="small text-secondary">${kacir(r.ekip || '-')}</td>
+                    <td>${kacir(r.aparat || '-')}</td>
+                    <td class="text-center">${r.gelen}</td>
+                    <td class="text-center">${r.islenen}</td>
+                    <td class="text-center"><span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">${r.bekleyen}</span></td>
+                </tr>`).join(''));
+                $('#aparatAcmaBekleyen').removeClass('d-none').addClass('d-flex');
+            } else {
+                $('#aparatAcmaBekleyen').addClass('d-none').removeClass('d-flex');
+            }
+
             if (res.tutarsiz_satir > 0) {
                 $('#tutarsizSayi').text(res.tutarsiz_satir);
                 $('#aparatTutarsizlikUyari').removeClass('d-none').addClass('d-flex');
@@ -341,6 +361,12 @@
             stokMatrisCiz(res);
         }).fail(() => hata('Stok tablosu yüklenemedi.'));
     }
+
+    $(document).on('click', '#btnAcmaBekleyenDetay', function () {
+        const acik = $('#acmaBekleyenDetay').toggleClass('d-none').hasClass('d-none') === false;
+        $(this).attr('aria-expanded', acik ? 'true' : 'false')
+            .find('i').toggleClass('bx-chevron-down', !acik).toggleClass('bx-chevron-up', acik);
+    });
 
     $(document).on('click', '#btnStokSifirlariGizle', function () {
         stokSifirlariGizle = !stokSifirlariGizle;

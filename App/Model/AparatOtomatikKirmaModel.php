@@ -39,7 +39,8 @@ class AparatOtomatikKirmaModel extends Model
         $enErken = min($kirmaBaslangic, $kesmeAcmaBaslangic);
 
         $hedefStmt = $this->db->prepare("SELECT y.personel_id, y.tarih, y.is_emri_sonucu_id, t.aparat_islemi AS islem,
-                   SUM(COALESCE(y.sonuclanmis, 0)) AS hedef, MAX(y.created_at) AS kayit_zamani
+                   SUM(COALESCE(y.sonuclanmis, 0)) AS hedef, MAX(y.created_at) AS kayit_zamani,
+                   MAX(y.ekip_kodu_id) AS ekip_kodu_id
             FROM yapilan_isler y
             INNER JOIN tanimlamalar t ON t.id = y.is_emri_sonucu_id
                 AND t.grup = 'is_turu' AND t.aparat_islemi IN ('kesme', 'acma', 'hurda')
@@ -62,6 +63,7 @@ class AparatOtomatikKirmaModel extends Model
                 'islem' => (string) $satir['islem'],
                 'hedef' => max(0, (int) $satir['hedef']),
                 'kayit_zamani' => $satir['kayit_zamani'] ?: null,
+                'ekip_id' => (int) ($satir['ekip_kodu_id'] ?? 0),
                 'kayit' => null,
             ];
         }
@@ -78,6 +80,7 @@ class AparatOtomatikKirmaModel extends Model
                     'islem' => (string) $kayit['islem'],
                     'hedef' => 0,
                     'kayit_zamani' => null,
+                    'ekip_id' => 0,
                     'kayit' => null,
                 ];
             }
@@ -162,6 +165,21 @@ class AparatOtomatikKirmaModel extends Model
             (int) $veri['uygulanan_adet'],
         ]);
         return (int) $this->db->lastInsertId();
+    }
+
+    public function bekleyenAcmalar(int $firmaId): array
+    {
+        $stmt = $this->db->prepare("SELECT k.id, k.tarih, k.personel_id, p.adi_soyadi AS personel_adi,
+                   ek.tur_adi AS ekip_kodu, t.ad AS aparat_adi,
+                   k.islenen_adet, k.uygulanan_adet, (k.islenen_adet - k.uygulanan_adet) AS bekleyen
+            FROM {$this->table} k
+            LEFT JOIN personel p ON p.id = k.personel_id
+            LEFT JOIN tanimlamalar ek ON ek.id = k.ekip_id
+            LEFT JOIN aparat_tipleri t ON t.id = k.aparat_tip_id
+            WHERE k.firma_id = ? AND k.islem = 'acma' AND k.islenen_adet > k.uygulanan_adet
+            ORDER BY k.tarih DESC, p.adi_soyadi ASC");
+        $stmt->execute([$firmaId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function kilitAl(int $firmaId): bool
