@@ -6672,11 +6672,20 @@ try {
             $uyeHaritasi = $AparatStok->ekipUyeHaritasi();
 
             $ekipListesi = [];
+            $aparatFirmaId = (int) ($_SESSION['firma_id'] ?? 0);
+            $kendiSahip = $AparatStok->stokSahibiCoz($aparatFirmaId, $ekipId);
+            $gorulenSahipler = [$kendiSahip['sahip_tipi'] . ':' . $kendiSahip['sahip_id'] => true];
             foreach ($AparatStok->ekipler() as $e) {
                 if ((int) $e['id'] === $ekipId) {
                     continue;
                 }
                 $digerId = (int) $e['id'];
+                $digerSahip = $AparatStok->stokSahibiCoz($aparatFirmaId, $digerId);
+                $sahipAnahtari = $digerSahip['sahip_tipi'] . ':' . $digerSahip['sahip_id'];
+                if (isset($gorulenSahipler[$sahipAnahtari])) {
+                    continue;
+                }
+                $gorulenSahipler[$sahipAnahtari] = true;
                 $ekipListesi[] = [
                     'id' => $digerId,
                     'ad' => ($uyeHaritasi[$digerId] ?? '') !== ''

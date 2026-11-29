@@ -781,14 +781,23 @@ onMounted(() => { yukle(); ozetYukle() })
 .dosya-baslik { display: flex; align-items: center; gap: 8px; margin: 16px 4px 8px; font: 700 13px var(--ds-font-main); letter-spacing: .06em; text-transform: uppercase; color: var(--ds-muted); }
 .dosya-baslik small { padding: 1px 8px; border-radius: 999px; background: var(--ds-surface); font-size: 11px; }
 .dosya-liste { display: grid; gap: 10px; }
-.dosya-izgara { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dosya-izgara { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; grid-auto-rows: 1fr; align-items: stretch; }
+.dosya-izgara > .dosya-oge--kare { margin-bottom: 0 !important; align-self: stretch; height: auto; box-sizing: border-box; }
 .dosya-oge, .dosya-klasor { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 12px 6px 12px 14px; cursor: pointer; }
 .dosya-oge--kare { flex-direction: column; align-items: flex-start; position: relative; padding: 16px 14px; min-height: 132px; }
 .dosya-oge--kare .dosya-menu { position: absolute; top: 4px; right: 4px; }
 .dosya-oge--kare .dosya-ad { flex: 0 0 auto; width: 100%; padding-right: 8px; }
 .dosya-klasor { padding-right: 4px; }
-.dosya-klasor.dosya-oge--kare { min-height: 118px; }
+.dosya-klasor.dosya-oge--kare { min-height: 132px; }
 .dosya-klasor.dosya-oge--kare .dosya-ad { margin-top: 4px; }
+.dosya-liste { gap: 8px; }
+.dosya-liste > .dosya-oge, .dosya-liste > .dosya-klasor { margin-bottom: 0 !important; min-height: 64px; padding: 10px 4px 10px 12px; gap: 12px; border-radius: 22px; }
+.dosya-liste .dosya-ikon { width: 42px; height: 42px; border-radius: 14px; }
+.dosya-liste .dosya-ad { overflow-wrap: break-word; word-break: normal; line-height: 1.25; }
+.dosya-liste .dosya-ad small { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin-top: 4px; line-height: 1.2; }
+.dosya-liste .dosya-tur { margin-right: 0; }
+.dosya-liste .dosya-kalem { width: 34px; height: 34px; }
+.dosya-liste .dosya-menu { min-width: 40px; min-height: 40px; }
 .dosya-ikon { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; border-radius: 15px; background: var(--ds-surface-subtle); color: var(--ds-muted); }
 .dosya-ikon--danger { background: #fee2e2; color: #dc2626; }
 .dosya-ikon--blue { background: #dbeafe; color: #2563eb; }
@@ -819,7 +828,8 @@ onMounted(() => { yukle(); ozetYukle() })
 .dosya-fab-yukleniyor { width: 18px; height: 18px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; border-radius: 50%; animation: dosya-don .8s linear infinite; }
 @keyframes dosya-don { to { transform: rotate(360deg); } }
 
-.dosya-toast { position: fixed; left: 16px; right: 16px; bottom: calc(168px + var(--ds-safe-bottom)); z-index: 60; margin: 0; padding: 12px 16px; border-radius: var(--ds-radius-pill); text-align: center; font: 600 13px var(--ds-font-main); background: var(--ds-surface-dark); color: var(--ds-ink-light); }
+.dosya-toast { position: fixed; top: calc(10px + var(--ds-safe-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); z-index: 90; margin: 0; padding: 12px 22px; border-radius: 999px; text-align: center; font: 600 13px var(--ds-font-main); background: #000; color: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); animation: dosya-ada-in .38s cubic-bezier(.2, 1.2, .3, 1) both; pointer-events: none; }
+@keyframes dosya-ada-in { from { opacity: 0; transform: translateX(-50%) translateY(-24px) scale(.6); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
 .dosya-backdrop { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; background: rgba(25, 29, 36, .5); }
 .dosya-sheet { width: 100%; max-height: 90dvh; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 16px calc(16px + var(--ds-safe-bottom)); border-radius: 28px 28px 0 0; background: var(--ds-surface); }
 .dosya-tutamac { align-self: center; width: 40px; height: 4px; margin-bottom: 6px; border-radius: 4px; background: var(--ds-line); }

@@ -172,7 +172,14 @@ class KesmeAcmaIslemModel extends Model
             $kosul .= ' AND i.tarih <= ?';
             $parametreler[] = $filtre['bitis'];
         }
-        if (!empty($filtre['ekip_id'])) {
+        if (!empty($filtre['ekip_id']) && (int) $filtre['ekip_id'] < 0) {
+            $pid = -(int) $filtre['ekip_id'];
+            $kosul .= " AND (i.personel_id = ? OR EXISTS (SELECT 1 FROM personel_ekip_gecmisi pg
+                WHERE pg.firma_id = i.firma_id AND pg.personel_id = ? AND pg.ekip_kodu_id = i.ekip_id
+                  AND pg.baslangic_tarihi <= DATE(i.tarih)
+                  AND (pg.bitis_tarihi IS NULL OR pg.bitis_tarihi >= DATE(i.tarih))))";
+            array_push($parametreler, $pid, $pid);
+        } elseif (!empty($filtre['ekip_id'])) {
             $kosul .= ' AND i.ekip_id = ?';
             $parametreler[] = (int) $filtre['ekip_id'];
         }

@@ -142,7 +142,14 @@ if ($tip === 'hareket') {
         exit('Sayım bulunamadı.');
     }
 
-    $uyeHaritasi = (new AparatStokModel())->ekipUyeHaritasi();
+    $StokSayim = new AparatStokModel();
+    $uyeHaritasi = $StokSayim->ekipUyeHaritasi();
+    $personelEkipKodlari = [];
+    foreach ($StokSayim->stokSahipleri() as $sh) {
+        if ($sh['sahip_tipi'] === 'personel') {
+            $personelEkipKodlari[(int) $sh['sahip_id']] = $sh['ekip_kodu'];
+        }
+    }
 
     $tipler = [];
     $ekipler = [];
@@ -154,16 +161,16 @@ if ($tip === 'hareket') {
         $tipler[$tipId] = $tipler[$tipId] ?? $d['aparat_adi'];
         $ekipler[$ekipId] = $ekipler[$ekipId] ?? [
             'id' => $ekipId,
-            'adi' => (string) $d['ekip_adi'],
-            'uyeler' => $ekipId < 0 ? 'Kaçak Kontrol (ekipsiz)' : (string) ($uyeHaritasi[$ekipId] ?? ''),
+            'adi' => $ekipId < 0 ? (string) ($personelEkipKodlari[-$ekipId] ?? 'Ekipsiz') : (string) $d['ekip_adi'],
+            'uyeler' => $ekipId < 0 ? (string) $d['ekip_adi'] : (string) ($uyeHaritasi[$ekipId] ?? ''),
         ];
         $sayilan[$ekipId][$tipId] = $d['sayilan_adet'] === null ? null : (int) $d['sayilan_adet'];
         $sistem[$ekipId][$tipId] = (int) $d['sistem_adet'];
     }
     uasort($ekipler, function ($x, $y) {
-        $px = $x['id'] < 0 ? 1 : 0;
-        $py = $y['id'] < 0 ? 1 : 0;
-        return [$px, $px ? $x['adi'] : \App\Helper\EkipHelper::extractTeamNo($x['adi'])] <=> [$py, $py ? $y['adi'] : \App\Helper\EkipHelper::extractTeamNo($y['adi'])];
+        $nx = \App\Helper\EkipHelper::extractTeamNo($x['adi']) ?: PHP_INT_MAX;
+        $ny = \App\Helper\EkipHelper::extractTeamNo($y['adi']) ?: PHP_INT_MAX;
+        return [$nx, $x['uyeler']] <=> [$ny, $y['uyeler']];
     });
 
     $kenarlik = ['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN]]];

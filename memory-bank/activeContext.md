@@ -1,5 +1,13 @@
 # Active Context
 
+## Aparat Takip — Personel Bazlı Stok (2026-11-29)
+- Sorun: aynı personelin birden fazla açık ekip kaydı olunca (ör. Furkan Akşeker: EKİP-8 + EKİP-201) depo çıkışı bir ekibe, online açma diğer ekibe yazılıyor, stok ikiye bölünüyordu.
+- Kural: işlem tarihinde ekipte tek personel varsa stok `sahip_tipi='personel'` olarak personele yazılır; çok üyeli (ortak) veya personelsiz ekipler ekip bazlı kalır. Geçmiş hareketler değiştirilmedi.
+- Merkez: `AparatStokModel::stokSahibiCoz()`; `AparatHareketModel::uygula()` ekip satırlarını bununla personele çevirir (`ortak['sahip_sabit']` ile atlanır). `bakiye/bakiyeFirma/bakiyeKilitle/ekipBakiyeleri` de ekip kodunu çözer; PWA, mobil, cron, transfer ve online senkron değişmeden personel stoğunu kullanır.
+- Görünüm: `stokSahipleri()` (personel satırı = ekip kodları birleşik; `sahipAnahtari()` personel için negatif id), `matris()`, `kritikStoklar()` (ekip_id = sahip anahtarı), `tarihliTekUye()` (eski ekip kayıtlarını hareket tarihindeki personel adıyla gösterir). Seçim listeleri negatif id = personel; hareket/işlem filtreleri personelin ekip üyelik aralıklarını kapsar.
+- Güncellenen: `views/aparat-takip/{list.php,js/list.js,api.php,export-excel.php}`, `AparatDashboardModel`, `KesmeAcmaIslemModel` filtre, `mobile-spa/{public,dist}/api/aparat-takip.php`, `views/personel-pwa/api.php` (transfer hedef listesi tekilleştirildi).
+- SQL: `sql/2026_11_29_aparat_personel_bazli_stok_devri.sql` (enum + tek kişilik ekip bakiyelerinin `personel_devir` hareketiyle personele devri; tekrar çalıştırılabilir). Yerelde uygulandı.
+
 ## Mobil SPA Raporlar — Durum Kartları İlçe Kırılımı (2026-11-29)
 - `mobile-spa/public/api/reports.php` (`action=distribution`, `okuma` sekmesi): sayaç durumu × ilçe (`tanimlamalar.ekip_bolge`) gruplu sorgu eklendi; her durum kalemine `ilceler` dizisi (toplam, kayıt, durum içi yüzde) dönülür. Kırılım beş sekmenin hepsinde (okuma, kesme, sökme-takma, mühürleme, kaçak kontrol) `$fillStatusRegion` yardımcı fonksiyonuyla üretilir; ilçe ifadeleri her sekmenin Bölge Katkısı sorgusuyla aynıdır, kesmede eşleşme `durum|sonuc_tipi` anahtarıyla yapılır.
 - `mobile-spa/src/views/ReportsView.vue`: `ilceler` dolu durum kartları tıklanınca/Enter-Space ile akordiyon gibi açılıp ilçe listesini gösterir (`expandedStatuses`, `grid-template-rows` geçişi, dönen chevron, `aria-expanded`).

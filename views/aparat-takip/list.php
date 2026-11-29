@@ -15,7 +15,6 @@ $bugun = date('Y-m-d');
 $ayBasi = date('Y-m-01');
 
 $tipler = $Tip->listele(false);
-$ekipler = $Stok->ekipler();
 
 $superAdmin = Gate::isSuperAdmin();
 $yetkiDashboard = Gate::allows('aparat-takip/dashboard') || $superAdmin;
@@ -38,21 +37,16 @@ if ($istenenSekme !== '' && strpos($istenenSekme, 'pane-') !== 0) {
 }
 $aktifSekme = in_array($istenenSekme, $izinliSekmeler, true) ? $istenenSekme : 'pane-stok';
 
-$ekipUyeleri = $Stok->ekipUyeHaritasi();
-
-$ekipEtiketi = function (array $ekip) use ($ekipUyeleri): string {
-    $uyeler = $ekipUyeleri[(int) $ekip['id']] ?? '';
-    return $uyeler !== ''
-        ? $uyeler . ' (' . $ekip['tur_adi'] . ')'
-        : $ekip['tur_adi'];
-};
-
-$ekipOptions = ['' => 'Tüm Ekipler'];
-$ekipSecimOptions = ['' => 'Ekip Seçiniz'];
-foreach ($ekipler as $ekip) {
-    $etiket = $ekipEtiketi($ekip);
-    $ekipOptions[$ekip['id']] = $etiket;
-    $ekipSecimOptions[$ekip['id']] = $etiket;
+$stokSahipleri = $Stok->stokSahipleri();
+$ekipOptions = ['' => 'Tüm Personel / Ekipler'];
+$ekipSecimOptions = ['' => 'Personel / Ekip Seçiniz'];
+foreach ($stokSahipleri as $sahip) {
+    $anahtar = $Stok->sahipAnahtari($sahip['sahip_tipi'], (int) $sahip['sahip_id']);
+    $etiket = $sahip['sahip_tipi'] === 'personel'
+        ? $sahip['baslik'] . ' (' . $sahip['ekip_kodu'] . ')'
+        : ($sahip['uyeler'] !== '' ? $sahip['uyeler'] . ' (' . $sahip['ekip_kodu'] . ')' : $sahip['ekip_kodu']);
+    $ekipOptions[$anahtar] = $etiket;
+    $ekipSecimOptions[$anahtar] = $etiket;
 }
 
 $tipOptions = ['' => 'Tüm Aparatlar'];
@@ -573,7 +567,7 @@ foreach (AparatTipiModel::RENKLER as $renk) {
             <div class="card summary-kpi-card h-100 mb-0">
                 <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
                     <div class="d-flex justify-content-between align-items-start">
-                        <div><span class="summary-kpi-label">EKİPLERDE</span><h3 class="summary-kpi-value my-1 text-success" id="ozetEkip">-</h3></div>
+                        <div><span class="summary-kpi-label">PERSONELDE</span><h3 class="summary-kpi-value my-1 text-success" id="ozetEkip">-</h3></div>
                         <div class="summary-kpi-icon bg-success-subtle text-success border border-success-subtle"><i class="bx bx-group"></i></div>
                     </div>
                     <div class="d-flex justify-content-between align-items-center border-top pt-1">
@@ -728,7 +722,7 @@ foreach (AparatTipiModel::RENKLER as $renk) {
                     <div class="row g-2 align-items-end">
                         <div class="col-6 col-md-2"><?= Form::FormDate('islem_bas', Date::dmY($ayBasi), 'Başlangıç') ?></div>
                         <div class="col-6 col-md-2"><?= Form::FormDate('islem_bit', Date::dmY($bugun), 'Bitiş') ?></div>
-                        <div class="col-6 col-md-2"><?= Form::FormSelect2('islem_ekip', $ekipOptions, '', 'Ekip', 'bx bx-group') ?></div>
+                        <div class="col-6 col-md-2"><?= Form::FormSelect2('islem_ekip', $ekipOptions, '', 'Personel / Ekip', 'bx bx-user') ?></div>
                         <div class="col-6 col-md-2"><?= Form::FormSelect2('islem_tip_filtre', ['' => 'Kesme + Açma', 'kesme' => 'Kesme', 'acma' => 'Açma'], '', 'İşlem', 'bx bx-filter') ?></div>
                         <div class="col-6 col-md-2"><?= Form::FormSelect2('islem_aparat', $tipOptions, '', 'Aparat', 'bx bx-package') ?></div>
                         <div class="col-6 col-md-2 d-flex gap-2">
@@ -781,7 +775,7 @@ foreach (AparatTipiModel::RENKLER as $renk) {
                     <div class="row g-2 align-items-end">
                         <div class="col-6 col-md-2"><?= Form::FormDate('hrk_bas', Date::dmY($ayBasi), 'Başlangıç') ?></div>
                         <div class="col-6 col-md-2"><?= Form::FormDate('hrk_bit', Date::dmY($bugun), 'Bitiş') ?></div>
-                        <div class="col-6 col-md-2"><?= Form::FormSelect2('hrk_ekip', $ekipOptions, '', 'Ekip', 'bx bx-group') ?></div>
+                        <div class="col-6 col-md-2"><?= Form::FormSelect2('hrk_ekip', $ekipOptions, '', 'Personel / Ekip', 'bx bx-user') ?></div>
                         <div class="col-6 col-md-2"><?= Form::FormSelect2('hrk_tip', $hareketTipiOptions, '', 'Hareket Tipi', 'bx bx-transfer') ?></div>
                         <div class="col-6 col-md-2"><?= Form::FormSelect2('hrk_havuz', $havuzOptions, '', 'Havuz', 'bx bx-box') ?></div>
                         <div class="col-6 col-md-2 d-flex gap-2">
@@ -1242,7 +1236,7 @@ foreach (AparatTipiModel::RENKLER as $renk) {
                     <div class="row g-3">
                         <input type="hidden" id="havuz_tur" value="depo_giris">
                         <div class="col-12"><p class="text-muted small mb-0" id="havuzModalAciklama"></p></div>
-                        <div class="col-12" id="havuzEkipAlan"><?= Form::FormSelect2('havuz_ekip', $ekipSecimOptions, '', 'Ekip', 'bx bx-group') ?></div>
+                        <div class="col-12" id="havuzEkipAlan"><?= Form::FormSelect2('havuz_ekip', $ekipSecimOptions, '', 'Personel / Ekip', 'bx bx-user') ?></div>
                         <div class="col-7"><?= Form::FormSelect2('havuz_aparat', $tipSecimOptions, '', 'Aparat Tipi', 'bx bx-package', 'key', '', 'form-select select2', true) ?></div>
                         <div class="col-5"><?= Form::FormFloatInput('number', 'havuz_adet', '1', '1', 'Adet', 'bx bx-hash', 'form-control', true) ?></div>
                         <div class="col-12 d-none" id="havuzBakiyeBilgi"><span class="badge bg-light text-dark border px-2 py-1 font-size-12" id="havuzBakiyeMetin"></span></div>
@@ -1381,7 +1375,7 @@ foreach (AparatTipiModel::RENKLER as $renk) {
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-4"><?= Form::FormSelect2('mi_islem_tipi', ['kesme' => 'Kesme', 'acma' => 'Açma'], 'kesme', 'İşlem Tipi', 'bx bx-transfer', 'key', '', 'form-select select2', true) ?></div>
-                        <div class="col-md-4"><?= Form::FormSelect2('mi_ekip', $ekipSecimOptions, '', 'Ekip', 'bx bx-group', 'key', '', 'form-select select2', true) ?></div>
+                        <div class="col-md-4"><?= Form::FormSelect2('mi_ekip', $ekipSecimOptions, '', 'Personel / Ekip', 'bx bx-user', 'key', '', 'form-select select2', true) ?></div>
                         <div class="col-md-4"><?= Form::FormDate('mi_tarih', Date::dmY($bugun), 'Tarih') ?></div>
                         <div class="col-md-4"><?= Form::FormFloatInput('text', 'mi_abone_no', '', 'Abone No', 'Abone No', 'bx bx-user') ?></div>
                         <div class="col-md-4"><?= Form::FormFloatInput('text', 'mi_sayac_no', '', 'Sayaç No', 'Sayaç No', 'bx bx-tachometer') ?></div>
@@ -1635,28 +1629,19 @@ foreach (AparatTipiModel::RENKLER as $renk) {
         gelismis: <?= $yetkiGelismis ? 'true' : 'false' ?>
     };
     window.aparatSonKayipCeza = <?= json_encode((new AparatHareketModel())->sonKayipCezaTutari()) ?>;
-    window.aparatEkipler = <?php
-        $ayarModeli = new \App\Model\SettingsModel();
-        echo json_encode(array_map(function ($e) use ($ekipUyeleri, $ayarModeli) {
-            $grup = 'diger';
-            if (\App\Helper\EkipHelper::isTeamInTabRange($e['tur_adi'], 'kesme', $ayarModeli)) {
-                $grup = 'kesme';
-            } elseif (\App\Helper\EkipHelper::isTeamInTabRange($e['tur_adi'], 'kacakkontrol', $ayarModeli)) {
-                $grup = 'kacak';
-            }
-            return [
-                'id' => (int) $e['id'],
-                'adi' => $e['tur_adi'],
-                'uyeler' => $ekipUyeleri[(int) $e['id']] ?? '',
-                'grup' => $grup,
-            ];
-        }, $ekipler), JSON_UNESCAPED_UNICODE);
-    ?>;
-    window.aparatPersoneller = <?= json_encode(array_map(fn($p) => [
-        'id' => (int) $p['id'],
-        'adi' => $p['adi_soyadi'],
+    window.aparatEkipler = <?= json_encode(array_values(array_map(fn($e) => [
+        'id' => (int) $e['sahip_id'],
+        'adi' => $e['ekip_kodu'],
+        'uyeler' => $e['uyeler'],
+        'grup' => $e['grup'],
+    ], array_filter($stokSahipleri, fn($e) => $e['sahip_tipi'] === 'ekip'))), JSON_UNESCAPED_UNICODE) ?>;
+    window.aparatPersoneller = <?= json_encode(array_values(array_map(fn($p) => [
+        'id' => (int) $p['sahip_id'],
+        'adi' => $p['baslik'],
         'gorev' => $p['gorev'],
-    ], $Stok->kacakPersoneller()), JSON_UNESCAPED_UNICODE) ?>;
+        'ekip' => $p['ekip_kodu'],
+        'grup' => $p['grup'],
+    ], array_filter($stokSahipleri, fn($p) => $p['sahip_tipi'] === 'personel'))), JSON_UNESCAPED_UNICODE) ?>;
     window.aparatTipleri = <?= json_encode(array_map(fn($t) => [
         'id' => (int) $t['id'],
         'ad' => $t['ad'],

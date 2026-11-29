@@ -154,23 +154,23 @@ try {
                 $ozet['field'] = (int) $satir['toplam'];
                 continue;
             }
-            if ($satir['sahip_tipi'] !== 'ekip') {
+            if ($satir['sahip_tipi'] !== 'ekip' && $satir['sahip_tipi'] !== 'personel') {
                 continue;
             }
 
-            $ekipId = (int) $satir['sahip_id'];
+            $sahipAnahtar = (int) $satir['sahip_anahtar'];
             $ozet['teams'] += (int) $satir['toplam'];
             $ekipKritik = [];
-            foreach ($kritikHarita[$ekipId] ?? [] as $tipId => $seviye) {
+            foreach ($kritikHarita[$sahipAnahtar] ?? [] as $tipId => $seviye) {
                 $ekipKritik[(string) $tipId] = $seviye;
             }
 
             $ekipler[] = [
-                'id' => Security::encrypt((string) $ekipId),
-                'name' => ($uyeler[$ekipId] ?? '') !== '' ? (string) $uyeler[$ekipId] : 'Personel atanmamış',
+                'id' => Security::encrypt((string) $sahipAnahtar),
+                'name' => (string) $satir['uyeler'] !== '' ? (string) $satir['uyeler'] : 'Personel atanmamış',
                 'code' => (string) $satir['ekip_kodu'],
                 'region' => (string) ($satir['bolge'] ?? ''),
-                'staffed' => ($uyeler[$ekipId] ?? '') !== '',
+                'staffed' => (string) $satir['uyeler'] !== '',
                 'total' => (int) $satir['toplam'],
                 'counts' => $adetler,
                 'critical' => $ekipKritik,
@@ -179,14 +179,19 @@ try {
 
         $etiketler = ['depo_giris' => 'Depoya Giriş', 'depo_cikis' => 'Ekibe Verildi', 'depo_iade' => 'İade Alındı', 'depo_iade_hurda' => 'Bozuk İade'];
         $hareketler = [];
-        foreach ($Hareket->sonDepoHareketleri(10) as $h) {
+        $depoHareketleri = $Hareket->sonDepoHareketleri(10);
+        $depoPersonelAdlari = $Stok->personelAdlari(array_column($depoHareketleri, 'personel_id'));
+        foreach ($depoHareketleri as $h) {
             $ekipId = (int) ($h['ekip_id'] ?? 0);
+            $tekUye = $ekipId > 0 ? $Stok->tarihliTekUye($ekipId, (string) $h['tarih']) : null;
             $hareketler[] = [
                 'type' => (string) $h['gorunen_tip'],
                 'label' => $etiketler[$h['gorunen_tip']],
                 'apparatus' => (string) $h['aparat_adi'],
                 'quantity' => abs((int) $h['adet']),
-                'team' => $ekipId > 0 ? (string) (($uyeler[$ekipId] ?? '') !== '' ? $uyeler[$ekipId] : $h['ekip_adi']) : '',
+                'team' => $tekUye !== null
+                    ? (string) $tekUye['adi_soyadi']
+                    : ($ekipId > 0 ? (string) (($uyeler[$ekipId] ?? '') !== '' ? $uyeler[$ekipId] : $h['ekip_adi']) : (string) ($depoPersonelAdlari[(int) ($h['personel_id'] ?? 0)] ?? '')),
                 'user' => (string) ($h['kullanici_adi'] ?? ''),
                 'note' => (string) ($h['aciklama'] ?? ''),
                 'date' => (string) $h['tarih'],
@@ -260,7 +265,27 @@ try {
         }
 
         if ($action === 'hareketler') {
-            $tarafAdi = static function (?array $taraf, string $tip) use ($ekipAdi): string {
+            $hamOlaylar = $Hareket->olaylar(['baslangic' => $baslangic, 'bitis' => $bitis], 400);
+            $personelAdlari = [];
+            $personelIdleri = [];
+            foreach ($hamOlaylar as &$ham) {
+                foreach (['kaynak', 'hedef'] as $yon) {
+                    $taraf = $ham[$yon];
+                    if ($taraf !== null && $taraf['tip'] === 'ekip' && (int) $taraf['id'] > 0) {
+                        $uye = $Stok->tarihliTekUye((int) $taraf['id'], (string) $ham['tarih']);
+                        if ($uye !== null) {
+                            $personelAdlari[$uye['id']] = $uye['adi_soyadi'];
+                            $ham[$yon] = ['tip' => 'personel', 'id' => $uye['id']];
+                        }
+                    } elseif ($taraf !== null && $taraf['tip'] === 'personel') {
+                        $personelIdleri[] = (int) $taraf['id'];
+                    }
+                }
+            }
+            unset($ham);
+            $personelAdlari += $Stok->personelAdlari($personelIdleri);
+
+            $tarafAdi = static function (?array $taraf, string $tip) use ($ekipAdi, $personelAdlari): string {
                 if ($taraf === null) {
                     return match ($tip) {
                         'depo_giris' => 'Satın alma',
@@ -270,7 +295,7 @@ try {
                 }
                 return match ($taraf['tip']) {
                     'ekip' => $ekipAdi((int) $taraf['id']),
-                    'personel' => 'Kaçak kontrol personeli',
+                    'personel' => $personelAdlari[(int) $taraf['id']] ?? ('Personel #' . (int) $taraf['id']),
                     'depo' => 'Depo',
                     'saha' => 'Abonede takılı',
                     'hurda' => 'Hurda',
@@ -284,7 +309,10 @@ try {
                 'hurda' => 'Hurdaya Ayrıldı', 'kayip' => 'Kayıp', 'sayim_duzeltme' => 'Sayım Düzeltmesi', 'acilis' => 'Açılış Stoğu',
             ];
             $satirlar = [];
-            foreach ($Hareket->olaylar(['baslangic' => $baslangic, 'bitis' => $bitis], 400) as $o) {
+            foreach ($hamOlaylar as $o) {
+                if ($o['referans_tipi'] === 'personel_devir' && $o['kaynak'] == $o['hedef']) {
+                    continue;
+                }
                 $satirlar[] = [
                     'id' => (int) $o['id'],
                     'date' => (string) $o['tarih'],
@@ -418,14 +446,15 @@ try {
         }
 
         $ekipId = $tur === 'depo_giris' ? 0 : aparatMobilEkipId((string) ($veri['team_id'] ?? ''));
-        if ($tur !== 'depo_giris' && $ekipId <= 0) {
-            aparatMobilYanit(['success' => false, 'message' => 'Ekip seçmelisiniz.'], 422);
+        if ($tur !== 'depo_giris' && $ekipId === 0) {
+            aparatMobilYanit(['success' => false, 'message' => 'Personel veya ekip seçmelisiniz.'], 422);
         }
 
         $sonuc = (new AparatStokService())->havuzHareketi($tur, [
             'aparat_tip_id' => (int) ($veri['type_id'] ?? 0),
             'adet' => (int) ($veri['quantity'] ?? 0),
-            'ekip_id' => $ekipId,
+            'ekip_id' => max(0, $ekipId),
+            'personel_id' => max(0, -$ekipId),
             'aciklama' => mb_substr(trim((string) ($veri['note'] ?? '')), 0, 255),
         ], $userId);
 

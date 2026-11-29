@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-11-29 — Aparat Takip: Personel Bazlı Stok
+- [x] Tek kişilik ekip hareketleri personel stoğuna yönlendirildi, ortak ekipler ekip bazlı bırakıldı
+- [x] Stok tablosu, seçim listeleri, hareket dökümü, sayım, dashboard, Excel, mobil SPA ve PWA personel bazlı gösterime geçti
+- [x] Devir SQL'i yerelde uygulandı; kesme/iptal/transfer/depo çıkışı rollback testleri ve sayfa ekran kontrolü yapıldı
+- [ ] Canlıda kod yayınıyla birlikte `sql/2026_11_29_aparat_personel_bazli_stok_devri.sql` çalıştırılması
+
 ## 2026-11-29 — Mobil SPA Raporlar: Sayaç Durumu İlçe Kırılımı
 - [x] `reports.php` distribution yanıtına okuma için durum başına `ilceler` eklendi
 - [x] `ReportsView.vue` durum kartları açılır ilçe listesine dönüştürüldü, `npm run build` alındı

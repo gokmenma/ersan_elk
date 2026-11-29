@@ -23,16 +23,54 @@ class AparatStokModel extends Model
         return (int) ($_SESSION['firma_id'] ?? 0);
     }
 
+    private array $sahipOnbellek = [];
+
+    public function stokSahibiCoz(int $firmaId, int $ekipId, ?string $tarih = null): array
+    {
+        $tarih = substr((string) ($tarih ?: date('Y-m-d')), 0, 10);
+        $anahtar = $firmaId . '|' . $ekipId . '|' . $tarih;
+        if (isset($this->sahipOnbellek[$anahtar])) {
+            return $this->sahipOnbellek[$anahtar];
+        }
+
+        $sonuc = ['sahip_tipi' => 'ekip', 'sahip_id' => $ekipId];
+        if ($ekipId > 0 && $firmaId > 0) {
+            $stmt = $this->db->prepare("SELECT DISTINCT pg.personel_id
+                FROM personel_ekip_gecmisi pg
+                INNER JOIN personel p ON p.id = pg.personel_id
+                WHERE pg.firma_id = ? AND pg.ekip_kodu_id = ?
+                  AND pg.baslangic_tarihi <= ?
+                  AND (pg.bitis_tarihi IS NULL OR pg.bitis_tarihi >= ?)
+                  AND p.silinme_tarihi IS NULL
+                  AND (p.isten_cikis_tarihi IS NULL OR p.isten_cikis_tarihi = '0000-00-00' OR p.isten_cikis_tarihi >= ?)
+                LIMIT 2");
+            $stmt->execute([$firmaId, $ekipId, $tarih, $tarih, $tarih]);
+            $uyeler = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            if (count($uyeler) === 1) {
+                $sonuc = ['sahip_tipi' => 'personel', 'sahip_id' => (int) $uyeler[0]];
+            }
+        }
+
+        return $this->sahipOnbellek[$anahtar] = $sonuc;
+    }
+
+    private function sahipNormallestir(int $firmaId, string $sahipTipi, int $sahipId): array
+    {
+        if ($sahipTipi === 'ekip' && $sahipId > 0) {
+            $cozum = $this->stokSahibiCoz($firmaId, $sahipId);
+            return [$cozum['sahip_tipi'], $cozum['sahip_id']];
+        }
+        return [$sahipTipi, $sahipId];
+    }
+
     public function bakiye(string $sahipTipi, int $sahipId, int $aparatTipId): int
     {
-        $stmt = $this->db->prepare("SELECT adet FROM {$this->table}
-            WHERE firma_id = ? AND sahip_tipi = ? AND sahip_id = ? AND aparat_tip_id = ?");
-        $stmt->execute([$this->firmaId(), $sahipTipi, $sahipId, $aparatTipId]);
-        return (int) $stmt->fetchColumn();
+        return $this->bakiyeFirma($this->firmaId(), $sahipTipi, $sahipId, $aparatTipId);
     }
 
     public function bakiyeFirma(int $firmaId, string $sahipTipi, int $sahipId, int $aparatTipId): int
     {
+        [$sahipTipi, $sahipId] = $this->sahipNormallestir($firmaId, $sahipTipi, $sahipId);
         $stmt = $this->db->prepare("SELECT adet FROM {$this->table}
             WHERE firma_id = ? AND sahip_tipi = ? AND sahip_id = ? AND aparat_tip_id = ?");
         $stmt->execute([$firmaId, $sahipTipi, $sahipId, $aparatTipId]);
@@ -41,6 +79,7 @@ class AparatStokModel extends Model
 
     public function bakiyeKilitle(string $sahipTipi, int $sahipId, int $aparatTipId): int
     {
+        [$sahipTipi, $sahipId] = $this->sahipNormallestir($this->firmaId(), $sahipTipi, $sahipId);
         $stmt = $this->db->prepare("SELECT adet FROM {$this->table}
             WHERE firma_id = ? AND sahip_tipi = ? AND sahip_id = ? AND aparat_tip_id = ?
             FOR UPDATE");
@@ -49,13 +88,14 @@ class AparatStokModel extends Model
     }
 
     /**
-     * Bir ekibin tip bazında güncel stoğu: [aparat_tip_id => adet]
+     * Bir ekibin (tek kişilik ekipte ekip personelinin) tip bazında güncel stoğu: [aparat_tip_id => adet]
      */
     public function ekipBakiyeleri(int $ekipId): array
     {
+        [$sahipTipi, $sahipId] = $this->sahipNormallestir($this->firmaId(), 'ekip', $ekipId);
         $stmt = $this->db->prepare("SELECT aparat_tip_id, adet FROM {$this->table}
-            WHERE firma_id = ? AND sahip_tipi = 'ekip' AND sahip_id = ?");
-        $stmt->execute([$this->firmaId(), $ekipId]);
+            WHERE firma_id = ? AND sahip_tipi = ? AND sahip_id = ?");
+        $stmt->execute([$this->firmaId(), $sahipTipi, $sahipId]);
 
         $sonuc = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $satir) {
@@ -266,12 +306,183 @@ class AparatStokModel extends Model
 
     public function personelGecerliMi(int $personelId): bool
     {
-        foreach ($this->kacakPersoneller() as $p) {
-            if ((int) $p['id'] === $personelId) {
-                return true;
+        if ($personelId <= 0) {
+            return false;
+        }
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM personel
+            WHERE id = ? AND firma_id = ? AND silinme_tarihi IS NULL");
+        $stmt->execute([$personelId, $this->firmaId()]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    public function stokSahipleri(): array
+    {
+        $firmaId = $this->firmaId();
+        $bakiyeler = $this->tumBakiyeler();
+        $ayarlar = new SettingsModel();
+
+        $stmt = $this->db->prepare("SELECT pg.ekip_kodu_id, pg.personel_id, p.adi_soyadi, p.gorev
+            FROM personel_ekip_gecmisi pg
+            INNER JOIN personel p ON p.id = pg.personel_id
+            WHERE pg.firma_id = ?
+              AND pg.baslangic_tarihi <= CURDATE()
+              AND (pg.bitis_tarihi IS NULL OR pg.bitis_tarihi >= CURDATE())
+              AND p.silinme_tarihi IS NULL
+              AND (p.isten_cikis_tarihi IS NULL OR p.isten_cikis_tarihi = '0000-00-00' OR p.isten_cikis_tarihi >= CURDATE())
+            ORDER BY pg.ekip_sefi_mi DESC, p.adi_soyadi ASC");
+        $stmt->execute([$firmaId]);
+
+        $ekipUyeleri = [];
+        $personelEkipleri = [];
+        $personelBilgi = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $ekipId = (int) $r['ekip_kodu_id'];
+            $pid = (int) $r['personel_id'];
+            $ekipUyeleri[$ekipId][$pid] = (string) $r['adi_soyadi'];
+            $personelEkipleri[$pid][$ekipId] = true;
+            $personelBilgi[$pid] = ['adi_soyadi' => (string) $r['adi_soyadi'], 'gorev' => (string) ($r['gorev'] ?? '')];
+        }
+
+        $tumEkipler = [];
+        foreach ($this->ekipler(false) as $e) {
+            $tumEkipler[(int) $e['id']] = $e;
+        }
+
+        $grupBul = static function (string $turAdi) use ($ayarlar): string {
+            if (EkipHelper::isTeamInTabRange($turAdi, 'kesme', $ayarlar)) {
+                return 'kesme';
+            }
+            if (EkipHelper::isTeamInTabRange($turAdi, 'kacakkontrol', $ayarlar)) {
+                return 'kacak';
+            }
+            return 'diger';
+        };
+
+        $personelSahipler = [];
+        $ekipSahipler = [];
+
+        foreach ($this->ekipler() as $ekip) {
+            $ekipId = (int) $ekip['id'];
+            $uyeler = $ekipUyeleri[$ekipId] ?? [];
+            $ekipStoguVar = !empty(array_filter($bakiyeler['ekip'][$ekipId] ?? []));
+
+            if (count($uyeler) === 1) {
+                $personelSahipler[(int) array_key_first($uyeler)] = true;
+                if (!$ekipStoguVar) {
+                    continue;
+                }
+            }
+
+            $ekipSahipler[] = [
+                'sahip_tipi' => 'ekip',
+                'sahip_id' => $ekipId,
+                'baslik' => $uyeler ? implode(', ', $uyeler) : (string) $ekip['tur_adi'],
+                'ekip_kodu' => (string) $ekip['tur_adi'],
+                'ekip_idleri' => [$ekipId],
+                'uyeler' => implode(', ', $uyeler),
+                'bolge' => (string) ($ekip['ekip_bolge'] ?? ''),
+                'gorev' => '',
+                'grup' => $grupBul((string) $ekip['tur_adi']),
+                'sira' => EkipHelper::extractTeamNo((string) $ekip['tur_adi']),
+            ];
+        }
+
+        foreach ($this->kacakPersoneller() as $kp) {
+            $pid = (int) $kp['id'];
+            $personelSahipler[$pid] = true;
+            $personelBilgi[$pid] ??= ['adi_soyadi' => (string) $kp['adi_soyadi'], 'gorev' => (string) ($kp['gorev'] ?? '')];
+        }
+
+        $sonuc = $ekipSahipler;
+        foreach (array_keys($personelSahipler) as $pid) {
+            $ekipIdleri = array_keys($personelEkipleri[$pid] ?? []);
+            usort($ekipIdleri, static fn($a, $b) => EkipHelper::extractTeamNo((string) ($tumEkipler[$a]['tur_adi'] ?? ''))
+                <=> EkipHelper::extractTeamNo((string) ($tumEkipler[$b]['tur_adi'] ?? '')));
+            $kodlar = [];
+            $bolge = '';
+            foreach ($ekipIdleri as $ekipId) {
+                if (isset($tumEkipler[$ekipId])) {
+                    $kodlar[] = (string) $tumEkipler[$ekipId]['tur_adi'];
+                    $bolge = $bolge !== '' ? $bolge : (string) ($tumEkipler[$ekipId]['ekip_bolge'] ?? '');
+                }
+            }
+            $ad = (string) ($personelBilgi[$pid]['adi_soyadi'] ?? ('Personel #' . $pid));
+
+            $sonuc[] = [
+                'sahip_tipi' => 'personel',
+                'sahip_id' => $pid,
+                'baslik' => $ad,
+                'ekip_kodu' => $kodlar ? implode(', ', $kodlar) : 'Ekipsiz',
+                'ekip_idleri' => $ekipIdleri,
+                'uyeler' => $ad,
+                'bolge' => $bolge,
+                'gorev' => (string) ($personelBilgi[$pid]['gorev'] ?? ''),
+                'grup' => $kodlar ? $grupBul($kodlar[0]) : 'personel',
+                'sira' => $kodlar ? EkipHelper::extractTeamNo($kodlar[0]) : PHP_INT_MAX,
+            ];
+        }
+
+        usort($sonuc, static function ($a, $b) {
+            return [$a['sira'], $a['baslik']] <=> [$b['sira'], $b['baslik']];
+        });
+
+        return $sonuc;
+    }
+
+    public function personelAdlari(array $idler): array
+    {
+        $idler = array_values(array_filter(array_map('intval', $idler)));
+        if (!$idler) {
+            return [];
+        }
+        $yer = implode(',', array_fill(0, count($idler), '?'));
+        $stmt = $this->db->prepare("SELECT id, adi_soyadi FROM personel WHERE firma_id = ? AND id IN ($yer)");
+        $stmt->execute(array_merge([$this->firmaId()], $idler));
+        $sonuc = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $sonuc[(int) $r['id']] = (string) $r['adi_soyadi'];
+        }
+        return $sonuc;
+    }
+
+    private ?array $uyelikGecmisi = null;
+
+    public function tarihliTekUye(int $ekipId, string $tarih): ?array
+    {
+        if ($this->uyelikGecmisi === null) {
+            $stmt = $this->db->prepare("SELECT pg.ekip_kodu_id, pg.personel_id, p.adi_soyadi,
+                       pg.baslangic_tarihi, pg.bitis_tarihi, p.isten_cikis_tarihi
+                FROM personel_ekip_gecmisi pg
+                INNER JOIN personel p ON p.id = pg.personel_id
+                WHERE pg.firma_id = ? AND p.silinme_tarihi IS NULL");
+            $stmt->execute([$this->firmaId()]);
+            $this->uyelikGecmisi = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $cikis = (string) ($r['isten_cikis_tarihi'] ?? '');
+                $this->uyelikGecmisi[(int) $r['ekip_kodu_id']][] = [
+                    'id' => (int) $r['personel_id'],
+                    'adi_soyadi' => (string) $r['adi_soyadi'],
+                    'bas' => (string) $r['baslangic_tarihi'],
+                    'bit' => (string) ($r['bitis_tarihi'] ?? ''),
+                    'cikis' => $cikis === '0000-00-00' ? '' : $cikis,
+                ];
             }
         }
-        return false;
+
+        $gun = substr($tarih, 0, 10);
+        $uyeler = [];
+        foreach ($this->uyelikGecmisi[$ekipId] ?? [] as $u) {
+            if ($u['bas'] <= $gun && ($u['bit'] === '' || $u['bit'] >= $gun) && ($u['cikis'] === '' || $u['cikis'] >= $gun)) {
+                $uyeler[$u['id']] = $u;
+            }
+        }
+
+        return count($uyeler) === 1 ? reset($uyeler) : null;
+    }
+
+    public function sahipAnahtari(string $sahipTipi, int $sahipId): int
+    {
+        return $sahipTipi === 'personel' ? -$sahipId : $sahipId;
     }
 
     public function ekipGecerliMi(int $ekipId): bool
@@ -291,9 +502,6 @@ class AparatStokModel extends Model
         $tipModel = new AparatTipiModel();
         $tipler = $tipModel->listele(false);
         $bakiyeler = $this->tumBakiyeler();
-        $ekipler = $this->ekipler();
-        $uyeler = $this->ekipUyeHaritasi();
-
         $satirlar = [];
         $sutunToplam = [];
         $genelToplam = 0;
@@ -302,15 +510,18 @@ class AparatStokModel extends Model
             $sutunToplam[(int) $tip['id']] = 0;
         }
 
-        foreach ($ekipler as $ekip) {
-            $ekipId = (int) $ekip['id'];
+        foreach ($this->stokSahipleri() as $sahip) {
+            $sahipTipi = $sahip['sahip_tipi'];
+            $sahipId = (int) $sahip['sahip_id'];
             $satir = [
-                'sahip_tipi' => 'ekip',
-                'sahip_id' => $ekipId,
-                'baslik' => $uyeler[$ekipId] ?? $ekip['tur_adi'],
-                'ekip_kodu' => $ekip['tur_adi'],
-                'uyeler' => $uyeler[$ekipId] ?? '',
-                'bolge' => $ekip['ekip_bolge'],
+                'sahip_tipi' => $sahipTipi,
+                'sahip_id' => $sahipId,
+                'sahip_anahtar' => $this->sahipAnahtari($sahipTipi, $sahipId),
+                'baslik' => $sahip['baslik'],
+                'ekip_kodu' => $sahip['ekip_kodu'],
+                'ekip_idleri' => $sahip['ekip_idleri'],
+                'uyeler' => $sahip['uyeler'],
+                'bolge' => $sahip['bolge'],
                 'adetler' => [],
                 'toplam' => 0,
                 'negatif' => false,
@@ -318,36 +529,7 @@ class AparatStokModel extends Model
 
             foreach ($tipler as $tip) {
                 $tipId = (int) $tip['id'];
-                $adet = (int) ($bakiyeler['ekip'][$ekipId][$tipId] ?? 0);
-                $satir['adetler'][$tipId] = $adet;
-                $satir['toplam'] += $adet;
-                $sutunToplam[$tipId] += $adet;
-                $genelToplam += $adet;
-                if ($adet < 0) {
-                    $satir['negatif'] = true;
-                }
-            }
-
-            $satirlar[] = $satir;
-        }
-
-        foreach ($this->kacakPersoneller(true) as $personel) {
-            $personelId = (int) $personel['id'];
-            $satir = [
-                'sahip_tipi' => 'personel',
-                'sahip_id' => $personelId,
-                'baslik' => $personel['adi_soyadi'],
-                'ekip_kodu' => 'Kaçak Kontrol (ekipsiz)',
-                'uyeler' => $personel['adi_soyadi'],
-                'bolge' => '',
-                'adetler' => [],
-                'toplam' => 0,
-                'negatif' => false,
-            ];
-
-            foreach ($tipler as $tip) {
-                $tipId = (int) $tip['id'];
-                $adet = (int) ($bakiyeler['personel'][$personelId][$tipId] ?? 0);
+                $adet = (int) ($bakiyeler[$sahipTipi][$sahipId][$tipId] ?? 0);
                 $satir['adetler'][$tipId] = $adet;
                 $satir['toplam'] += $adet;
                 $sutunToplam[$tipId] += $adet;
@@ -409,7 +591,6 @@ class AparatStokModel extends Model
         }
 
         $bakiyeler = $this->tumBakiyeler();
-        $uyeler = $this->ekipUyeHaritasi();
 
         foreach ($tipler as $tip) {
             $esik = (int) $tip['depo_kritik_stok'];
@@ -419,27 +600,30 @@ class AparatStokModel extends Model
             }
         }
 
-        foreach ($this->ekipler() as $ekip) {
-            $ekipId = (int) $ekip['id'];
-            if (($uyeler[$ekipId] ?? '') === '') {
+        foreach ($this->stokSahipleri() as $sahip) {
+            if ($sahip['uyeler'] === '') {
                 continue;
             }
+            $sahipTipi = $sahip['sahip_tipi'];
+            $sahipId = (int) $sahip['sahip_id'];
             $eksikler = [];
             foreach ($tipler as $tip) {
                 $esik = (int) $tip['ekip_kritik_stok'];
-                if ($esik <= 0 || !isset($bakiyeler['ekip'][$ekipId][(int) $tip['id']])) {
+                if ($esik <= 0 || !isset($bakiyeler[$sahipTipi][$sahipId][(int) $tip['id']])) {
                     continue;
                 }
-                $adet = (int) $bakiyeler['ekip'][$ekipId][(int) $tip['id']];
+                $adet = (int) $bakiyeler[$sahipTipi][$sahipId][(int) $tip['id']];
                 if ($adet <= $esik) {
                     $eksikler[] = $this->kritikSatiri($tip, $adet, $esik);
                 }
             }
             if ($eksikler) {
                 $sonuc['ekipler'][] = [
-                    'ekip_id' => $ekipId,
-                    'ekip_kodu' => $ekip['tur_adi'],
-                    'uyeler' => $uyeler[$ekipId] ?? '',
+                    'ekip_id' => $this->sahipAnahtari($sahipTipi, $sahipId),
+                    'sahip_tipi' => $sahipTipi,
+                    'sahip_id' => $sahipId,
+                    'ekip_kodu' => $sahip['ekip_kodu'],
+                    'uyeler' => $sahip['uyeler'],
                     'eksikler' => $eksikler,
                 ];
             }

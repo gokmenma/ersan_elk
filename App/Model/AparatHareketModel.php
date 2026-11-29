@@ -98,10 +98,18 @@ class AparatHareketModel extends Model
 
             $hareketIds = [];
             $negatifDetay = [];
+            $sahipCozucu = empty($ortak['sahip_sabit']) ? new AparatStokModel() : null;
+            $sahipTarihi = (string) ($ortak['tarih'] ?? date('Y-m-d'));
 
             foreach ($satirlar as $satir) {
                 $sahipTipi = (string) $satir['sahip_tipi'];
                 $sahipId = (int) ($satir['sahip_id'] ?? 0);
+
+                if ($sahipCozucu && $sahipTipi === self::HAVUZ_EKIP && $sahipId > 0) {
+                    $cozum = $sahipCozucu->stokSahibiCoz($firmaId, $sahipId, $sahipTarihi);
+                    $sahipTipi = $cozum['sahip_tipi'];
+                    $sahipId = (int) $cozum['sahip_id'];
+                }
                 $tipId = (int) $satir['aparat_tip_id'];
                 $adet = (int) $satir['adet'];
 
@@ -450,7 +458,17 @@ class AparatHareketModel extends Model
             $kosul .= ' AND h.tarih <= ?';
             $parametreler[] = $filtre['bitis'] . ' 23:59:59';
         }
-        if (!empty($filtre['ekip_id'])) {
+        $uyelikKosulu = "EXISTS (SELECT 1 FROM personel_ekip_gecmisi pg
+                WHERE pg.firma_id = h.firma_id AND pg.personel_id = ? AND pg.ekip_kodu_id = %s
+                  AND pg.baslangic_tarihi <= DATE(h.tarih)
+                  AND (pg.bitis_tarihi IS NULL OR pg.bitis_tarihi >= DATE(h.tarih)))";
+
+        if (!empty($filtre['ekip_id']) && (int) $filtre['ekip_id'] < 0) {
+            $pid = -(int) $filtre['ekip_id'];
+            $kosul .= " AND ((h.sahip_tipi = 'personel' AND h.sahip_id = ?) OR h.personel_id = ? OR "
+                . sprintf($uyelikKosulu, 'h.ekip_id') . ')';
+            array_push($parametreler, $pid, $pid, $pid);
+        } elseif (!empty($filtre['ekip_id'])) {
             $kosul .= ' AND h.ekip_id = ?';
             $parametreler[] = (int) $filtre['ekip_id'];
         }
@@ -461,6 +479,13 @@ class AparatHareketModel extends Model
         if (!empty($filtre['hareket_tipi'])) {
             $kosul .= ' AND h.hareket_tipi = ?';
             $parametreler[] = $filtre['hareket_tipi'];
+        }
+        if (($filtre['sahip_tipi'] ?? '') === self::HAVUZ_PERSONEL && !empty($filtre['sahip_id'])) {
+            $pid = (int) $filtre['sahip_id'];
+            $kosul .= " AND ((h.sahip_tipi = 'personel' AND h.sahip_id = ?) OR (h.sahip_tipi = 'ekip' AND "
+                . sprintf($uyelikKosulu, 'h.sahip_id') . '))';
+            array_push($parametreler, $pid, $pid);
+            unset($filtre['sahip_tipi'], $filtre['sahip_id']);
         }
         if (!empty($filtre['sahip_tipi'])) {
             $kosul .= ' AND h.sahip_tipi = ?';

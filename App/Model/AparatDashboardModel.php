@@ -194,8 +194,9 @@ class AparatDashboardModel extends Model
         }
 
         $ekipSatirlari = [];
+        $ekipSahipHaritasi = [];
         foreach ($matris['satirlar'] as $satir) {
-            $havuz = (string) $satir['sahip_tipi'];
+            $havuz = (string) $satir['sahip_tipi'] === 'personel' ? 'ekip' : (string) $satir['sahip_tipi'];
             $satirAdet = 0;
             $satirNegatif = false;
             $tipDetay = [];
@@ -232,9 +233,14 @@ class AparatDashboardModel extends Model
                 if ($satirNegatif) {
                     $negatifEkipSayisi++;
                 }
-                $ekipId = (int) $satir['sahip_id'];
+                $ekipId = (int) ($satir['sahip_anahtar'] ?? $satir['sahip_id']);
+                foreach ((array) ($satir['ekip_idleri'] ?? []) as $bagliEkipId) {
+                    $ekipSahipHaritasi[(int) $bagliEkipId] ??= $ekipId;
+                }
                 $ekipSatirlari[$ekipId] = [
                     'ekip_id' => $ekipId,
+                    'sahip_tipi' => (string) $satir['sahip_tipi'],
+                    'sahip_id' => (int) $satir['sahip_id'],
                     'ekip_kodu' => (string) $satir['ekip_kodu'],
                     'uyeler' => (string) $satir['uyeler'],
                     'bolge' => (string) ($satir['bolge'] ?? ''),
@@ -256,11 +262,12 @@ class AparatDashboardModel extends Model
         // Dönemsel hareket metrikleri, tip ve ekip operasyon adetleri
         $donemVeri = $this->donemHareketAnalizi($donem['start_date'], $donem['end_date'], $aparatTipId);
 
-        foreach ($donemVeri['ekip_operasyon'] as $ekipId => $op) {
+        foreach ($donemVeri['ekip_operasyon'] as $opAnahtar => $op) {
+            $ekipId = $opAnahtar > 0 ? ($ekipSahipHaritasi[$opAnahtar] ?? $opAnahtar) : $opAnahtar;
             if (isset($ekipSatirlari[$ekipId])) {
-                $ekipSatirlari[$ekipId]['donem_kesme'] = $op['kesme'];
-                $ekipSatirlari[$ekipId]['donem_acma'] = $op['acma'];
-                $ekipSatirlari[$ekipId]['donem_depo_alinan'] = $op['depo_cikis'];
+                $ekipSatirlari[$ekipId]['donem_kesme'] += $op['kesme'];
+                $ekipSatirlari[$ekipId]['donem_acma'] += $op['acma'];
+                $ekipSatirlari[$ekipId]['donem_depo_alinan'] += $op['depo_cikis'];
             }
         }
 
@@ -415,13 +422,13 @@ class AparatDashboardModel extends Model
             $params[] = $aparatTipId;
         }
 
-        $sql = "SELECT h.hareket_tipi, h.sahip_tipi, h.sahip_id, h.ekip_id, h.aparat_tip_id,
+        $sql = "SELECT h.hareket_tipi, h.sahip_tipi, h.sahip_id, h.ekip_id, h.aparat_tip_id, h.referans_tipi,
                        COUNT(*) AS satir_sayisi,
                        COALESCE(SUM(h.adet), 0) AS toplam_adet,
                        COALESCE(SUM(ABS(h.adet)), 0) AS mutlak_adet
                 FROM aparat_hareket h
                 WHERE {$kosul}
-                GROUP BY h.hareket_tipi, h.sahip_tipi, h.sahip_id, h.ekip_id, h.aparat_tip_id";
+                GROUP BY h.hareket_tipi, h.sahip_tipi, h.sahip_id, h.ekip_id, h.aparat_tip_id, h.referans_tipi";
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
@@ -445,7 +452,7 @@ class AparatDashboardModel extends Model
         $tipOperasyon = [];
 
         $ekipEkle = static function (array &$harita, int $ekipId, string $alan, int $deger): void {
-            if ($ekipId <= 0 || $deger <= 0) {
+            if ($ekipId === 0 || $deger <= 0) {
                 return;
             }
             if (!isset($harita[$ekipId])) {
@@ -470,7 +477,9 @@ class AparatDashboardModel extends Model
             $toplam = (int) $r['toplam_adet'];
             $mutlak = (int) $r['mutlak_adet'];
             $satirSayi = (int) $r['satir_sayisi'];
-            $ekipId = (int) ($r['ekip_id'] ?: $r['sahip_id']);
+            $ekipId = (int) ($r['ekip_id'] ?: ($st === 'personel' ? -(int) $r['sahip_id'] : $r['sahip_id']));
+            $sahipStokMu = $st === 'ekip' || $st === 'personel';
+            $sahipAnahtar = $st === 'personel' ? -(int) $r['sahip_id'] : (int) $r['sahip_id'];
             $tipId = (int) $r['aparat_tip_id'];
 
             if ($ht === 'kesme' && $st === 'saha' && $toplam > 0) {
@@ -486,15 +495,15 @@ class AparatDashboardModel extends Model
             } elseif ($ht === 'depo_giris' && $st === 'depo' && $toplam > 0) {
                 $ozet['depo_giris_adet'] += $toplam;
                 $ozet['olay_sayisi'] += $satirSayi;
-            } elseif ($ht === 'depo_cikis' && $st === 'ekip' && $toplam > 0) {
+            } elseif ($ht === 'depo_cikis' && $sahipStokMu && $toplam > 0) {
                 $ozet['depo_cikis_adet'] += $toplam;
                 $ozet['olay_sayisi'] += $satirSayi;
-                $ekipEkle($ekipOperasyon, (int) $r['sahip_id'], 'depo_cikis', $toplam);
+                $ekipEkle($ekipOperasyon, $sahipAnahtar, 'depo_cikis', $toplam);
                 $tipEkle($tipOperasyon, $tipId, 'depo_cikis', $toplam);
             } elseif ($ht === 'depo_iade' && $st === 'depo' && $toplam > 0) {
                 $ozet['depo_iade_adet'] += $toplam;
                 $ozet['olay_sayisi'] += $satirSayi;
-            } elseif ($ht === 'transfer' && $st === 'ekip' && $toplam > 0) {
+            } elseif ($ht === 'transfer' && $sahipStokMu && $toplam > 0 && $r['referans_tipi'] !== 'personel_devir') {
                 // Tek satırda int_max test kaydı varsa makul sınır kontrolü yapmadan gerçek adedi koru
                 $ozet['transfer_adet'] += $toplam;
                 $ozet['olay_sayisi'] += $satirSayi;
@@ -508,7 +517,7 @@ class AparatDashboardModel extends Model
                 if ($ht === 'kayip') {
                     $ozet['olay_sayisi'] += $satirSayi;
                 }
-            } elseif ($ht === 'acilis' && $st === 'ekip' && $toplam > 0) {
+            } elseif ($ht === 'acilis' && $sahipStokMu && $toplam > 0) {
                 $ozet['acilis_adet'] += $toplam;
                 $ozet['olay_sayisi'] += $satirSayi;
             }
@@ -664,15 +673,15 @@ class AparatDashboardModel extends Model
         $kosul = "h.firma_id = ? AND " . $this->aktifHareketKosulu('h') . "
             AND (
                 (h.hareket_tipi = 'depo_giris' AND h.sahip_tipi = 'depo')
-                OR (h.hareket_tipi = 'depo_cikis' AND h.sahip_tipi = 'ekip')
+                OR (h.hareket_tipi = 'depo_cikis' AND h.sahip_tipi IN ('ekip', 'personel'))
                 OR (h.hareket_tipi = 'depo_iade' AND h.sahip_tipi = 'depo')
                 OR (h.hareket_tipi = 'kesme' AND h.sahip_tipi = 'saha')
                 OR (h.hareket_tipi = 'acma' AND h.sahip_tipi = 'saha')
-                OR (h.hareket_tipi = 'transfer' AND h.sahip_tipi = 'ekip' AND h.adet > 0)
+                OR (h.hareket_tipi = 'transfer' AND h.sahip_tipi IN ('ekip', 'personel') AND h.adet > 0 AND COALESCE(h.referans_tipi, '') <> 'personel_devir')
                 OR (h.hareket_tipi = 'hurda' AND h.sahip_tipi = 'hurda')
                 OR (h.hareket_tipi = 'kayip' AND h.sahip_tipi = 'kayip')
-                OR (h.hareket_tipi = 'acilis' AND h.sahip_tipi = 'ekip')
-                OR (h.hareket_tipi = 'sayim_duzeltme' AND h.sahip_tipi = 'ekip')
+                OR (h.hareket_tipi = 'acilis' AND h.sahip_tipi IN ('ekip', 'personel'))
+                OR (h.hareket_tipi = 'sayim_duzeltme' AND h.sahip_tipi IN ('ekip', 'personel'))
             )";
 
         $params = [$this->firmaId()];
@@ -684,10 +693,12 @@ class AparatDashboardModel extends Model
         $limit = max(1, min(50, $limit));
         $sql = "SELECT h.id, h.tarih, h.hareket_tipi, h.sahip_tipi, h.sahip_id, h.ekip_id,
                        h.adet, h.aciklama, t.ad AS aparat_adi, t.kod AS aparat_kod, t.renk AS aparat_renk,
-                       ek.tur_adi AS ekip_kodu, p.adi_soyadi AS personel_adi, u.adi_soyadi AS kullanici_adi
+                       ek.tur_adi AS ekip_kodu, p.adi_soyadi AS personel_adi, u.adi_soyadi AS kullanici_adi,
+                       sp.adi_soyadi AS sahip_personel_adi
                 FROM aparat_hareket h
                 LEFT JOIN aparat_tipleri t ON t.id = h.aparat_tip_id
-                LEFT JOIN tanimlamalar ek ON ek.id = COALESCE(NULLIF(h.ekip_id, 0), NULLIF(h.sahip_id, 0))
+                LEFT JOIN tanimlamalar ek ON ek.id = COALESCE(NULLIF(h.ekip_id, 0), IF(h.sahip_tipi = 'ekip', NULLIF(h.sahip_id, 0), NULL))
+                LEFT JOIN personel sp ON h.sahip_tipi = 'personel' AND sp.id = h.sahip_id
                 LEFT JOIN personel p ON p.id = h.personel_id
                 LEFT JOIN users u ON u.id = h.kaydeden_id
                 WHERE {$kosul}
@@ -715,7 +726,10 @@ class AparatDashboardModel extends Model
             $ht = (string) $r['hareket_tipi'];
             $meta = $etiketHarita[$ht] ?? ['ad' => $ht, 'renk' => 'secondary', 'ikon' => 'bx-transfer'];
             $ekipId = (int) ($r['ekip_id'] ?: ($r['sahip_tipi'] === 'ekip' ? $r['sahip_id'] : 0));
-            $uyeler = $ekipId > 0 ? ($uyeHarita[$ekipId] ?? '') : '';
+            $tekUye = $ekipId > 0 ? $stokModel->tarihliTekUye($ekipId, (string) $r['tarih']) : null;
+            $uyeler = (string) ($r['sahip_personel_adi'] ?? '') !== ''
+                ? (string) $r['sahip_personel_adi']
+                : ($tekUye !== null ? $tekUye['adi_soyadi'] : ($ekipId > 0 ? ($uyeHarita[$ekipId] ?? '') : ''));
             $ekipKodu = (string) ($r['ekip_kodu'] ?? '');
             $ekipGosterim = $uyeler !== ''
                 ? ($ekipKodu !== '' ? "{$uyeler} ({$ekipKodu})" : $uyeler)

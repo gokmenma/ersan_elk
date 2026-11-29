@@ -177,15 +177,20 @@ try {
         case 'son-depo-hareketleri':
             $uyeHaritasi = $Stok->ekipUyeHaritasi();
             $kayitlar = [];
-            foreach ($Hareket->sonDepoHareketleri(10) as $h) {
+            $depoHareketleri = $Hareket->sonDepoHareketleri(10);
+            $depoPersonelAdlari = $Stok->personelAdlari(array_column($depoHareketleri, 'personel_id'));
+            foreach ($depoHareketleri as $h) {
                 $ekipId = (int) ($h['ekip_id'] ?? 0);
+                $tekUye = $ekipId > 0 ? $Stok->tarihliTekUye($ekipId, (string) $h['tarih']) : null;
                 $kayitlar[] = [
                     'tarih' => $h['tarih'],
                     'hareket_tipi' => $h['gorunen_tip'],
                     'hareket_adi' => ['depo_giris' => 'Depoya Giriş', 'depo_cikis' => 'Ekibe Verildi', 'depo_iade' => 'İade Alındı', 'depo_iade_hurda' => 'Bozuk İade (Hurda)'][$h['gorunen_tip']],
                     'aparat_adi' => $h['aparat_adi'],
                     'adet' => abs((int) $h['adet']),
-                    'ekip' => $ekipId > 0 ? ($uyeHaritasi[$ekipId] ?? $h['ekip_adi']) : '',
+                    'ekip' => $tekUye !== null
+                        ? $tekUye['adi_soyadi']
+                        : ($ekipId > 0 ? ($uyeHaritasi[$ekipId] ?? $h['ekip_adi']) : ($depoPersonelAdlari[(int) ($h['personel_id'] ?? 0)] ?? '')),
                     'kullanici' => $h['kullanici_adi'] ?? '',
                     'aciklama' => $h['aciklama'] ?? '',
                 ];
@@ -377,9 +382,20 @@ try {
             aparatYetkiKontrol('aparat_depo');
 
             $Servis = new AparatStokService();
+            $islemEkipId = (int) ($_POST['ekip_id'] ?? 0);
+            $islemPersonelId = null;
+            if ($islemEkipId < 0) {
+                $islemPersonelId = -$islemEkipId;
+                $islemEkibi = $Stok->aktifEkip($islemPersonelId, aparatTarih($_POST['tarih'] ?? '', $bugun));
+                if (!$islemEkibi) {
+                    aparatYanit(false, 'Seçilen personelin işlem tarihinde geçerli bir ekibi bulunmuyor.');
+                }
+                $islemEkipId = (int) $islemEkibi['id'];
+            }
             $sonuc = $Servis->islemKaydet([
                 'islem_tipi' => $_POST['islem_tipi'] ?? '',
-                'ekip_id' => (int) ($_POST['ekip_id'] ?? 0),
+                'ekip_id' => $islemEkipId,
+                'personel_id' => $islemPersonelId,
                 'aparat_tip_id' => (int) ($_POST['aparat_tip_id'] ?? 0),
                 'adet' => (int) ($_POST['adet'] ?? 1),
                 'aparatsiz' => (int) ($_POST['aparatsiz'] ?? 0),
@@ -447,10 +463,6 @@ try {
             ];
 
             $uyeHaritasi = $Stok->ekipUyeHaritasi();
-            $personelAdlari = [];
-            foreach ($Stok->kacakPersoneller() as $kp) {
-                $personelAdlari[(int) $kp['id']] = $kp['adi_soyadi'];
-            }
             $ekipKodlari = [];
             foreach ($Stok->ekipler(false) as $e) {
                 $ekipKodlari[(int) $e['id']] = $e['tur_adi'];
@@ -459,7 +471,37 @@ try {
                 $kod = $ekipKodlari[$id] ?? ('Ekip #' . $id);
                 return ($uyeHaritasi[$id] ?? '') !== '' ? $uyeHaritasi[$id] . ' (' . $kod . ')' : $kod;
             };
-            $tarafEtiket = function (?array $taraf, string $hareketTipi) use ($ekipEtiket, $personelAdlari): string {
+
+            $hamOlaylar = $Hareket->olaylar($filtre, 2000);
+            $personelAdlari = [];
+            $tarafNormallestir = function (?array $taraf, string $tarih) use ($Stok, &$personelAdlari): ?array {
+                if ($taraf === null || $taraf['tip'] !== 'ekip' || (int) $taraf['id'] <= 0) {
+                    return $taraf;
+                }
+                $uye = $Stok->tarihliTekUye((int) $taraf['id'], $tarih);
+                if ($uye === null) {
+                    return $taraf;
+                }
+                $personelAdlari[$uye['id']] = $uye['adi_soyadi'];
+                return ['tip' => 'personel', 'id' => $uye['id'], 'ekip_id' => (int) $taraf['id']];
+            };
+            foreach ($hamOlaylar as &$ham) {
+                $ham['kaynak'] = $tarafNormallestir($ham['kaynak'], (string) $ham['tarih']);
+                $ham['hedef'] = $tarafNormallestir($ham['hedef'], (string) $ham['tarih']);
+            }
+            unset($ham);
+
+            $eksikPersonel = [];
+            foreach ($hamOlaylar as $ham) {
+                foreach ([$ham['kaynak'], $ham['hedef']] as $taraf) {
+                    if ($taraf !== null && $taraf['tip'] === 'personel' && !isset($personelAdlari[(int) $taraf['id']])) {
+                        $eksikPersonel[(int) $taraf['id']] = true;
+                    }
+                }
+            }
+            $personelAdlari += $Stok->personelAdlari(array_keys($eksikPersonel));
+
+            $tarafEtiket = function (?array $taraf, string $hareketTipi) use ($ekipEtiket, &$personelAdlari): string {
                 if ($taraf === null) {
                     return match ($hareketTipi) {
                         'depo_giris' => 'Satın alma',
@@ -469,7 +511,7 @@ try {
                 }
                 return match ($taraf['tip']) {
                     'ekip' => $ekipEtiket((int) $taraf['id']),
-                    'personel' => ($personelAdlari[(int) $taraf['id']] ?? ('Personel #' . (int) $taraf['id'])) . ' (Kaçak Kontrol)',
+                    'personel' => $personelAdlari[(int) $taraf['id']] ?? ('Personel #' . (int) $taraf['id']),
                     'depo' => 'Depo',
                     'saha' => 'Abonede takılı',
                     'hurda' => 'Hurda',
@@ -484,8 +526,14 @@ try {
             ];
 
             $olaylar = [];
-            foreach ($Hareket->olaylar($filtre, 2000) as $o) {
+            foreach ($hamOlaylar as $o) {
+                if ($o['referans_tipi'] === 'personel_devir'
+                    && $o['kaynak'] !== null && $o['hedef'] !== null
+                    && $o['kaynak']['tip'] === $o['hedef']['tip'] && (int) $o['kaynak']['id'] === (int) $o['hedef']['id']) {
+                    continue;
+                }
                 $ozel = match ($o['referans_tipi']) {
+                    'personel_devir' => 'Personele Devir',
                     'otomatik_kirma' => 'Aparat Kırma (otomatik)',
                     'online_kesme' => 'Kesme (online)',
                     'online_acma' => 'Açma (online)',
@@ -496,8 +544,8 @@ try {
                 $yapan = (string) ($o['personel_adi'] ?? '');
                 if ($yapan === '' && $ekipId > 0 && in_array($o['hareket_tipi'], ['kesme', 'acma', 'transfer'], true)) {
                     $yapan = $ekipEtiket($ekipId);
-                } elseif ($yapan !== '' && $ekipId > 0) {
-                    $yapan .= ' (' . ($ekipKodlari[$ekipId] ?? '') . ')';
+                } elseif ($yapan !== '' && ($ekipKodlari[$ekipId] ?? '') !== '') {
+                    $yapan .= ' (' . $ekipKodlari[$ekipId] . ')';
                 }
                 $kaydeden = (string) ($o['kullanici_adi'] ?? '');
                 if ($kaydeden === '') {
@@ -583,7 +631,8 @@ try {
             $sonuc = $Servis->havuzHareketi($tur, [
                 'aparat_tip_id' => (int) ($_POST['aparat_tip_id'] ?? 0),
                 'adet' => (int) ($_POST['adet'] ?? 0),
-                'ekip_id' => (int) ($_POST['ekip_id'] ?? 0),
+                'ekip_id' => max(0, (int) ($_POST['ekip_id'] ?? 0)),
+                'personel_id' => max(0, -(int) ($_POST['ekip_id'] ?? 0)),
                 'aciklama' => trim((string) ($_POST['aciklama'] ?? '')),
             ], $userId);
 
@@ -674,10 +723,14 @@ try {
             }
 
             $uyeHaritasi = $Stok->ekipUyeHaritasi();
+            $sahipKodlari = [];
+            foreach ($Stok->stokSahipleri() as $sh) {
+                $sahipKodlari[$Stok->sahipAnahtari($sh['sahip_tipi'], (int) $sh['sahip_id'])] = $sh['ekip_kodu'];
+            }
             $detaylar = $Sayim->detaylar($sayimId, (int) ($_GET['ekip_id'] ?? 0) ?: null);
             foreach ($detaylar as &$detay) {
                 $detay['ekip_uyeleri'] = (int) $detay['ekip_id'] < 0
-                    ? 'Ekipsiz Kaçak Kontrol personeli'
+                    ? ($sahipKodlari[(int) $detay['ekip_id']] ?? 'Ekipsiz')
                     : ($uyeHaritasi[(int) $detay['ekip_id']] ?? '');
             }
             unset($detay);
@@ -702,10 +755,7 @@ try {
 
             $ekipler = array_filter(array_map('intval', (array) ($_POST['ekipler'] ?? [])));
             if (empty($ekipler)) {
-                $ekipler = array_map(fn($e) => (int) $e['id'], $Stok->ekipler());
-                foreach ($Stok->kacakPersoneller() as $kp) {
-                    $ekipler[] = -((int) $kp['id']);
-                }
+                $ekipler = array_map(fn($sh) => $Stok->sahipAnahtari($sh['sahip_tipi'], (int) $sh['sahip_id']), $Stok->stokSahipleri());
             }
             if (empty($ekipler)) {
                 aparatYanit(false, 'Sayıma dahil edilecek ekip bulunamadı.');

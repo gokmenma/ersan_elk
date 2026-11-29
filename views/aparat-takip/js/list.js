@@ -233,6 +233,7 @@
                 const satir = {
                     sahip_tipi: s.sahip_tipi,
                     sahip_id: s.sahip_id,
+                    sahip_anahtar: s.sahip_anahtar,
                     ekip: (s.ekip_kodu || '') + (s.bolge ? ' · ' + s.bolge : ''),
                     personel: s.uyeler || 'Personel atanmamış',
                     uyeler: s.uyeler,
@@ -252,7 +253,7 @@
                 order: [[kolonlar.length - 1, 'desc'], [0, 'asc']],
                 createdRow: function (row, data) {
                     veri.tipler.forEach(function (tip, i) {
-                        const sinif = esikSinifi(data['adet_' + tip.id], kritikHarita[data.sahip_id + '_' + tip.id]);
+                        const sinif = esikSinifi(data['adet_' + tip.id], kritikHarita[data.sahip_anahtar + '_' + tip.id]);
                         if (sinif) $('td', row).eq(i + 2).addClass(sinif);
                     });
                 }
@@ -305,8 +306,9 @@
             $('#ozetDepo').text(depoToplam);
             $('#ozetEkip').text(ekipToplam);
             const personelSayisi = ekipSatirlari.filter((x) => x.sahip_tipi === 'personel').length;
-            $('#ozetEkipAlt').text((ekipSatirlari.length - personelSayisi) + ' ekip'
-                + (personelSayisi ? ' + ' + personelSayisi + ' personel' : '') + ' zimmetinde');
+            const ekipSayisi = ekipSatirlari.length - personelSayisi;
+            $('#ozetEkipAlt').text(personelSayisi + ' personel'
+                + (ekipSayisi ? ' + ' + ekipSayisi + ' ortak ekip' : '') + ' zimmetinde');
             $('#ozetSaha').text(sahaToplam);
             const havuzToplam = function (tur) {
                 const satir = veri.satirlar.find(function (x) { return x.sahip_tipi === tur; });
@@ -579,10 +581,10 @@
         }
 
         const satir = sonMatris.satirlar.find(function (s) {
-            return tur.kaynak === 'depo' ? s.sahip_tipi === 'depo' : (s.sahip_tipi === 'ekip' && s.sahip_id === ekipId);
+            return tur.kaynak === 'depo' ? s.sahip_tipi === 'depo' : parseInt(s.sahip_anahtar, 10) === ekipId;
         });
         const elde = satir ? (satir.adetler[tipId] || 0) : 0;
-        const yer = tur.kaynak === 'depo' ? 'Depoda' : 'Ekipte';
+        const yer = tur.kaynak === 'depo' ? 'Depoda' : 'Zimmette';
         $('#havuzBakiyeMetin').text(yer + ' şu an: ' + elde + ' adet');
         kutu.removeClass('d-none');
     }
@@ -658,12 +660,12 @@
         $('#toplu_tur').val(kod);
         $('#topluBaslik').text(tur.baslik);
         $('#topluAciklama').text(kod === 'depo_cikis'
-            ? 'Her ekibin satırına verilecek adetleri girin. Depodan düşer, ekiplerin zimmetine geçer. Ekip ataması olmayan Kaçak Kontrol personeli tablonun altındaki ayrı bölümde yer alır.'
+            ? 'Her personelin satırına verilecek adetleri girin. Depodan düşer, personelin zimmetine geçer. Birden fazla kişinin çalıştığı ortak ekipler tablonun altındaki ayrı bölümde yer alır.'
             : (kod === 'depo_iade'
-                ? 'Her ekibin satırına iade alınacak adetleri girin. Zimmetinden düşer, depoya girer.'
+                ? 'Her personelin satırına iade alınacak adetleri girin. Zimmetinden düşer, depoya girer.'
                 : (kod === 'kayip'
-                    ? 'Her ekibin satırına kayıp adetlerini girin. Zimmetinden düşer, kayıp havuzuna yazılır. Gerekçe zorunludur.'
-                    : 'Her ekibin veya personelin elinde zaten bulunan adetleri ilk kurulum için girin.')));
+                    ? 'Her personelin satırına kayıp adetlerini girin. Zimmetinden düşer, kayıp havuzuna yazılır. Gerekçe zorunludur.'
+                    : 'Her personelin veya ortak ekibin elinde zaten bulunan adetleri ilk kurulum için girin.')));
         $('#topluArama').val('');
         $('#toplu_aciklama').val('');
         $('#toplu_bozuk').prop('checked', false);
@@ -685,12 +687,12 @@
                            data-tur="${tur}" data-sahip="${sahip.id}" data-tip="${t.id}">
                     <button type="button" class="toplu-art" tabindex="-1" aria-label="Artır">+</button>
                 </div>
-                <div class="toplu-mevcut">${tur === 'p' ? 'personelde' : 'ekipte'} ${topluSahipMevcut(tur, sahip.id, t.id)}</div>
+                <div class="toplu-mevcut">zimmette ${topluSahipMevcut(tur, sahip.id, t.id)}</div>
             </td>`;
         }).join('');
-        const ara = (sahip.adi + ' ' + (sahip.uyeler || '')).toLocaleLowerCase('tr');
+        const ara = (sahip.adi + ' ' + (sahip.uyeler || '') + ' ' + (sahip.ekip || '')).toLocaleLowerCase('tr');
         const alt = tur === 'p'
-            ? `<i class="bx bx-user me-1"></i>${kacir(sahip.gorev || 'Kaçak Kontrol')} · ekipsiz`
+            ? `<i class="bx bx-group me-1"></i>${kacir(sahip.ekip || 'Ekipsiz')}`
             : (sahip.uyeler ? '<i class="bx bx-user me-1"></i>' + kacir(sahip.uyeler) : 'Personel atanmamış');
         return `<tr class="toplu-satir" data-tur="${tur}" data-sahip="${sahip.id}" data-ara="${kacir(ara)}">
             <td><div class="toplu-ekip-ad">${kacir(sahip.adi)}</div><div class="toplu-ekip-uye">${alt}</div></td>
@@ -701,16 +703,16 @@
     function topluTabloCiz(kod) {
         const tipler = (window.aparatTipleri || []).filter((t) => t.aktif == 1);
         const ekipler = window.aparatEkipler || [];
-        const personeller = (window.aparatPersoneller || []).map((p) => ({ id: p.id, adi: p.adi, gorev: p.gorev, uyeler: '' }));
+        const personeller = (window.aparatPersoneller || []).map((p) => ({ id: p.id, adi: p.adi, gorev: p.gorev, ekip: p.ekip, uyeler: '' }));
 
         const baslik = tipler.map(function (t) {
             return `<th class="text-center">${kacir(t.ad)}${kod === 'depo_cikis' ? `<small>Depoda ${topluDepoMevcut(t.id)}</small>` : ''}</th>`;
         }).join('');
 
-        let govde = ekipler.map((e) => topluSatirHtml('e', e, tipler)).join('');
-        if (personeller.length) {
-            govde += `<tr class="toplu-grup"><td colspan="${tipler.length + 1}"><i class="bx bx-user-pin me-1"></i>Ekipsiz Kaçak Kontrol Personeli</td></tr>`
-                + personeller.map((p) => topluSatirHtml('p', p, tipler)).join('');
+        let govde = personeller.map((p) => topluSatirHtml('p', p, tipler)).join('');
+        if (ekipler.length) {
+            govde += `<tr class="toplu-grup"><td colspan="${tipler.length + 1}"><i class="bx bx-group me-1"></i>Ortak / Personelsiz Ekipler</td></tr>`
+                + ekipler.map((e) => topluSatirHtml('e', e, tipler)).join('');
         }
 
         const altlik = tipler.map((t) => `<td data-tip="${t.id}" class="toplu-toplam">0</td>`).join('');
@@ -2135,7 +2137,7 @@
         return (window.aparatEkipler || []).map(function (e) {
             return { id: e.id, ad: e.adi, alt: e.uyeler || 'Personel atanmamış', grup: e.grup || 'diger', zimmet: syZimmet('ekip', e.id) };
         }).concat((window.aparatPersoneller || []).map(function (p) {
-            return { id: -p.id, ad: p.adi, alt: (p.gorev || 'Kaçak Kontrol') + ' · ekipsiz', grup: 'personel', zimmet: syZimmet('personel', p.id) };
+            return { id: -p.id, ad: p.adi, alt: p.ekip || 'Ekipsiz', grup: p.grup || 'personel', zimmet: syZimmet('personel', p.id) };
         }));
     }
 
