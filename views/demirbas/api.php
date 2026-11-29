@@ -365,6 +365,29 @@ function applyColumnSearchConditions(array $columns, array $columnMap, array &$p
 // ============== DEMİRBAŞ İŞLEMLERİ ==============
 
 // Demirbaş Kaydet/Güncelle
+// Stokta kalan demirbaşları Select2 AJAX için ara
+if ($action == "search-in-stock") {
+    header('Content-Type: application/json; charset=utf-8');
+    if (empty($_SESSION['user_id']) || (!Gate::allows('personel_duzenle') && !Gate::allows('personel_detay') && !Gate::allows('demirbas_yonetimi'))) {
+        http_response_code(403);
+        echo json_encode(['results' => []]);
+        exit;
+    }
+    $term = trim((string) ($_GET['q'] ?? $_GET['term'] ?? ''));
+    $items = $Demirbas->searchInStock($term, 30);
+    $results = [];
+    foreach ($items as $d) {
+        $label = ($d->demirbas_no ?? '-') . ' - ' . ($d->demirbas_adi ?? '') . ' (' . ($d->kategori_adi ?? '-') . ') - Kalan: ' . ($d->kalan_miktar ?? 1);
+        $results[] = [
+            'id' => $d->id,
+            'text' => $label,
+            'kalan' => (int) ($d->kalan_miktar ?? 1)
+        ];
+    }
+    echo json_encode(['results' => $results], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 if ($action == "demirbas-kaydet") {
     $id = Security::decrypt($_POST["demirbas_id"]);
 

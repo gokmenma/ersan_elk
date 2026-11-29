@@ -279,7 +279,11 @@ use App\Helper\Helper;
                     var dtOptions = typeof getDatatableOptions === 'function' ? getDatatableOptions() : {};
                     var options = $.extend(true, {}, dtOptions, {
                         order: [[0, 'desc']],
-                        pageLength: 5
+                        pageLength: 5,
+                        autoWidth: false,
+                        columnDefs: [
+                            { targets: 0, visible: false, searchable: false }
+                        ]
                     });
                     if (typeof applyLengthStateSave === 'function') {
                         options = applyLengthStateSave(options);

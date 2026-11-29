@@ -3,7 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { AlertTriangle, ArrowLeft, ArrowRight, Building2, Check, CircleHelp, CircleOff, History, LoaderCircle, Trash2, MapPin, Minus, Package, PackageMinus, PackagePlus, Plus, RefreshCw, Search, Send, Users, X } from '@lucide/vue'
 import { auth } from '../services/auth.js'
-import { aparatApi } from '../services/aparat-takip.js'
+import { aparatApi, aparatState } from '../services/aparat-takip.js'
+import AparatSekme from '../components/AparatSekme.vue'
 import AparatAnlatim from '../components/AparatAnlatim.vue'
 
 const router = useRouter()
@@ -151,6 +152,8 @@ async function load(silent = false) {
   error.value = ''
   try {
     data.value = await aparatApi.overview()
+    aparatState.tabs = Array.isArray(data.value.tabs) && data.value.tabs.length ? data.value.tabs : ['stok']
+    if (!aparatState.tabs.includes(aparatState.activeTab)) aparatState.activeTab = 'stok'
   } catch (err) {
     error.value = err.message
   } finally {
@@ -229,7 +232,7 @@ async function submit() {
   }
 }
 
-onMounted(async () => { await load(); maybeAutoGuide() })
+onMounted(async () => { aparatState.drawerOpen = true; await load(); maybeAutoGuide() })
 function openGuide() {
   guideOpen.value = true
   try { localStorage.setItem(GUIDE_KEY, '1') } catch { /* depolama kapalı */ }
@@ -263,6 +266,8 @@ onBeforeUnmount(() => clearTimeout(toastTimer))
 
     <div v-if="loading" class="at-state"><LoaderCircle class="spin" :size="28" /><span>Aparat verileri yükleniyor…</span></div>
     <div v-else-if="error" class="at-state"><p>{{ error }}</p><button type="button" class="at-retry" @click="load()">Tekrar dene</button></div>
+
+    <AparatSekme v-else-if="aparatState.activeTab !== 'stok'" :key="aparatState.activeTab" :tab="aparatState.activeTab" />
 
     <template v-else>
       <article class="bento-card bento-card--dark at-hero">

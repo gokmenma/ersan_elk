@@ -516,7 +516,7 @@ foreach ($tabCategories as $catKey => $cat) {
 
                     (function() {
                         try {
-                            var savedMode = localStorage.getItem('personel_tab_layout_mode') || 'grouped';
+                            var savedMode = localStorage.getItem('personel_tab_layout_mode') || 'sidebar';
                             window.applyTabLayout(savedMode, false);
                             if (localStorage.getItem('personel_sidebar_collapsed') === '1') {
                                 document.documentElement.classList.add('personel-sidebar-collapsed');
@@ -2121,10 +2121,10 @@ foreach ($tabCategories as $catKey => $cat) {
     function initPersonelManagePage() {
         initPlugins(document);
 
-        // Başlangıçta kayıtlı düzeni uygula
-        var initialLayoutMode = 'grouped';
+        // Başlangıçta kayıtlı düzeni uygula (varsayılan: Sol Menü)
+        var initialLayoutMode = 'sidebar';
         try {
-            initialLayoutMode = localStorage.getItem(TAB_LAYOUT_STORAGE_KEY) || 'grouped';
+            initialLayoutMode = localStorage.getItem(TAB_LAYOUT_STORAGE_KEY) || 'sidebar';
         } catch (e) {}
         applyTabLayout(initialLayoutMode, false);
 

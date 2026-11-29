@@ -2499,3 +2499,7 @@
 - 2026-11-29: `tanimlamalar/unvan-ucret` sayfası yeni sayfa standardına (KPI kartları, server-side DataTables, satır tıklama düzenleme) geçirildi; `unvanUcretSummary`/`unvanUcretAjaxList` eklendi; `sql/2026_11_29_unvan_ucret_liste_ozet_policies.sql` yerelde uygulandı (canlıda çalıştırılmalı).
 
 - 2026-11-29: `tanimlamalar/defter-kodu` yeni sayfa standardına geçirildi (KPI, İşlemler menüsü, aksiyon butonları); `defterKoduSummary` + `sql/2026_11_29_defter_kodu_ozet_policy.sql` (yerelde uygulandı, canlıda çalıştırılmalı).
+
+- 2026-11-29: Talepler sayfası — ApexCharts `layouts/vendor-scripts.php` listesine (`talepler/list`) eklendi (dinamik geç yükleme kaldırıldı), grafik animasyonları kapatıldı; pasif sekme rozetleri (Avans/İzin/Genel Talepler) görünür yapıldı (`views/talepler/assets/style.css`). Sunucu sorguları ~30 ms; tarayıcıda doğrulanmadı.
+- [x] Profil sayfası tasarım iyileştirmesi (2026-11-29): hero kart, iki kolonlu profil/şifre düzeni, şifre güç göstergesi.
+- [x] Mobil SPA Aparat Takip sekmeleri ikincil nav + yetkiye bağlı sekme içerikleri (2026-11-29); dist yeniden derlendi.

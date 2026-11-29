@@ -35,7 +35,7 @@ foreach ($aracZimmetler as $az) {
     ];
 }
 
-$demirbaslar = $DemirbasModel->getInStock();
+// Stokta kalan demirbaşlar artık modal açıldığında AJAX (search-in-stock) ile çekilir.
 
 // İstatistikler ve Kategoriler
 $stats_per_kategori = [];
@@ -79,155 +79,140 @@ sort($kategoriler);
 ?>
 
 <style>
-    .zimmet-stat-card {
-        padding: 12px 16px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-width: 140px;
-        transition: all 0.3s ease;
-        cursor: default;
-        border: 1px solid rgba(0, 0, 0, 0.05);
+    .zimmet-card {
+        border: 1px solid rgba(128, 137, 150, .2) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 2px 10px rgba(18, 38, 63, .04);
+        overflow: hidden;
     }
 
-    .zimmet-stat-card .icon-box {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        display: flex;
+    .zimmet-stat-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        background: #f8fafc;
+        border: 1px solid rgba(128, 137, 150, .2);
+        border-radius: 8px;
+        padding: .3rem .65rem;
+        font-size: 12px;
+        line-height: 1.2;
+    }
+
+    .zimmet-stat-chip-label {
+        color: #74788d;
+        font-size: 11px;
+        font-weight: 500;
+    }
+
+    .zimmet-stat-chip-value {
+        font-weight: 700;
+        font-size: 12.5px;
+        transition: opacity 0.2s ease;
+    }
+
+    .zimmet-action-btn {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.2rem;
-    }
-
-    .zimmet-stat-card.aktif {
-        background: linear-gradient(135deg, #fffcf0 0%, #fff4cc 100%);
-        border-color: #ffe69c;
-    }
-
-    .zimmet-stat-card.aktif .icon-box {
-        background-color: #ffc107;
-        color: #fff;
-        box-shadow: 0 4px 10px rgba(255, 193, 7, 0.3);
-    }
-
-    .zimmet-stat-card.iade {
-        background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
-        border-color: #bbf7d0;
-    }
-
-    .zimmet-stat-card.iade .icon-box {
-        background-color: #198754;
-        color: #fff;
-        box-shadow: 0 4px 10px rgba(25, 135, 84, 0.3);
-    }
-
-    .zimmet-stat-card .stat-label {
-        font-size: 0.75rem;
-        color: #6c757d;
-        margin-bottom: 0;
-        line-height: 1;
-    }
-
-    .zimmet-stat-card .stat-value {
-        font-size: 1.25rem;
-        font-weight: 700;
-        margin-bottom: 0;
-        line-height: 1.2;
-        transition: opacity 0.2s ease;
+        border-radius: 7px;
     }
 
     .badge-soft-info {
         background-color: #e7f5ff;
         color: #1c7ed6;
     }
+
+    [data-bs-theme="dark"] .zimmet-stat-chip {
+        background: rgba(255, 255, 255, .04);
+        border-color: #32394e;
+    }
 </style>
 
 <div class="row">
     <div class="col-12">
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-transparent border-bottom-0 py-3">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <div class="d-flex align-items-center gap-4">
-                        <h5 class="card-title mb-0 text-primary d-flex align-items-center">
-                            <span
-                                class="bg-soft-primary p-2 rounded-3 me-2 d-flex align-items-center justify-content-center">
-                                <i data-feather="package" class="icon-sm"></i>
-                            </span>
-                            Zimmet İşlemleri
-                        </h5>
-
-                        <div class="d-flex gap-2">
-                            <div class="zimmet-stat-card aktif">
-                                <div class="icon-box">
-                                    <i class="bx bx-check-shield"></i>
-                                </div>
-                                <div>
-                                    <p class="stat-label">Aktif Zimmet</p>
-                                    <p class="stat-value" id="stat_aktif_count"><?= $aktifZimmet ?></p>
-                                </div>
+        <div class="card border shadow-sm zimmet-card mb-4">
+            <div class="card-header bg-transparent border-bottom py-2 px-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-xs d-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-2" style="width:34px;height:34px;font-size:18px;flex-shrink:0;">
+                                <i class="bx bx-package"></i>
                             </div>
-                            <div class="zimmet-stat-card iade">
-                                <div class="icon-box">
-                                    <i class="bx bx-history"></i>
-                                </div>
-                                <div>
-                                    <p class="stat-label">İade Edilen</p>
-                                    <p class="stat-value" id="stat_iade_count"><?= $iadeEdilen ?></p>
-                                </div>
+                            <div>
+                                <h5 class="card-title mb-0 text-dark font-size-14 fw-semibold">Zimmet İşlemleri</h5>
+                                <div class="font-size-12 text-muted">Personele zimmetlenen demirbaş ve araç kayıtlarını yönetin.</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="zimmet-stat-chip">
+                                <i class="bx bx-check-shield text-warning"></i>
+                                <span class="zimmet-stat-chip-label">Aktif Zimmet:</span>
+                                <span class="zimmet-stat-chip-value text-warning" id="stat_aktif_count"><?= $aktifZimmet ?></span>
+                            </div>
+                            <div class="zimmet-stat-chip">
+                                <i class="bx bx-history text-success"></i>
+                                <span class="zimmet-stat-chip-label">İade Edilen:</span>
+                                <span class="zimmet-stat-chip-value text-success" id="stat_iade_count"><?= $iadeEdilen ?></span>
                             </div>
                         </div>
                     </div>
-                    <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
                         <!-- Görünüm Modu -->
-                        <div class="segmented-control-container bg-light-subtle">
+                        <div class="segmented-control-container bg-light-subtle" style="padding: 2px;">
                             <input type="radio" class="segmented-control-input" name="zimmetViewMode"
                                 id="zimmetViewListe" autocomplete="off" onchange="toggleZimmetView('liste')">
-                            <label class="segmented-control-label py-1" for="zimmetViewListe">
+                            <label class="segmented-control-label py-1 px-2 font-size-12" for="zimmetViewListe">
                                 <i class="bx bx-list-ul me-1"></i>Liste
                             </label>
 
                             <input type="radio" class="segmented-control-input" name="zimmetViewMode"
                                 id="zimmetViewGruplu" autocomplete="off" checked onchange="toggleZimmetView('gruplu')">
-                            <label class="segmented-control-label py-1" for="zimmetViewGruplu">
+                            <label class="segmented-control-label py-1 px-2 font-size-12" for="zimmetViewGruplu">
                                 <i class="bx bx-grid-alt me-1"></i>Gruplu
                             </label>
                         </div>
 
+                        <div class="vr mx-1 d-none d-md-block" style="height: 22px; align-self: center;"></div>
+
                         <!-- İşlemler -->
-                        <div class="action-container">
+                        <div class="action-container d-flex align-items-center gap-2">
                             <button type="button"
-                                class="btn btn-link text-success p-1 px-3 d-flex align-items-center text-decoration-none"
-                                id="btnExportZimmetExcel" onclick="exportZimmetExcel()" title="Excel'e Aktar">
-                                <i class="bx bx-file-blank fs-5 me-1"></i> Excel
+                                class="btn btn-sm btn-soft-success d-inline-flex align-items-center gap-1"
+                                id="btnExportZimmetExcel" onclick="exportZimmetExcel()" title="Excel'e Aktar" style="height: 34px; border-radius: 8px;">
+                                <i class="bx bx-file-blank font-size-16"></i>
+                                <span>Excel</span>
                             </button>
-                            <div class="action-divider"></div>
-                            <button type="button" class="btn btn-primary d-flex align-items-center"
-                                id="btnOpenZimmetModal">
-                                <i class="bx bx-plus me-1 fs-5"></i> Yeni Zimmet
+                            <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 px-3"
+                                id="btnOpenZimmetModal" style="height: 34px; border-radius: 8px;">
+                                <i class="bx bx-plus font-size-16"></i>
+                                <span>Yeni Zimmet</span>
                             </button>
                         </div>
                     </div>
                 </div>
 
                 <!-- Kategori Filtreleri -->
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <div class="segmented-control-container" id="zimmetKategoriFiltreleri">
+                <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top">
+                    <span class="font-size-11 fw-semibold text-muted text-uppercase me-1">Kategori:</span>
+                    <div class="segmented-control-container bg-light-subtle" id="zimmetKategoriFiltreleri" style="padding: 2px;">
                         <input type="radio" name="katFilter" id="kat_all" class="segmented-control-input" checked
-                            onclick="filterZimmetKategori('all', this)">
-                        <label for="kat_all" class="segmented-control-label">Tümü</label>
+                            onchange="filterZimmetKategori('all', this)">
+                        <label for="kat_all" class="segmented-control-label py-1 px-2 font-size-12">Tümü</label>
 
                         <?php foreach ($kategoriler as $idx => $kat): ?>
                             <input type="radio" name="katFilter" id="kat_<?= $idx ?>" class="segmented-control-input"
-                                onclick="filterZimmetKategori('<?= htmlspecialchars($kat) ?>', this)">
+                                onchange="filterZimmetKategori('<?= htmlspecialchars($kat, ENT_QUOTES, 'UTF-8') ?>', this)">
                             <label for="kat_<?= $idx ?>"
-                                class="segmented-control-label"><?= htmlspecialchars($kat) ?></label>
+                                class="segmented-control-label py-1 px-2 font-size-12"><?= htmlspecialchars($kat) ?></label>
                         <?php endforeach; ?>
                     </div>
                 </div>
             </div>
-            <div class="card-body p-1">
+            <div class="card-body p-2">
                 <div class="table-responsive">
                     <!-- Gruplu Görünüm -->
                     <table id="tblZimmetlerGruplu" class="table table-hover mb-0 w-100">
@@ -388,7 +373,7 @@ sort($kategoriler);
                                         </td>
                                         <td class="text-center text-nowrap">
                                             <?php if ($zimmet->durum === 'teslim' && !($zimmet->is_arac ?? false)): ?>
-                                                <button type="button" class="btn btn-sm btn-info btn-personel-zimmet-iade"
+                                                <button type="button" class="btn btn-sm btn-soft-info zimmet-action-btn btn-personel-zimmet-iade"
                                                     data-id="<?= $enc_id ?>"
                                                     data-demirbas="<?= htmlspecialchars($zimmet->demirbas_adi ?? '') ?>"
                                                     data-miktar="<?= $zimmet->teslim_miktar ?? 1 ?>" title="İade Al">
@@ -396,17 +381,17 @@ sort($kategoriler);
                                                 </button>
                                             <?php endif; ?>
                                             <?php if (!($zimmet->is_arac ?? false)): ?>
-                                                <button type="button" class="btn btn-sm btn-secondary btn-personel-zimmet-detay"
+                                                <button type="button" class="btn btn-sm btn-soft-secondary zimmet-action-btn btn-personel-zimmet-detay"
                                                     data-id="<?= $enc_id ?>" title="Detay">
                                                     <i class="bx bx-list-ul"></i>
                                                 </button>
-                                                <button type="button" class="btn btn-sm btn-danger btn-personel-zimmet-sil"
+                                                <button type="button" class="btn btn-sm btn-soft-danger zimmet-action-btn btn-personel-zimmet-sil"
                                                     data-id="<?= $enc_id ?>" title="Sil">
                                                     <i data-feather="trash-2" class="icon-xs"></i>
                                                 </button>
                                             <?php else: ?>
                                                 <a href="index.php?p=arac-takip/list" 
-                                                   class="btn btn-sm btn-soft-primary" title="Araç Listesi">
+                                                   class="btn btn-sm btn-soft-primary zimmet-action-btn" title="Araç Listesi">
                                                     <i class="bx bx-right-arrow-alt"></i>
                                                 </a>
                                             <?php endif; ?>
@@ -424,13 +409,25 @@ sort($kategoriler);
 
 <script>
     function toggleZimmetView(mode) {
+        var grupluTbl = document.getElementById('tblZimmetlerGruplu');
+        var listeTbl = document.getElementById('tblZimmetlerListe');
+        var listeWrapper = document.getElementById('tblZimmetlerListe_wrapper');
+
         if (mode === 'liste') {
-            document.getElementById('tblZimmetlerGruplu').classList.add('d-none');
-            document.getElementById('tblZimmetlerListe').classList.remove('d-none');
+            if (grupluTbl) grupluTbl.classList.add('d-none');
+            if (listeTbl) listeTbl.classList.remove('d-none');
+            if (listeWrapper) listeWrapper.classList.remove('d-none');
             localStorage.setItem('zimmetViewMode', 'liste');
+
+            if (window.jQuery && $.fn && $.fn.DataTable && $.fn.DataTable.isDataTable('#tblZimmetlerListe')) {
+                setTimeout(function () {
+                    $('#tblZimmetlerListe').DataTable().columns.adjust();
+                }, 40);
+            }
         } else {
-            document.getElementById('tblZimmetlerListe').classList.add('d-none');
-            document.getElementById('tblZimmetlerGruplu').classList.remove('d-none');
+            if (listeTbl) listeTbl.classList.add('d-none');
+            if (listeWrapper) listeWrapper.classList.add('d-none');
+            if (grupluTbl) grupluTbl.classList.remove('d-none');
             localStorage.setItem('zimmetViewMode', 'gruplu');
         }
     }
@@ -441,9 +438,7 @@ sort($kategoriler);
         var label = document.querySelector('label[for="' + (activeInput ? activeInput.id : '') + '"]');
         var activeKat = label ? label.innerText.trim() : 'Tümü';
 
-        // Eğer 'Tümü' ise boş geç
         var katParam = (activeKat === 'Tümü') ? '' : activeKat;
-
         var url = 'views/personel/export-zimmet-excel.php?personel_id=' + personelId + '&kategori=' + encodeURIComponent(katParam);
         window.location.href = url;
     }
@@ -456,53 +451,63 @@ sort($kategoriler);
         const aktifEl = document.getElementById('stat_aktif_count');
         const iadeEl = document.getElementById('stat_iade_count');
 
-        // Küçük bir animasyon etkisi
-        aktifEl.style.opacity = 0;
-        iadeEl.style.opacity = 0;
-
-        setTimeout(() => {
-            aktifEl.innerText = stats.aktif;
-            iadeEl.innerText = stats.iade;
-            aktifEl.style.opacity = 1;
-            iadeEl.style.opacity = 1;
-        }, 150);
+        if (aktifEl && iadeEl) {
+            aktifEl.style.opacity = 0;
+            iadeEl.style.opacity = 0;
+            setTimeout(() => {
+                aktifEl.innerText = stats.aktif;
+                iadeEl.innerText = stats.iade;
+                aktifEl.style.opacity = 1;
+                iadeEl.style.opacity = 1;
+            }, 150);
+        }
 
         // Gruplu görünüm filtresi
-        var groupHeaders = document.querySelectorAll('.group-header');
-        var groupContents = document.querySelectorAll('.group-content');
-
-        groupHeaders.forEach(row => {
-            if (kategori === 'all' || row.dataset.kategori === kategori) {
-                row.classList.remove('d-none');
-            } else {
+        document.querySelectorAll('#tblZimmetlerGruplu .group-header').forEach(row => {
+            var match = (kategori === 'all' || row.dataset.kategori === kategori);
+            row.classList.toggle('d-none', !match);
+        });
+        document.querySelectorAll('#tblZimmetlerGruplu .group-content').forEach(row => {
+            if (kategori !== 'all' && row.dataset.kategori !== kategori) {
+                row.classList.remove('show');
                 row.classList.add('d-none');
+            } else {
+                row.classList.remove('d-none');
             }
         });
 
-        // Liste görünüm filtresi
-        var listRows = document.querySelectorAll('#tblZimmetlerListe tbody tr');
-        listRows.forEach(row => {
-            if (kategori === 'all' || row.dataset.kategori === kategori) {
-                row.classList.remove('d-none');
+        // Liste görünüm filtresi (DataTables API varsa onu kullan, yoksa DOM)
+        if (window.jQuery && $.fn && $.fn.DataTable && $.fn.DataTable.isDataTable('#tblZimmetlerListe')) {
+            var dt = $('#tblZimmetlerListe').DataTable();
+            if (kategori === 'all') {
+                dt.column(0).search('').draw();
             } else {
-                row.classList.add('d-none');
+                var escaped = $.fn.dataTable.util.escapeRegex(kategori);
+                dt.column(0).search('^\\s*' + escaped + '\\s*$', true, false).draw();
             }
-        });
+        } else {
+            document.querySelectorAll('#tblZimmetlerListe tbody tr').forEach(row => {
+                var match = (kategori === 'all' || row.dataset.kategori === kategori);
+                row.classList.toggle('d-none', !match);
+            });
+        }
     }
 
     // Sayfa yüklendiğinde tercihi uygula
     (function () {
         var savedMode = localStorage.getItem('zimmetViewMode') || 'gruplu';
 
-        // Radio butonunu güncelle
         if (savedMode === 'liste') {
             if (document.getElementById('zimmetViewListe')) document.getElementById('zimmetViewListe').checked = true;
         } else {
             if (document.getElementById('zimmetViewGruplu')) document.getElementById('zimmetViewGruplu').checked = true;
         }
 
-        // Görünümü uygula
         toggleZimmetView(savedMode);
+        // DataTables başlatıldıktan sonra görünüm wrapper'ını senkronize et
+        setTimeout(function () {
+            toggleZimmetView(savedMode);
+        }, 120);
     })();
 </script>
 
@@ -523,25 +528,17 @@ sort($kategoriler);
 
                     <div class="mb-3">
                         <?php
-                        $demirbasOptions = [];
-                        $demirbasMap = [];
-                        foreach ($demirbaslar as $d) {
-                            $text = ($d->demirbas_no ?? '-') . ' - ' . $d->demirbas_adi . ' (' . ($d->kategori_adi ?? '-') . ') - Kalan: ' . ($d->kalan_miktar ?? 1);
-                            $demirbasOptions[$d->id] = $text;
-                            $demirbasMap[$d->id] = $d->kalan_miktar ?? 1;
-                        }
                         echo Form::FormSelect2(
                             'demirbas_id',
-                            $demirbasOptions,
+                            [],
                             '',
                             'Demirbaş Seçin *',
                             'package',
                             'key',
                             '',
-                            'form-select select2',
+                            'form-select',
                             true,
-                            'width:100%',
-                            'data-stok=\'' . json_encode($demirbasMap, JSON_FORCE_OBJECT) . '\''
+                            'width:100%'
                         );
                         ?>
                     </div>

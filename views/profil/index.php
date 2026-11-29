@@ -44,80 +44,151 @@ $notificationOptions = [
 ];
 ?>
 
+<?php
+$profilAd = trim((string) ($currentUser->adi_soyadi ?? ''));
+$profilParcalar = preg_split('/\s+/u', $profilAd, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+$profilBasHarf = '';
+foreach (array_slice($profilParcalar, 0, 2) as $parca) {
+    $profilBasHarf .= mb_strtoupper(mb_substr($parca, 0, 1, 'UTF-8'), 'UTF-8');
+}
+$profilBasHarf = $profilBasHarf !== '' ? $profilBasHarf : 'K';
+$sonGiris = $loginLogs[0]->created_at ?? null;
+$bilgiSatirlari = [
+    ['Adı Soyadı', $currentUser->adi_soyadi ?? '', 'bx bx-user'],
+    ['Kullanıcı Adı', $currentUser->user_name ?? '', 'bx bx-at'],
+    ['E-Posta Adresi', $currentUser->email_adresi ?? '', 'bx bx-envelope'],
+    ['Telefon', $currentUser->telefon ?? '', 'bx bx-phone'],
+];
+?>
+<link rel="stylesheet" href="views/profil/assets/style.css?v=<?= filemtime(__DIR__ . '/assets/style.css') ?>">
+
 <div class="container-fluid">
-    <!-- start page title -->
     <?php
     $maintitle = "Ayarlar";
     $title = "Profil Düzenleme";
     ?>
     <?php include 'layouts/breadcrumb.php'; ?>
-    <!-- end page title -->
+
+    <div class="card summary-kpi-card pf-hero mb-3">
+        <div class="pf-hero-body">
+            <div class="pf-avatar">
+                <div class="pf-avatar-initials"><?= htmlspecialchars($profilBasHarf, ENT_QUOTES, 'UTF-8') ?></div>
+            </div>
+            <div class="pf-identity">
+                <h3 class="pf-name"><?= htmlspecialchars($profilAd !== '' ? $profilAd : 'Kullanıcı', ENT_QUOTES, 'UTF-8') ?></h3>
+                <p class="pf-sub">@<?= htmlspecialchars((string) ($currentUser->user_name ?? ''), ENT_QUOTES, 'UTF-8') ?></p>
+                <div class="pf-chips">
+                    <?php if (!empty($currentUser->email_adresi)): ?>
+                        <span class="pf-chip"><i class="bx bx-envelope"></i> <?= htmlspecialchars($currentUser->email_adresi, ENT_QUOTES, 'UTF-8') ?></span>
+                    <?php endif; ?>
+                    <?php if (!empty($currentUser->telefon)): ?>
+                        <span class="pf-chip"><i class="bx bx-phone"></i> <?= htmlspecialchars($currentUser->telefon, ENT_QUOTES, 'UTF-8') ?></span>
+                    <?php endif; ?>
+                    <span class="pf-chip is-ok"><i class="bx bx-check-shield"></i> Aktif Hesap</span>
+                </div>
+            </div>
+            <div class="pf-stats">
+                <div class="pf-stat">
+                    <span class="pf-stat-label">Son Etkinlik</span>
+                    <span class="pf-stat-value"><?= $sonGiris ? htmlspecialchars(date('d.m.Y H:i', strtotime($sonGiris)), ENT_QUOTES, 'UTF-8') : '-' ?></span>
+                </div>
+                <div class="pf-stat">
+                    <span class="pf-stat-label">Hesap Kaydı</span>
+                    <span class="pf-stat-value"><?= count($loginLogs) ?> kayıt</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav pf-tabs" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#profil-bilgileri" role="tab">
+                <i data-feather="user" class="icon-sm"></i> Profil Bilgileri
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#sistem-ayarlari" role="tab">
+                <i data-feather="settings" class="icon-sm"></i> Ayarlar
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#giris-kayitlari" role="tab">
+                <i data-feather="log-in" class="icon-sm"></i> Giriş Kayıtları
+            </a>
+        </li>
+    </ul>
 
     <div class="row">
         <div class="col-xl-12">
-            <div class="card">
-                <div class="card-header border-bottom">
-                    <!-- Nav tabs -->
-                    <ul class="nav nav-tabs nav-tabs-custom card-header-tabs" role="tablist">
-                        <li class="nav-item">
-                            <a class="nav-link active" data-bs-toggle="tab" href="#profil-bilgileri" role="tab">
-                                <i data-feather="user" class="icon-sm me-1"></i> Profil Bilgileri
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" data-bs-toggle="tab" href="#sistem-ayarlari" role="tab">
-                                <i data-feather="settings" class="icon-sm me-1"></i> Ayarlar
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" data-bs-toggle="tab" href="#giris-kayitlari" role="tab">
-                                <i data-feather="log-in" class="icon-sm me-1"></i> Giriş Kayıtları
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-                <div class="card-body">
-                    <!-- Tab panes -->
-                    <div class="tab-content">
-                        <!-- Profil Bilgileri Tab -->
-                        <div class="tab-pane active" id="profil-bilgileri" role="tabpanel">
-                            <h4 class="card-title">Profil Bilgileri</h4>
-                            <p class="card-title-desc">Kişisel bilgilerinizi görüntüleyebilir, hesabınızın şifresini aşağıdan güncelleyebilirsiniz.</p>
-                            <form id="profileForm">
-                                <input type="hidden" name="action" value="profil-guncelle">
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <?php echo Form::FormFloatInput("text", "adi_soyadi", $currentUser->adi_soyadi ?? '', "Adı Soyadı", "Adı Soyadı", "user", "form-control bg-light", false, null, "off", true); ?>
+            <div class="tab-content">
+                <div class="tab-pane active" id="profil-bilgileri" role="tabpanel">
+                    <div class="row g-3">
+                        <div class="col-lg-6">
+                            <div class="card summary-kpi-card h-100 mb-0">
+                                <div class="card-body">
+                                    <div class="pf-card-title">
+                                        <div class="pf-card-icon is-slate"><i class="bx bx-id-card"></i></div>
+                                        <div>
+                                            <h5>Hesap Bilgileri</h5>
+                                            <p>Kişisel bilgileriniz yalnızca görüntülenebilir.</p>
+                                        </div>
                                     </div>
-
-                                    <div class="col-md-6 mb-3">
-                                        <?php echo Form::FormFloatInput("text", "user_name", $currentUser->user_name ?? '', "Kullanıcı Adı", "Kullanıcı Adı", "at-sign", "form-control bg-light", false, null, "off", true); ?>
+                                    <div class="pf-info-list">
+                                        <?php foreach ($bilgiSatirlari as [$bilgiEtiket, $bilgiDeger, $bilgiIkon]): ?>
+                                            <div class="pf-info-row">
+                                                <div class="pf-info-icon"><i class="<?= htmlspecialchars($bilgiIkon, ENT_QUOTES, 'UTF-8') ?>"></i></div>
+                                                <div>
+                                                    <span class="pf-info-label"><?= htmlspecialchars($bilgiEtiket, ENT_QUOTES, 'UTF-8') ?></span>
+                                                    <?php if (trim((string) $bilgiDeger) !== ''): ?>
+                                                        <span class="pf-info-value"><?= htmlspecialchars((string) $bilgiDeger, ENT_QUOTES, 'UTF-8') ?></span>
+                                                    <?php else: ?>
+                                                        <span class="pf-info-value pf-info-empty">Belirtilmemiş</span>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
                                     </div>
-
-                                    <div class="col-md-6 mb-3">
-                                        <?php echo Form::FormFloatInput("email", "email_adresi", $currentUser->email_adresi ?? '', "E-Posta Adresi", "E-Posta Adresi", "mail", "form-control bg-light", false, null, "off", true); ?>
-                                    </div>
-
-                                    <div class="col-md-6 mb-3">
-                                        <?php echo Form::FormFloatInput("text", "telefon", $currentUser->telefon ?? '', "Telefon Numarası", "Telefon", "phone", "form-control phone-mask bg-light", false, null, "off", true); ?>
-                                    </div>
-
-                                    <div class="col-md-12 mb-3">
-                                        <?php echo Form::FormFloatInput("password", "password", "", "Yeni Şifre Giriniz", "Yeni Şifre Giriniz", "lock", "form-control", true, null, "new-password"); ?>
-                                    </div>
+                                    <div class="pf-lock-note"><i class="bx bx-lock-alt"></i> Bu bilgileri değiştirmek için sistem yöneticinizle iletişime geçin.</div>
                                 </div>
-
-                                <div class="row mt-3">
-                                    <div class="col-12 text-end">
-                                        <button type="submit" class="btn btn-primary waves-effect waves-light"><i class="bx bx-key font-size-16 align-middle me-2"></i> Şifreyi Güncelle</button>
-                                    </div>
-                                </div>
-                            </form>
+                            </div>
                         </div>
+
+                        <div class="col-lg-6">
+                            <div class="card summary-kpi-card h-100 mb-0">
+                                <div class="card-body">
+                                    <div class="pf-card-title">
+                                        <div class="pf-card-icon is-amber"><i class="bx bx-key"></i></div>
+                                        <div>
+                                            <h5>Şifre Değiştir</h5>
+                                            <p>Hesabınızın şifresini güncelleyin.</p>
+                                        </div>
+                                    </div>
+                                    <form id="profileForm" autocomplete="off">
+                                        <input type="hidden" name="action" value="profil-guncelle">
+                                        <div class="pf-pass-wrap">
+                                            <?php echo Form::FormFloatInput("password", "password", "", "Yeni Şifre Giriniz", "Yeni Şifre Giriniz", "lock", "form-control", true, null, "new-password"); ?>
+                                            <button type="button" class="pf-pass-toggle" id="pfPassToggle" aria-label="Şifreyi göster" title="Şifreyi göster"><i class="bx bx-show"></i></button>
+                                        </div>
+                                        <div class="pf-meter" id="pfMeter" data-level="0"><span></span><span></span><span></span><span></span></div>
+                                        <div class="pf-meter-text" id="pfMeterText"></div>
+                                        <ul class="pf-rules">
+                                            <li data-rule="len"><i class="bx bx-check-circle"></i> En az 6 karakter</li>
+                                            <li data-rule="mix"><i class="bx bx-check-circle"></i> Harf ve rakam birlikte</li>
+                                            <li data-rule="up"><i class="bx bx-check-circle"></i> Büyük harf veya özel karakter (güçlü şifre için)</li>
+                                        </ul>
+                                        <div class="text-end mt-4">
+                                            <button type="submit" class="btn btn-primary top-action-btn shadow-sm text-white"><i class="bx bx-key font-size-16 align-middle me-2"></i> Şifreyi Güncelle</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                         
                         <!-- Ayarlar Tab -->
                         <div class="tab-pane" id="sistem-ayarlari" role="tabpanel">
+<div class="card summary-kpi-card mb-0"><div class="card-body">
                             <h4 class="card-title">Arayüz ve Sistem Tercihleri</h4>
                             <p class="card-title-desc">Kişisel arayüz tercihlerinizi ve görünüm seçeneklerinizi buradan özelleştirebilirsiniz.</p>
 
@@ -192,13 +263,21 @@ $notificationOptions = [
                             </form>
                         </div>
 
+</div></div>
                         <!-- Giriş Kayıtları Tab -->
                         <div class="tab-pane" id="giris-kayitlari" role="tabpanel">
-                            <h4 class="card-title">Son Giriş Kayıtlarınız</h4>
-                            <p class="card-title-desc">Hesabınıza yapılan son 50 sistemsel işlemi ve giriş kaydını aşağıdan inceleyebilirsiniz.</p>
+<div class="card summary-kpi-card mb-0"><div class="card-body">
+                            <div class="pf-card-title">
+                                <div class="pf-card-icon is-slate"><i class="bx bx-history"></i></div>
+                                <div class="flex-grow-1">
+                                    <h5>Son Giriş Kayıtlarınız</h5>
+                                    <p>Hesabınıza yapılan son 50 sistemsel işlemi ve giriş kaydını inceleyebilirsiniz.</p>
+                                </div>
+                                <span class="pf-log-count"><?= count($loginLogs) ?> kayıt</span>
+                            </div>
                             
                             <div class="table-responsive">
-                                <table class="table table-bordered table-striped table-nowrap align-middle mb-0">
+                                <table class="table table-bordered table-hover table-nowrap align-middle mb-0">
                                     <thead class="table-light">
                                         <tr>
                                             <th>#</th>
@@ -221,9 +300,9 @@ $notificationOptions = [
                                                                 $badgeClass = 'bg-success';
                                                             }
                                                         ?>
-                                                        <span class="badge <?php echo $badgeClass; ?>"><?php echo htmlspecialchars($log->action_type); ?></span>
+                                                        <span class="badge <?php echo $badgeClass; ?>-subtle text-<?php echo substr($badgeClass,3); ?> border border-<?php echo substr($badgeClass,3); ?>-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold"><?php echo htmlspecialchars($log->action_type); ?></span>
                                                     </td>
-                                                    <td style="white-space: wrap;"><?php echo htmlspecialchars($log->description); ?></td>
+                                                    <td class="pf-log-desc"><?php echo htmlspecialchars($log->description); ?></td>
                                                     <td><?php echo date('d.m.Y H:i:s', strtotime($log->created_at)); ?></td>
                                                 </tr>
                                             <?php endforeach; ?>
@@ -235,8 +314,7 @@ $notificationOptions = [
                                     </tbody>
                                 </table>
                             </div>
-                        </div>
-                    </div>
+</div></div>
                 </div>
             </div>
         </div>
@@ -252,6 +330,37 @@ $notificationOptions = [
         if ($.fn.inputmask && $('.phone-mask').length > 0) {
             $('.phone-mask').inputmask('(999) 999-9999');
         }
+
+        $('#pfPassToggle').on('click', function() {
+            var input = $('#profileForm input[name="password"]');
+            var show = input.attr('type') === 'password';
+            input.attr('type', show ? 'text' : 'password');
+            $(this).find('i').attr('class', show ? 'bx bx-hide' : 'bx bx-show');
+            $(this).attr({ 'aria-label': show ? 'Şifreyi gizle' : 'Şifreyi göster', title: show ? 'Şifreyi gizle' : 'Şifreyi göster' });
+        });
+
+        $('#profileForm input[name="password"]').on('input', function() {
+            var v = $(this).val();
+            var rules = {
+                len: v.length >= 6,
+                mix: /[A-Za-zÇĞİÖŞÜçğıöşü]/.test(v) && /\d/.test(v),
+                up: /[A-ZÇĞİÖŞÜ]/.test(v) || /[^A-Za-z0-9ÇĞİÖŞÜçğıöşü]/.test(v)
+            };
+            $.each(rules, function(k, ok) {
+                var li = $('.pf-rules li[data-rule="' + k + '"]');
+                li.toggleClass('is-ok', ok);
+                li.find('i').attr('class', ok ? 'bx bx-check-circle' : 'bx bx-circle');
+            });
+            var level = 0;
+            if (v.length > 0) {
+                level = 1;
+                if (rules.len) level = 2;
+                if (rules.len && rules.mix) level = 3;
+                if (rules.len && rules.mix && rules.up && v.length >= 8) level = 4;
+            }
+            $('#pfMeter').attr('data-level', level);
+            $('#pfMeterText').text(['', 'Çok zayıf', 'Zayıf', 'İyi', 'Güçlü'][level]);
+        });
 
         $('#profileForm').on('submit', function(e) {
             e.preventDefault();

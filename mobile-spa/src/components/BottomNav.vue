@@ -79,6 +79,12 @@ import {
   setKmTab,
 } from '../services/km-onaylari.js'
 import {
+  aparatState,
+  closeAparatDrawer,
+  toggleAparatDrawer,
+  setAparatTab,
+} from '../services/aparat-takip.js'
+import {
   reportsState,
   closeReportsDrawer,
   toggleReportsDrawer,
@@ -129,6 +135,25 @@ const showFaturaDrawer = computed(() => isFaturaPage.value && faturaState.drawer
 
 const isKmPage = computed(() => route.path === '/km-onaylari' || route.path === '/km-onay')
 const showKmDrawer = computed(() => isKmPage.value && kmState.drawerOpen)
+
+const isAparatPage = computed(() => route.path === '/aparat-takip' || route.path === '/aparat')
+const showAparatDrawer = computed(() => isAparatPage.value && aparatState.drawerOpen && aparatState.tabs.length > 1)
+
+const APARAT_TABS = [
+  { key: 'stok', label: 'Stok', icon: Package },
+  { key: 'islemler', label: 'Saha', icon: ClipboardList },
+  { key: 'hareketler', label: 'Hareket', icon: Layers },
+  { key: 'transferler', label: 'Transfer', icon: Send },
+  { key: 'sayim', label: 'Sayım', icon: ClipboardCheck },
+  { key: 'raporlar', label: 'Raporlar', icon: ChartNoAxesCombined },
+  { key: 'tanimlar', label: 'Tanımlar', icon: SlidersHorizontal },
+]
+const aparatVisibleTabs = computed(() => APARAT_TABS.filter(tab => aparatState.tabs.includes(tab.key)))
+const aparatScrollEl = ref(null)
+function handleAparatTabClick(tab) {
+  setAparatTab(tab)
+  nextTick(() => aparatScrollEl.value?.querySelector('.nav-link.is-active')?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }))
+}
 
 const isRaporlarPage = computed(() => route.path === '/raporlar')
 const showRaporlarDrawer = computed(() => isRaporlarPage.value && reportsState.drawerOpen)
@@ -189,6 +214,9 @@ watch(() => route.path, (newPath) => {
   if (newPath !== '/km-onaylari' && newPath !== '/km-onay') {
     kmState.drawerOpen = false
   }
+  if (newPath !== '/aparat-takip' && newPath !== '/aparat') {
+    aparatState.drawerOpen = false
+  }
   if (newPath !== '/raporlar') {
     reportsState.drawerOpen = false
   } else {
@@ -225,6 +253,14 @@ function handleNavClick(item, event) {
       aracState.drawerOpen = true
     } else {
       toggleAracDrawer()
+    }
+  } else if (item.to === '/aparat-takip') {
+    event?.preventDefault?.()
+    if (route.path !== '/aparat-takip' && route.path !== '/aparat') {
+      router.push('/aparat-takip')
+      aparatState.drawerOpen = true
+    } else {
+      toggleAparatDrawer()
     }
   } else if (item.to === '/fatura') {
     event?.preventDefault?.()
@@ -355,6 +391,7 @@ const MODULE_CATALOG = {
     icon: Package,
     theme: 'amber',
     to: '/aparat-takip',
+    hasDrawer: true,
   },
   documents: {
     key: 'documents',
@@ -1025,7 +1062,9 @@ function selectOperation(op) {
   if (editMode.value) return
   menuOpen.value = false
   if (op.to) {
-    if (op.to === '/arac-takip') {
+    if (op.to === '/aparat-takip') {
+      aparatState.drawerOpen = true
+    } else if (op.to === '/arac-takip') {
       aracState.drawerOpen = true
     } else if (op.to === '/fatura') {
       faturaState.drawerOpen = true
@@ -1319,12 +1358,12 @@ async function handleLogout() {
     </div>
   </Transition>
 
-  <nav class="bottom-nav" :class="{ 'has-drawer': showTaleplerDrawer || showAracDrawer || showFaturaDrawer || showKmDrawer || showRaporlarDrawer }" aria-label="Ana gezinme">
+  <nav class="bottom-nav" :class="{ 'has-drawer': showTaleplerDrawer || showAracDrawer || showFaturaDrawer || showKmDrawer || showRaporlarDrawer || showAparatDrawer }" aria-label="Ana gezinme">
     <div class="bottom-nav__inner">
       <!-- Normal Navigasyon Sekmeleri -->
       <Transition name="nav-slide-tabs">
         <div
-          v-if="!showTaleplerDrawer && !showAracDrawer && !showFaturaDrawer && !showKmDrawer && !showRaporlarDrawer"
+          v-if="!showTaleplerDrawer && !showAracDrawer && !showFaturaDrawer && !showKmDrawer && !showRaporlarDrawer && !showAparatDrawer"
           class="bottom-nav__tabs"
           :style="{ '--nav-count': visibleItems.length }"
         >
@@ -1657,6 +1696,29 @@ async function handleLogout() {
             <span class="nav-icon">
               <X :size="22" :stroke-width="2.3" />
             </span>
+            <span class="nav-label">Kapat</span>
+          </button>
+        </div>
+      </Transition>
+
+      <Transition name="nav-slide-drawer">
+        <div v-if="showAparatDrawer" class="bottom-nav__tabs arac-nav-tabs">
+          <div ref="aparatScrollEl" class="arac-nav-tabs__scroll">
+            <button
+              v-for="tab in aparatVisibleTabs"
+              :key="tab.key"
+              type="button"
+              class="nav-link"
+              :class="{ 'is-active': aparatState.activeTab === tab.key }"
+              :aria-label="tab.label"
+              @click="handleAparatTabClick(tab.key)"
+            >
+              <span class="nav-icon"><component :is="tab.icon" :size="21" :stroke-width="aparatState.activeTab === tab.key ? 2.4 : 1.9" /></span>
+              <span class="nav-label">{{ tab.label }}</span>
+            </button>
+          </div>
+          <button type="button" class="nav-link nav-link--close arac-nav-tabs__close" aria-label="Aparat menüsünü kapat" title="Kapat" @click="closeAparatDrawer">
+            <span class="nav-icon"><X :size="22" :stroke-width="2.3" /></span>
             <span class="nav-label">Kapat</span>
           </button>
         </div>

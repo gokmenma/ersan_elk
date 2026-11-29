@@ -319,6 +319,11 @@
     border-radius: 12px !important;
     font-weight: 800 !important;
 }
+.talep-nav-pills .nav-link:not(.active) .badge {
+    background-color: #f59e0b !important;
+    color: #ffffff !important;
+    border: 1px solid #f59e0b !important;
+}
 .talep-nav-pills .nav-link.active .badge {
     background-color: rgba(255, 255, 255, 0.28) !important;
     color: #ffffff !important;

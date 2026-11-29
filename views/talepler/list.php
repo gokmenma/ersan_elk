@@ -1571,7 +1571,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const months = dashboardChartData.months || [];
         const sharedOptions = {
-            chart: { toolbar: { show: false }, fontFamily: 'inherit', foreColor: '#64748b' },
+            chart: { toolbar: { show: false }, fontFamily: 'inherit', foreColor: '#64748b', animations: { enabled: false } },
             dataLabels: { enabled: false },
             grid: { borderColor: '#e7edf4', strokeDashArray: 4 },
             tooltip: { theme: document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light' }

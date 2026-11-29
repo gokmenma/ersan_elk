@@ -5,24 +5,64 @@ $(document).ready(function () {
 
   // Yeni Zimmet Modal Aç
   $(document).on("click", "#btnOpenZimmetModal", function () {
-    console.log("Zimmet modal açılıyor...");
     $("#modalPersonelZimmetEkle").modal("show");
 
-    // Select2'yi modal içinde başlat
-    $("#demirbas_id").select2({
+    var $demirbasSelect = $("#demirbas_id");
+    if ($demirbasSelect.hasClass("select2-hidden-accessible")) {
+      $demirbasSelect.select2("destroy");
+    }
+
+    // Select2'yi AJAX ile modal içinde başlat (12k+ stok kaydını anında aramak için)
+    $demirbasSelect.select2({
       dropdownParent: $("#modalPersonelZimmetEkle"),
       width: "100%",
+      placeholder: "Demirbaş adı, seri/demirbaş no veya kategori yazın...",
+      allowClear: true,
+      minimumInputLength: 0,
+      ajax: {
+        url: "views/demirbas/api.php",
+        dataType: "json",
+        delay: 200,
+        data: function (params) {
+          return {
+            action: "search-in-stock",
+            q: params.term || "",
+          };
+        },
+        processResults: function (data) {
+          return {
+            results: (data && data.results) || [],
+          };
+        },
+        cache: true,
+      },
+      language: {
+        searching: function () {
+          return "Aranıyor...";
+        },
+        noResults: function () {
+          return "Stokta uygun demirbaş bulunamadı";
+        },
+      },
     });
   });
 
   // Demirbaş seçildiğinde kalan miktarı göster
-  $(document).on("change", "#demirbas_id", function () {
-    var id = $(this).val();
-    var stokMap = $(this).data("stok") || {};
-    var kalan = stokMap[id] || 0;
-    console.log("Seçilen demirbaş kalan:", kalan);
+  $(document).on("select2:select", "#demirbas_id", function (e) {
+    var kalan = (e.params && e.params.data && typeof e.params.data.kalan !== "undefined")
+      ? parseInt(e.params.data.kalan, 10)
+      : 0;
+    $(this).data("selected-kalan", kalan);
     $("#personelKalanMiktar").text(kalan);
     $("#teslim_miktar").attr("max", kalan).val(1);
+  });
+
+  $(document).on("select2:clear change", "#demirbas_id", function () {
+    if (!$(this).val()) {
+      $(this).data("selected-kalan", 0);
+      $("#personelKalanMiktar").text("0");
+      $("#teslim_miktar").removeAttr("max").val(1);
+    }
   });
 
   // Yeni Zimmet Kaydet
@@ -40,8 +80,7 @@ $(document).ready(function () {
 
     var demirbasId = $("#demirbas_id").val();
     var teslimMiktar = parseInt($("#teslim_miktar").val()) || 1;
-    var stokMap = $("#demirbas_id").data("stok") || {};
-    var kalan = stokMap[demirbasId] || 0;
+    var kalan = parseInt($("#demirbas_id").data("selected-kalan"), 10) || 0;
 
     console.log(
       "Demirbaş ID:",

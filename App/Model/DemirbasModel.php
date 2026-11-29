@@ -94,6 +94,44 @@ class DemirbasModel extends Model
     }
 
     /**
+     * Stokta kalan demirbaşları arama terimine göre sınırlı sayıda (Select2 AJAX için) hızlıca getirir.
+     */
+    public function searchInStock(string $term = '', int $limit = 30): array
+    {
+        $firmaId = (int) ($_SESSION['firma_id'] ?? 0);
+        if ($firmaId <= 0) {
+            return [];
+        }
+        $limit = max(1, min(100, $limit));
+        $params = [$firmaId];
+        $searchSql = '';
+        $term = trim($term);
+        if ($term !== '') {
+            $like = '%' . $term . '%';
+            $searchSql = " AND (d.demirbas_no LIKE ? OR d.demirbas_adi LIKE ? OR d.marka LIKE ? OR d.model LIKE ? OR k.tur_adi LIKE ?)";
+            array_push($params, $like, $like, $like, $like, $like);
+        }
+
+        $sql = $this->db->prepare("
+            SELECT 
+                d.id, d.demirbas_no, d.demirbas_adi, d.marka, d.model, d.miktar,
+                k.tur_adi AS kategori_adi,
+                CASE WHEN (LOWER(k.tur_adi) LIKE '%aparat%' OR k.id = 645) 
+                     THEN (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND (h2.aciklama LIKE '[DEPO_IADE]%' OR h2.aciklama LIKE '[IADE]%' OR h2.aciklama IS NULL OR h2.aciklama = '') AND h2.silinme_tarihi IS NULL), 0))
+                     ELSE (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND h2.silinme_tarihi IS NULL), 0))
+                END AS kalan_miktar
+            FROM {$this->table} d
+            LEFT JOIN tanimlamalar k ON d.kategori_id = k.id AND k.grup = 'demirbas_kategorisi'
+            WHERE d.firma_id = ? {$searchSql}
+            HAVING kalan_miktar > 0
+            ORDER BY k.tur_adi, d.demirbas_adi
+            LIMIT {$limit}
+        ");
+        $sql->execute($params);
+        return $sql->fetchAll(PDO::FETCH_OBJ);
+    }
+
+    /**
      * Kategoriye göre demirbaşları getirir
      */
     public function getByCategory($kategori_id)

@@ -1,0 +1,68 @@
+.pf-hero { position: relative; overflow: hidden; }
+.pf-hero-body { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 22px 24px; }
+.pf-avatar { width: 80px; height: 80px; border-radius: 20px; box-shadow: 0 4px 12px rgba(15,23,42,.15); overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.pf-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.pf-avatar-initials { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #475569, #1e293b); }
+.pf-identity { flex: 1 1 260px; min-width: 0; }
+.pf-name { font-size: 20px; font-weight: 700; color: #1e293b; letter-spacing: -.3px; margin: 0; }
+.pf-sub { font-size: 13px; color: #64748b; margin: 2px 0 0; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pf-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 10px; }
+.pf-chip i { font-size: 14px; }
+.pf-chip.is-ok { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+.pf-stats { display: flex; gap: 12px; }
+.pf-stat { min-width: 112px; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
+.pf-stat-label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: #64748b; }
+.pf-stat-value { display: block; font-size: 15px; font-weight: 700; color: #1e293b; margin-top: 2px; }
+
+.pf-tabs { display: flex; gap: 6px; padding: 6px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; width: fit-content; max-width: 100%; overflow-x: auto; margin-bottom: 16px; }
+.pf-tabs .nav-link { display: inline-flex; align-items: center; gap: 6px; border: 0 !important; border-radius: 8px !important; padding: 8px 16px !important; font-size: 13px; font-weight: 600; color: #64748b !important; background: transparent !important; white-space: nowrap; }
+.pf-tabs .nav-link:hover { color: #1e293b !important; }
+.pf-tabs .nav-link.active { color: #fff !important; background: #475569 !important; box-shadow: 0 2px 6px rgba(71,85,105,.3); }
+
+.pf-card-title { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.pf-card-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.pf-card-icon.is-slate { background: #f1f5f9; color: #475569; }
+.pf-card-icon.is-amber { background: #fef3c7; color: #b45309; }
+.pf-card-title h5 { margin: 0; font-size: 16px; font-weight: 700; color: #1e293b; }
+.pf-card-title p { margin: 0; font-size: 12.5px; color: #64748b; }
+
+.pf-info-list { display: flex; flex-direction: column; }
+.pf-info-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+.pf-info-row:last-child { border-bottom: 0; }
+.pf-info-icon { width: 36px; height: 36px; border-radius: 10px; background: #f1f5f9; color: #475569; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.pf-info-label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: #64748b; }
+.pf-info-value { display: block; font-size: 14px; font-weight: 500; color: #0f172a; word-break: break-all; }
+.pf-info-empty { color: #94a3b8; font-weight: 400; }
+.pf-lock-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; padding: 10px 12px; font-size: 12px; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; }
+
+.pf-pass-wrap { position: relative; }
+.pf-pass-toggle { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); z-index: 5; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: #64748b; display: flex; align-items: center; justify-content: center; }
+.pf-pass-toggle:hover { background: #f1f5f9; color: #1e293b; }
+.pf-pass-wrap .form-control { padding-right: 46px; }
+.pf-meter { display: flex; gap: 6px; margin: 12px 0 6px; }
+.pf-meter span { flex: 1; height: 6px; border-radius: 6px; background: #e2e8f0; transition: background .25s ease; }
+.pf-meter[data-level="1"] span:nth-child(-n+1) { background: #ef4444; }
+.pf-meter[data-level="2"] span:nth-child(-n+2) { background: #f59e0b; }
+.pf-meter[data-level="3"] span:nth-child(-n+3) { background: #10b981; }
+.pf-meter[data-level="4"] span:nth-child(-n+4) { background: #059669; }
+.pf-meter-text { font-size: 12px; font-weight: 600; color: #64748b; min-height: 18px; }
+.pf-rules { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.pf-rules li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #64748b; }
+.pf-rules li i { font-size: 15px; color: #cbd5e1; }
+.pf-rules li.is-ok { color: #047857; }
+.pf-rules li.is-ok i { color: #10b981; }
+
+.pf-log-count { font-size: 12px; font-weight: 600; color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 10px; }
+.pf-log-desc { white-space: normal; min-width: 260px; }
+
+@media (max-width: 767.98px) {
+    .pf-hero-body { padding: 16px; }
+    .pf-identity, .pf-stats { flex-basis: 100%; }
+    .pf-stat { flex: 1; min-width: 0; }
+}
+
+html[data-theme-preset="macos-dark"] .pf-name, html[data-bs-theme="dark"] .pf-name, html[data-bs-theme="dark"] .pf-card-title h5, html[data-theme-preset="macos-dark"] .pf-card-title h5, html[data-bs-theme="dark"] .pf-info-value, html[data-theme-preset="macos-dark"] .pf-info-value, html[data-bs-theme="dark"] .pf-stat-value, html[data-theme-preset="macos-dark"] .pf-stat-value { color: #f5f7fa; }
+html[data-theme-preset="macos-dark"] .pf-chip, html[data-bs-theme="dark"] .pf-chip, html[data-theme-preset="macos-dark"] .pf-stat, html[data-bs-theme="dark"] .pf-stat, html[data-theme-preset="macos-dark"] .pf-tabs, html[data-bs-theme="dark"] .pf-tabs, html[data-theme-preset="macos-dark"] .pf-lock-note, html[data-bs-theme="dark"] .pf-lock-note, html[data-theme-preset="macos-dark"] .pf-log-count, html[data-bs-theme="dark"] .pf-log-count { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); color: rgba(215,220,232,.8); }
+html[data-theme-preset="macos-dark"] .pf-info-icon, html[data-bs-theme="dark"] .pf-info-icon, html[data-theme-preset="macos-dark"] .pf-card-icon.is-slate, html[data-bs-theme="dark"] .pf-card-icon.is-slate { background: rgba(255,255,255,.08); color: #d7dce8; }
+html[data-theme-preset="macos-dark"] .pf-info-row, html[data-bs-theme="dark"] .pf-info-row { border-color: rgba(255,255,255,.08); }
