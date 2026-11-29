@@ -93,6 +93,28 @@ class AparatOtomatikKirmaModel extends Model
         return $liste;
     }
 
+    public function hareketNetleri(int $firmaId, string $baslangic): array
+    {
+        $stmt = $this->db->prepare("SELECT k.id,
+                   COALESCE(SUM(CASE
+                       WHEN k.islem = 'kesme' AND h.sahip_tipi = 'saha' THEN h.adet
+                       WHEN k.islem = 'acma' AND h.sahip_tipi = 'saha' THEN -h.adet
+                       WHEN k.islem = 'hurda' AND h.sahip_tipi = 'hurda' THEN h.adet
+                       ELSE 0 END), 0) AS net
+            FROM {$this->table} k
+            LEFT JOIN aparat_hareket h ON h.firma_id = k.firma_id AND h.referans_id = k.id
+                AND h.referans_tipi IN ('otomatik_kirma', 'online_kesme', 'online_acma') AND h.iptal_mi = 0
+            WHERE k.firma_id = ? AND k.tarih >= ?
+            GROUP BY k.id");
+        $stmt->execute([$firmaId, $baslangic]);
+
+        $sonuc = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $satir) {
+            $sonuc[(int) $satir['id']] = max(0, (int) $satir['net']);
+        }
+        return $sonuc;
+    }
+
     public function telefonKayitlari(int $firmaId, string $baslangic): array
     {
         $stmt = $this->db->prepare("SELECT personel_id, tarih, islem_tipi, SUM(adet) AS adet

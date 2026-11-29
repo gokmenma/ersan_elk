@@ -922,6 +922,8 @@ class AparatStokService
             $varsayilanTip = $Kirma->varsayilanTipId($firmaId);
             $telefon = $kesmeAcmaBas !== null ? $Kirma->telefonKayitlari($firmaId, $kesmeAcmaBas) : [];
             $kacakOnbellek = [];
+            $enErkenBas = min($kirmaBas ?? '9999-12-31', $kesmeAcmaBas ?? '9999-12-31');
+            $hareketNetleri = $Kirma->hareketNetleri($firmaId, $enErkenBas);
 
             foreach ($Kirma->karsilastirma($firmaId, $kirmaBas, $kesmeAcmaBas) as $satir) {
                 $islem = $satir['islem'];
@@ -942,6 +944,16 @@ class AparatStokService
                 $kayit = $satir['kayit'];
                 $islenen = $kayit ? (int) $kayit['islenen_adet'] : 0;
                 $uygulanan = $kayit ? (int) $kayit['uygulanan_adet'] : 0;
+                if ($kayit) {
+                    $gercek = $hareketNetleri[(int) $kayit['id']] ?? 0;
+                    if ($gercek !== $uygulanan) {
+                        $uygulanan = $gercek;
+                        $islenen = min($islenen, $gercek);
+                    }
+                    if ($islem === 'acma') {
+                        $islenen = min($islenen, $uygulanan);
+                    }
+                }
                 if ($hedef === $islenen) {
                     continue;
                 }
@@ -1044,6 +1056,8 @@ class AparatStokService
                         $this->db()->rollBack();
                     }
                     error_log('Aparat online senkronu işlenemedi: ' . $e->getMessage());
+                    $sonuc['hata_sayisi'] = ($sonuc['hata_sayisi'] ?? 0) + 1;
+                    $sonuc['son_hata'] = $e->getMessage();
                 }
             }
         } finally {

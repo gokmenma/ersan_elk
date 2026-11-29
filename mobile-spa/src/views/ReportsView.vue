@@ -79,6 +79,21 @@ const selectedYear = ref(new Date().getFullYear())
 // Bölge Akordiyon Açık/Kapalı Durum Haritası
 const expandedRegions = ref({})
 
+const expandedStatuses = ref({})
+
+function hasStatusRegions(item) {
+  return Array.isArray(item?.ilceler) && item.ilceler.length > 0
+}
+
+function toggleStatusRegions(item) {
+  if (!hasStatusRegions(item)) return
+  expandedStatuses.value = { ...expandedStatuses.value, [item.durum]: !expandedStatuses.value[item.durum] }
+}
+
+watch(() => reportsState.distributionData, () => {
+  expandedStatuses.value = {}
+})
+
 // Aktif Sekme Birimi
 const currentUnit = computed(() => {
   const current = reportsState.tabs.find((t) => t.id === reportsState.activeTab)
@@ -1208,7 +1223,17 @@ onMounted(() => {
                     v-for="(item, idx) in reportsState.distributionData.status_section.items"
                     :key="item.durum + '_' + idx"
                     class="dist-item-card"
-                    :class="{ 'dist-item-card--olumsuz': item.sonuc_tipi === 'olumsuz' }"
+                    :class="{
+                      'dist-item-card--olumsuz': item.sonuc_tipi === 'olumsuz',
+                      'dist-item-card--expandable': hasStatusRegions(item),
+                      'is-expanded': expandedStatuses[item.durum],
+                    }"
+                    :role="hasStatusRegions(item) ? 'button' : undefined"
+                    :tabindex="hasStatusRegions(item) ? 0 : undefined"
+                    :aria-expanded="hasStatusRegions(item) ? String(!!expandedStatuses[item.durum]) : undefined"
+                    @click="toggleStatusRegions(item)"
+                    @keydown.enter.prevent="toggleStatusRegions(item)"
+                    @keydown.space.prevent="toggleStatusRegions(item)"
                   >
                     <div class="dist-item-top">
                       <div class="dist-item-name-group">
@@ -1240,6 +1265,11 @@ onMounted(() => {
                         <span class="dist-item-pct" :style="{ color: item.color }">
                           %{{ item.yuzde }}
                         </span>
+                        <ChevronDown
+                          v-if="hasStatusRegions(item)"
+                          :size="15"
+                          class="dist-item-chevron"
+                        />
                       </div>
                     </div>
 
@@ -1253,6 +1283,36 @@ onMounted(() => {
                         class="dist-item-bar-fill"
                         :style="{ width: `${Math.min(Math.max(item.yuzde, 2), 100)}%`, backgroundColor: item.color }"
                       />
+                    </div>
+
+                    <div v-if="hasStatusRegions(item)" class="dist-item-regions-wrap">
+                      <div class="dist-item-regions">
+                        <div class="dist-item-regions-head">
+                          <MapPin :size="12" />
+                          <span>İlçe Dağılımı</span>
+                          <span class="dist-item-regions-count">{{ item.ilceler.length }} ilçe</span>
+                        </div>
+                        <div
+                          v-for="ilce in item.ilceler"
+                          :key="item.durum + '_' + ilce.bolge"
+                          class="dist-ilce-row"
+                        >
+                          <div class="dist-ilce-top">
+                            <span class="dist-ilce-name">{{ ilce.bolge }}</span>
+                            <span class="dist-ilce-vals">
+                              <strong>{{ formatNumber(ilce.toplam) }}</strong>
+                              <span class="dist-ilce-pct">%{{ ilce.yuzde }}</span>
+                            </span>
+                          </div>
+                          <div class="dist-ilce-track">
+                            <div
+                              class="dist-ilce-fill"
+                              :style="{ width: `${Math.min(Math.max(ilce.yuzde, 2), 100)}%`, backgroundColor: item.color }"
+                            />
+                          </div>
+                          <span class="dist-ilce-records">{{ formatNumber(ilce.kayit_sayisi) }} kayıt</span>
+                        </div>
+                      </div>
                     </div>
                   </article>
                 </div>
@@ -2668,6 +2728,125 @@ onMounted(() => {
   height: 100%;
   border-radius: var(--ds-radius-pill);
   transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dist-item-card--expandable {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dist-item-card--expandable.is-expanded {
+  border-color: var(--ds-border);
+  background: var(--ds-surface, #ffffff);
+}
+
+.dist-item-chevron {
+  color: var(--ds-muted);
+  transition: transform 0.25s ease;
+}
+
+.dist-item-card.is-expanded .dist-item-chevron {
+  transform: rotate(180deg);
+}
+
+.dist-item-regions-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.28s ease, opacity 0.22s ease;
+}
+
+.dist-item-card.is-expanded .dist-item-regions-wrap {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.dist-item-regions {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.dist-item-card.is-expanded .dist-item-regions {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--ds-border-subtle);
+}
+
+.dist-item-regions-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ds-muted);
+}
+
+.dist-item-regions-count {
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.dist-ilce-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dist-ilce-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dist-ilce-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ds-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dist-ilce-vals {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: var(--ds-ink);
+}
+
+.dist-ilce-pct {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ds-muted);
+}
+
+.dist-ilce-track {
+  height: 4px;
+  background: var(--ds-border-subtle);
+  border-radius: var(--ds-radius-pill);
+  overflow: hidden;
+}
+
+.dist-ilce-fill {
+  height: 100%;
+  border-radius: var(--ds-radius-pill);
+  opacity: 0.85;
+}
+
+.dist-ilce-records {
+  font-size: 10.5px;
+  color: var(--ds-muted);
+  font-weight: 600;
 }
 
 /* Bölge Katkısı Sıralama Yığını */

@@ -815,6 +815,7 @@ if ($action === 'distribution') {
         $statusRows = [];
         $regionRows = [];
         $heroStats = [];
+        $statusRegionMap = [];
 
         if ($activeTab === 'okuma') {
             $statusSql = "SELECT COALESCE(NULLIF(UPPER(TRIM(sayac_durum)), ''), 'BELİRTİLMEMİŞ') AS durum,
@@ -839,6 +840,22 @@ if ($action === 'distribution') {
             $regionStmt = $db->prepare($regionSql);
             $regionStmt->execute([$firmaId, $startDateStr, $endDateStr]);
             $regionRows = $regionStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $statusRegionSql = "SELECT COALESCE(NULLIF(UPPER(TRIM(t.sayac_durum)), ''), 'BELİRTİLMEMİŞ') AS durum,
+                                       COALESCE(NULLIF(TRIM(def.ekip_bolge), ''), 'TANIMSIZ') AS bolge,
+                                       COUNT(*) AS kayit_sayisi,
+                                       COALESCE(SUM(t.okunan_abone_sayisi), 0) AS toplam
+                                FROM endeks_okuma t
+                                LEFT JOIN tanimlamalar def ON t.ekip_kodu_id = def.id
+                                WHERE t.firma_id = ? AND t.tarih BETWEEN ? AND ? AND t.silinme_tarihi IS NULL
+                                GROUP BY COALESCE(NULLIF(UPPER(TRIM(t.sayac_durum)), ''), 'BELİRTİLMEMİŞ'),
+                                         COALESCE(NULLIF(TRIM(def.ekip_bolge), ''), 'TANIMSIZ')
+                                ORDER BY toplam DESC";
+            $statusRegionStmt = $db->prepare($statusRegionSql);
+            $statusRegionStmt->execute([$firmaId, $startDateStr, $endDateStr]);
+            foreach ($statusRegionStmt->fetchAll(PDO::FETCH_ASSOC) as $sr) {
+                $statusRegionMap[(string) $sr['durum']][] = $sr;
+            }
 
             $total = (int) array_sum(array_column($statusRows, 'toplam'));
             $records = (int) array_sum(array_column($statusRows, 'kayit_sayisi'));
@@ -1077,6 +1094,20 @@ if ($action === 'distribution') {
                     $color = '#10b981';
                 }
             }
+            $ilceler = null;
+            if (isset($statusRegionMap[(string) $r['durum']])) {
+                $ilceler = [];
+                $durumTotal = $val > 0 ? $val : 1;
+                foreach ($statusRegionMap[(string) $r['durum']] as $sr) {
+                    $srVal = (int) $sr['toplam'];
+                    $ilceler[] = [
+                        'bolge' => (string) $sr['bolge'],
+                        'toplam' => $srVal,
+                        'kayit_sayisi' => (int) $sr['kayit_sayisi'],
+                        'yuzde' => round(($srVal / $durumTotal) * 100, 1),
+                    ];
+                }
+            }
             $statusDist[] = [
                 'durum' => (string) $r['durum'],
                 'toplam' => $val,
@@ -1084,6 +1115,7 @@ if ($action === 'distribution') {
                 'yuzde' => $pct,
                 'color' => $color,
                 'sonuc_tipi' => $r['sonuc_tipi'] ?? null,
+                'ilceler' => $ilceler,
             ];
         }
 
