@@ -1,5 +1,9 @@
 # Active Context
 
+## Mobil SPA Raporlar — Durum Kartları İlçe Kırılımı (2026-11-29)
+- `mobile-spa/public/api/reports.php` (`action=distribution`, `okuma` sekmesi): sayaç durumu × ilçe (`tanimlamalar.ekip_bolge`) gruplu sorgu eklendi; her durum kalemine `ilceler` dizisi (toplam, kayıt, durum içi yüzde) dönülür. Kırılım beş sekmenin hepsinde (okuma, kesme, sökme-takma, mühürleme, kaçak kontrol) `$fillStatusRegion` yardımcı fonksiyonuyla üretilir; ilçe ifadeleri her sekmenin Bölge Katkısı sorgusuyla aynıdır, kesmede eşleşme `durum|sonuc_tipi` anahtarıyla yapılır.
+- `mobile-spa/src/views/ReportsView.vue`: `ilceler` dolu durum kartları tıklanınca/Enter-Space ile akordiyon gibi açılıp ilçe listesini gösterir (`expandedStatuses`, `grid-template-rows` geçişi, dönen chevron, `aria-expanded`).
+
 ## İcra Daireleri Listesi (`tanimlamalar/icra-daireleri/list`) — Yeni Sayfa Standardına Geçiş (2026-11-29)
 - `App/Model/IcraDaireleriModel.php`: `summary()` ve `ajaxList()` metotları PDO parametrik bağlama ve HTML escaping ile eklendi (durum filtreleri: `all`, `aktif`, `pasif`, `iban_var`; kompozit sütun filtreleri ve sıralama).
 - `views/tanimlamalar/icra-daireleri/api.php`: `liste` ve `ozet` aksiyonları eklendi; `Gate::authorizeApiPolicy` ve `error_log` ile hata yönetimi düzenlendi.

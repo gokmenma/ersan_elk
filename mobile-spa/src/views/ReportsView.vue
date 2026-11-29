@@ -2736,8 +2736,8 @@ onMounted(() => {
 }
 
 .dist-item-card--expandable.is-expanded {
-  border-color: var(--ds-border);
-  background: var(--ds-surface, #ffffff);
+  background: var(--ds-surface);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
 }
 
 .dist-item-chevron {

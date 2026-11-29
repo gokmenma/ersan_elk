@@ -815,6 +815,14 @@ if ($action === 'distribution') {
         $statusRows = [];
         $regionRows = [];
         $heroStats = [];
+        $statusRegionMap = [];
+        $fillStatusRegion = static function (string $sql, array $params) use ($db, &$statusRegionMap): void {
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $sr) {
+                $statusRegionMap[(string) $sr['durum'] . '|' . (string) ($sr['sonuc_tipi'] ?? '')][] = $sr;
+            }
+        };
 
         if ($activeTab === 'okuma') {
             $statusSql = "SELECT COALESCE(NULLIF(UPPER(TRIM(sayac_durum)), ''), 'BELİRTİLMEMİŞ') AS durum,
@@ -839,6 +847,18 @@ if ($action === 'distribution') {
             $regionStmt = $db->prepare($regionSql);
             $regionStmt->execute([$firmaId, $startDateStr, $endDateStr]);
             $regionRows = $regionStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $statusRegionSql = "SELECT COALESCE(NULLIF(UPPER(TRIM(t.sayac_durum)), ''), 'BELİRTİLMEMİŞ') AS durum,
+                                       COALESCE(NULLIF(TRIM(def.ekip_bolge), ''), 'TANIMSIZ') AS bolge,
+                                       COUNT(*) AS kayit_sayisi,
+                                       COALESCE(SUM(t.okunan_abone_sayisi), 0) AS toplam
+                                FROM endeks_okuma t
+                                LEFT JOIN tanimlamalar def ON t.ekip_kodu_id = def.id
+                                WHERE t.firma_id = ? AND t.tarih BETWEEN ? AND ? AND t.silinme_tarihi IS NULL
+                                GROUP BY COALESCE(NULLIF(UPPER(TRIM(t.sayac_durum)), ''), 'BELİRTİLMEMİŞ'),
+                                         COALESCE(NULLIF(TRIM(def.ekip_bolge), ''), 'TANIMSIZ')
+                                ORDER BY toplam DESC";
+            $fillStatusRegion($statusRegionSql, [$firmaId, $startDateStr, $endDateStr]);
 
             $total = (int) array_sum(array_column($statusRows, 'toplam'));
             $records = (int) array_sum(array_column($statusRows, 'kayit_sayisi'));
@@ -901,6 +921,18 @@ if ($action === 'distribution') {
             $regionStmt = $db->prepare($regionSql);
             $regionStmt->execute($params);
             $regionRows = $regionStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $fillStatusRegion("SELECT COALESCE(NULLIF(TRIM(COALESCE(tn.is_emri_sonucu, t.is_emri_sonucu)), ''), 'BELİRTİLMEMİŞ') AS durum,
+                                      COALESCE(NULLIF(TRIM(tn.sonuc_tipi), ''), 'olumlu') AS sonuc_tipi,
+                                      COALESCE(NULLIF(TRIM(def.ekip_bolge), ''), 'TANIMSIZ') AS bolge,
+                                      COUNT(*) AS kayit_sayisi,
+                                      COALESCE(SUM(t.sonuclanmis), 0) AS toplam
+                               FROM yapilan_isler t
+                               LEFT JOIN tanimlamalar tn ON t.is_emri_sonucu_id = tn.id
+                               LEFT JOIN tanimlamalar def ON t.ekip_kodu_id = def.id
+                               WHERE t.firma_id = ? AND t.tarih BETWEEN ? AND ? AND t.silinme_tarihi IS NULL {$wtClause}
+                               GROUP BY 1, 2, 3
+                               ORDER BY toplam DESC", $params);
 
             $total = (int) array_sum(array_column($statusRows, 'toplam'));
             $records = (int) array_sum(array_column($statusRows, 'kayit_sayisi'));
@@ -978,6 +1010,25 @@ if ($action === 'distribution') {
             $regionStmt->execute([$firmaId, $startDateStr, $endDateStr]);
             $regionRows = $regionStmt->fetchAll(PDO::FETCH_ASSOC);
 
+            $fillStatusRegion("SELECT TRIM(t.isemri_sonucu) AS durum,
+                                      COALESCE(NULLIF(TRIM(ek.ekip_bolge), ''), NULLIF(TRIM(t.bolge), ''), 'TANIMSIZ') AS bolge,
+                                      COUNT(*) AS kayit_sayisi,
+                                      COUNT(DISTINCT SUBSTRING_INDEX(t.islem_id, '_', 1)) AS toplam
+                               FROM sayac_degisim t
+                               LEFT JOIN tanimlamalar ek ON t.ekip_kodu_id = ek.id
+                               WHERE t.firma_id = ? AND t.tarih BETWEEN ? AND ? AND t.silinme_tarihi IS NULL
+                               AND EXISTS (
+                                   SELECT 1
+                                   FROM tanimlamalar def
+                                   WHERE def.firma_id = t.firma_id
+                                   AND def.grup = 'is_turu'
+                                   AND def.rapor_sekmesi = 'sokme_takma'
+                                   AND TRIM(def.is_emri_sonucu) = TRIM(t.isemri_sonucu)
+                                   AND def.silinme_tarihi IS NULL
+                               )
+                               GROUP BY 1, 2
+                               ORDER BY toplam DESC", [$firmaId, $startDateStr, $endDateStr]);
+
             $total = (int) array_sum(array_column($statusRows, 'toplam'));
             $records = (int) array_sum(array_column($statusRows, 'kayit_sayisi'));
 
@@ -1012,6 +1063,17 @@ if ($action === 'distribution') {
             $regionStmt = $db->prepare($regionSql);
             $regionStmt->execute([$firmaId, $startDateStr, $endDateStr]);
             $regionRows = $regionStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $fillStatusRegion("SELECT COALESCE(NULLIF(TRIM(COALESCE(tn.is_emri_sonucu, t.is_emri_sonucu)), ''), 'MÜHÜR TAKILDI') AS durum,
+                                      COALESCE(NULLIF(TRIM(def.ekip_bolge), ''), 'TANIMSIZ') AS bolge,
+                                      COUNT(*) AS kayit_sayisi,
+                                      COALESCE(SUM(t.sonuclanmis), 0) AS toplam
+                               FROM yapilan_isler t
+                               LEFT JOIN tanimlamalar tn ON t.is_emri_sonucu_id = tn.id
+                               LEFT JOIN tanimlamalar def ON t.ekip_kodu_id = def.id
+                               WHERE t.firma_id = ? AND t.tarih BETWEEN ? AND ? AND t.silinme_tarihi IS NULL AND tn.rapor_sekmesi = 'muhurleme'
+                               GROUP BY 1, 2
+                               ORDER BY toplam DESC", [$firmaId, $startDateStr, $endDateStr]);
 
             $total = (int) array_sum(array_column($statusRows, 'toplam'));
             $records = (int) array_sum(array_column($statusRows, 'kayit_sayisi'));
@@ -1049,6 +1111,16 @@ if ($action === 'distribution') {
             $regionStmt->execute([$firmaId, $startDateStr, $endDateStr]);
             $regionRows = $regionStmt->fetchAll(PDO::FETCH_ASSOC);
 
+            $fillStatusRegion("SELECT COALESCE(NULLIF(TRIM(k.tur), ''), 'Belirtilmemiş') AS durum,
+                                      COALESCE(NULLIF(TRIM(ek.ekip_bolge), ''), NULLIF(TRIM(k.ilce), ''), 'TANIMSIZ') AS bolge,
+                                      COUNT(*) AS kayit_sayisi,
+                                      COALESCE(SUM(k.sayi), 0) AS toplam
+                               FROM kacak_kontrol k
+                               LEFT JOIN tanimlamalar ek ON k.ekip_adi = ek.tur_adi AND ek.grup = 'ekip_kodu' AND ek.firma_id = k.firma_id
+                               WHERE k.firma_id = ? AND k.tarih BETWEEN ? AND ? AND k.silinme_tarihi IS NULL AND (k.aciklama != 'Manuel Düşüm' OR k.aciklama IS NULL) AND {$kacakCond}
+                               GROUP BY 1, 2
+                               ORDER BY toplam DESC", [$firmaId, $startDateStr, $endDateStr]);
+
             $total = (int) array_sum(array_column($statusRows, 'toplam'));
             $records = (int) array_sum(array_column($statusRows, 'kayit_sayisi'));
             $onaylanan = (int) array_sum(array_column($statusRows, 'onaylanan'));
@@ -1077,6 +1149,21 @@ if ($action === 'distribution') {
                     $color = '#10b981';
                 }
             }
+            $ilceler = null;
+            $mapKey = (string) $r['durum'] . '|' . (string) ($r['sonuc_tipi'] ?? '');
+            if (isset($statusRegionMap[$mapKey])) {
+                $ilceler = [];
+                $durumTotal = $val > 0 ? $val : 1;
+                foreach ($statusRegionMap[$mapKey] as $sr) {
+                    $srVal = (int) $sr['toplam'];
+                    $ilceler[] = [
+                        'bolge' => (string) $sr['bolge'],
+                        'toplam' => $srVal,
+                        'kayit_sayisi' => (int) $sr['kayit_sayisi'],
+                        'yuzde' => round(($srVal / $durumTotal) * 100, 1),
+                    ];
+                }
+            }
             $statusDist[] = [
                 'durum' => (string) $r['durum'],
                 'toplam' => $val,
@@ -1084,6 +1171,7 @@ if ($action === 'distribution') {
                 'yuzde' => $pct,
                 'color' => $color,
                 'sonuc_tipi' => $r['sonuc_tipi'] ?? null,
+                'ilceler' => $ilceler,
             ];
         }
 

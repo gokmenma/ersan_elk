@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-11-29 — Mobil SPA Raporlar: Sayaç Durumu İlçe Kırılımı
+- [x] `reports.php` distribution yanıtına okuma için durum başına `ilceler` eklendi
+- [x] `ReportsView.vue` durum kartları açılır ilçe listesine dönüştürüldü, `npm run build` alındı
+- [x] Kesme, sökme-takma, mühürleme ve kaçak kontrol sekmelerine de ilçe kırılımı eklendi; ilçe toplamlarının durum toplamıyla eşitliği beş sekmede doğrulandı
+- [ ] Telefonda görsel kontrol
 ## 2026-11-29 — İcra Daireleri Listesi: Yeni Sayfa Standardına Geçiş
 - [x] `sql/2026_11_29_icra_daireleri_api_policies.sql` oluşturuldu ve yerel veritabanına uygulandı (`liste`, `ozet` API politikaları)
 - [x] `App/Model/IcraDaireleriModel.php` içine `summary()` ve `ajaxList()` metotları eklendi
