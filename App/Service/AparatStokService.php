@@ -909,7 +909,12 @@ class AparatStokService
         $Kirma = new AparatOtomatikKirmaModel();
         $kirmaBas = $Kirma->baslangicTarihi($firmaId, 'hurda');
         $kesmeAcmaBas = $Kirma->baslangicTarihi($firmaId, 'kesme');
-        if (($kirmaBas === null && $kesmeAcmaBas === null) || !$Kirma->kilitAl($firmaId)) {
+        if ($kirmaBas === null && $kesmeAcmaBas === null) {
+            $sonuc['neden'] = 'baslangic_tarihi_ayari_yok';
+            return $sonuc;
+        }
+        if (!$Kirma->kilitAl($firmaId)) {
+            $sonuc['neden'] = 'baska_islem_kilidi_tutuyor';
             return $sonuc;
         }
 

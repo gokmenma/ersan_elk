@@ -135,7 +135,7 @@ try {
                 // Harita linki
                 $konum_link = '';
                 if ($p->son_enlem && $p->son_boylam) {
-                    $konum_link = '<a href="https://www.google.com/maps?q=' . $p->son_enlem . ',' . $p->son_boylam . '" target="_blank" class="btn btn-sm btn-soft-info" title="Haritada Göster"><i class="bx bx-map"></i></a>';
+                    $konum_link = '<a href="https://www.google.com/maps?q=' . $p->son_enlem . ',' . $p->son_boylam . '" target="_blank" class="btn btn-subtle-info table-action-btn" title="Haritada Göster"><i class="bx bx-map"></i></a>';
                 }
 
                 $data[] = [
@@ -151,7 +151,7 @@ try {
                     'yemek' => $yemekPlan,
                     'net_sure' => $netPlan,
                     'konum' => $konum_link,
-                    'islemler' => '<button class="btn btn-sm btn-soft-primary btn-detay" data-id="' . Security::encrypt($p->personel_id) . '"><i class="bx bx-history"></i> Geçmiş</button>' . (\App\Service\Gate::allows('personel_takip_deparmana_gore_ise_baslama_belirleme') ? ' <button class="btn btn-sm btn-soft-warning btn-calisma-saati" data-id="' . Security::encrypt($p->personel_id) . '" title="Çalışma Saatleri"><i class="bx bx-time-five"></i></button>' : '')
+                    'islemler' => '<div class="action-btn-group d-flex justify-content-center gap-1 flex-nowrap"><button class="btn btn-subtle-primary table-action-btn btn-detay" data-id="' . Security::encrypt($p->personel_id) . '" title="Geçmiş"><i class="bx bx-history"></i></button>' . (\App\Service\Gate::allows('personel_takip_deparmana_gore_ise_baslama_belirleme') ? '<button class="btn btn-subtle-warning table-action-btn btn-calisma-saati" data-id="' . Security::encrypt($p->personel_id) . '" title="Çalışma Saatleri"><i class="bx bx-time-five"></i></button>' : '') . '</div>'
                 ];
             }
 

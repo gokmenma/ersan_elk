@@ -152,13 +152,13 @@ $gunFmt = fn($v) => rtrim(rtrim(number_format((float) $v, 1, ',', '.'), '0'), ',
                             <th data-filter="string">Personel</th>
                             <th data-filter="string">Departman</th>
                             <th data-filter="string">Görev</th>
-                            <th class="text-center" style="width: 110px;" data-filter="none">İşe Giriş</th>
-                            <th class="text-center" style="width: 90px;" data-filter="none">Kıdem</th>
-                            <th class="text-center" style="width: 100px;" data-filter="none">Toplam Hakediş</th>
-                            <th class="text-center" style="width: 90px;" data-filter="none">Kullanılan</th>
-                            <th class="text-center" style="width: 80px;" data-filter="none">Kalan</th>
+                            <th class="text-center" style="width: 110px;" data-filter="date">İşe Giriş</th>
+                            <th class="text-center" style="width: 90px;" data-filter="string">Kıdem</th>
+                            <th class="text-center" style="width: 100px;" data-filter="number">Toplam Hakediş</th>
+                            <th class="text-center" style="width: 90px;" data-filter="number">Kullanılan</th>
+                            <th class="text-center" style="width: 80px;" data-filter="number">Kalan</th>
                             <th class="text-center" style="width: 120px;" data-filter="select" data-filter-options="Kullanılabilir|Tükendi|Hakediş Yok">Durum</th>
-                            <th data-filter="none">Sonraki Hakediş</th>
+                            <th data-filter="date">Sonraki Hakediş</th>
                             <th class="text-center" style="width: 80px;" data-filter="none">İşlem</th>
                         </tr>
                     </thead>

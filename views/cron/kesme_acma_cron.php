@@ -211,6 +211,13 @@ try {
         cronLog("Kesme/Açma sorgulama saati değil, atlanıyor.");
     }
 
+    try {
+        $kirma = (new \App\Service\AparatStokService())->otomatikKirmaSenkronize((int) $firmaId);
+        cronLog('Aparat otomatik senkron (firma_id=' . (int) $firmaId . '): ' . json_encode($kirma, JSON_UNESCAPED_UNICODE));
+    } catch (Throwable $e) {
+        cronLog('Aparat otomatik senkron hatası: ' . $e->getMessage());
+    }
+
 } catch (Exception $e) {
     cronLog("HATA: " . $e->getMessage());
     cronLog("Stack trace: " . $e->getTraceAsString());
@@ -470,12 +477,6 @@ function sorgulamaPuantaj($ilkFirma, $sonFirma, $tarih, $firmaId, $Settings)
     }
     $SystemLog->logAction(0, 'Cron - Online Kesme/Açma Sorgulama', $logMsg, SystemLogModel::LEVEL_IMPORTANT);
 
-    try {
-        $kirma = (new \App\Service\AparatStokService())->otomatikKirmaSenkronize((int) $firmaId);
-        cronLog('Aparat otomatik kırma: ' . json_encode($kirma, JSON_UNESCAPED_UNICODE));
-    } catch (Throwable $e) {
-        cronLog('Aparat otomatik kırma hatası: ' . $e->getMessage());
-    }
     return [
         'success' => $basarili,
         'yeni_kayit' => $yeniKayit,
