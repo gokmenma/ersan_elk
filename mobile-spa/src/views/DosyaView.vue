@@ -13,6 +13,7 @@ import {
   FileText,
   Folder,
   FolderOpen,
+  FolderInput,
   FolderPlus,
   LayoutGrid,
   List,
@@ -104,6 +105,18 @@ const bildir = (m) => {
   setTimeout(() => { bildirim.value = '' }, 2600)
 }
 
+const AYLAR = ['ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran', 'temmuz', 'agustos', 'eylul', 'ekim', 'kasim', 'aralik']
+const ayNo = (ad) => AYLAR.indexOf(String(ad).trim().toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/i̇/g, 'i'))
+const aySirala = (liste) => liste
+  .map((k, i) => ({ k, i, a: ayNo(k.ad) }))
+  .sort((x, y) => {
+    if (x.a < 0 && y.a < 0) return x.i - y.i
+    if (x.a < 0) return -1
+    if (y.a < 0) return 1
+    return x.a - y.a
+  })
+  .map((x) => x.k)
+
 async function yukle() {
   loading.value = true
   error.value = ''
@@ -111,7 +124,7 @@ async function yukle() {
     const r = await dosyaApi.icerik(aktifKlasor.value, arama.value.trim(), bolum.value)
     baglam.value = { seviye: r.seviye, alan: r.alan, klasor_acabilir: r.klasor_acabilir }
     yol.value = r.yol || []
-    klasorler.value = r.klasorler || []
+    klasorler.value = aySirala(r.klasorler || [])
     dosyalar.value = r.dosyalar || []
     aranan.value = Boolean(r.aranan)
   } catch (e) {
@@ -281,6 +294,35 @@ async function adKaydet() {
   if (!ad) return
   nameSheet.value = null
   await calistir(() => kaydet(ad), 'Kaydedildi')
+}
+
+const klasorSheet = ref(null)
+async function klasoreEkleAc() {
+  const { nesne } = sheet.value
+  sheet.value = null
+  klasorSheet.value = { dosya: nesne, liste: [], yukleniyor: true }
+  try {
+    const r = await dosyaApi.agac()
+    const hepsi = r.klasorler || []
+    const harita = new Map(hepsi.map((k) => [k.id, k]))
+    const yolAdi = (k) => {
+      const parcalar = [k.ad]
+      let ust = k.parent_id ? harita.get(k.parent_id) : null
+      while (ust) { parcalar.unshift(ust.ad); ust = ust.parent_id ? harita.get(ust.parent_id) : null }
+      return parcalar.join(' / ')
+    }
+    klasorSheet.value.liste = aySirala(hepsi.filter((k) => (k.seviye || 0) >= 2 && k.id !== nesne.klasor_id)).map((k) => ({ id: k.id, ad: yolAdi(k) }))
+  } catch (e) {
+    klasorSheet.value = null
+    bildir(e.message)
+    return
+  }
+  klasorSheet.value.yukleniyor = false
+}
+async function klasoreEkleKaydet(hedef) {
+  const { dosya } = klasorSheet.value
+  klasorSheet.value = null
+  await calistir(() => dosyaApi.dosyaTasi(dosya.id, hedef.id), `"${hedef.ad}" klasörüne eklendi`)
 }
 
 const yeniKlasor = () => adSor(baglam.value.alan === 'ortak' ? 'Yeni Ortak Klasör' : 'Yeni Klasör', '', (ad) => dosyaApi.klasorOlustur(aktifKlasor.value, ad, baglam.value.alan))
@@ -609,9 +651,22 @@ onMounted(() => { yukle(); ozetYukle() })
         <button v-if="sheet.tur === 'dosya' && perms.files_share && sheet.nesne.seviye >= 2" type="button" @click="dosyaDogrudanPaylas"><Send :size="18" /> Dosyayı paylaş</button>
         <button v-if="sheet.tur === 'dosya' && perms.files_share && sheet.nesne.seviye >= 2" type="button" @click="paylasAc"><Share2 :size="18" /> Bağlantı ile paylaş</button>
         <button v-if="perms.files_share && sheet.nesne.seviye >= 2" type="button" @click="erisimAc"><UserPlus :size="18" /> Kullanıcılarla paylaş</button>
+        <button v-if="sheet.tur === 'dosya' && perms.files_edit && sheet.nesne.seviye >= 2" type="button" @click="klasoreEkleAc"><FolderInput :size="18" /> Klasöre ekle</button>
         <button v-if="perms.files_edit && sheet.nesne.seviye >= 2" type="button" @click="adlandir"><Pencil :size="18" /> Yeniden adlandır</button>
         <button v-if="perms.files_delete && sheet.nesne.seviye >= 3" type="button" class="is-danger" @click="sil"><Trash2 :size="18" /> Sil</button>
         <button type="button" class="is-cancel" @click="sheet = null">Kapat</button>
+      </div>
+    </div>
+
+    <div v-if="klasorSheet" class="dosya-backdrop" @click.self="klasorSheet = null">
+      <div class="dosya-sheet" role="dialog" aria-modal="true">
+        <span class="dosya-tutamac" />
+        <h3>Klasöre ekle</h3>
+        <small class="dosya-alt">{{ klasorSheet.dosya.ad }}</small>
+        <p v-if="klasorSheet.yukleniyor" class="dosya-alt">Klasörler yükleniyor…</p>
+        <p v-else-if="!klasorSheet.liste.length" class="dosya-alt">Eklenebilecek klasör bulunamadı.</p>
+        <button v-for="k in klasorSheet.liste" :key="k.id" type="button" @click="klasoreEkleKaydet(k)"><Folder :size="18" /> {{ k.ad }}</button>
+        <button type="button" class="is-cancel" @click="klasorSheet = null">Vazgeç</button>
       </div>
     </div>
 
