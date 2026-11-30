@@ -114,6 +114,15 @@ $(document).ready(function () {
         $('#durumButonlari').toggleClass('d-none', donustu);
         $('#btnPersoneleDonustur').toggleClass('d-none', donustu);
         $('#btnPersonelGit').toggleClass('d-none', !donustu || !d.personel_id);
+        $('#btnAdayKarsilama').toggleClass('d-none', !d.karsilama_yetki);
+        if (d.karsilama_durum) {
+            const k = d.karsilama_durum;
+            const metin = k.durum === 'gonderildi' ? 'Evrak formu gönderildi' : 'Evrak formu hazırlandı';
+            $('#dChipler').find('.chip-karsilama').remove();
+            $('#adayEvrakKart').toggleClass('d-none', !(d.aday_evraklar || []).length);
+            $('#adayEvrakListe').html((d.aday_evraklar || []).map((e) => `<a class="d-flex justify-content-between align-items-center text-decoration-none border rounded-2 px-2 py-1 mb-1 font-size-12" target="_blank" rel="noopener" href="${API}?action=basvuru-evrak&id=${encodeURIComponent(d.id)}&dosya=${encodeURIComponent(e.id)}"><span>${$('<div>').text(e.ad).html()}</span><i class="bx bx-link-external"></i></a>`).join(''));
+            $('#dChipler').append(`<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold chip-karsilama"><i class="bx bx-file"></i> ${metin} · ${k.acilma_sayisi} açılış · ${k.yuklenen_evrak} evrak yüklendi</span>`);
+        }
         if (d.personel_id) $('#btnPersonelGit').attr('href', 'index?p=personel/manage&id=' + encodeURIComponent(d.personel_id));
     };
 
@@ -285,6 +294,11 @@ $(document).ready(function () {
         }, 'json');
     });
 
+    $('#btnAdayKarsilama').on('click', function () {
+        if (!veri || !window.KarsilamaMesaji) return;
+        window.KarsilamaMesaji.ac(veri.personel_id || null, { basvuruId: veri.id, onKapat: yukle });
+    });
+
     $('#btnPersoneleDonustur').on('click', function () { $('#donusturModal').modal('show'); });
 
     $('#donusturForm').on('submit', function (e) {
@@ -293,8 +307,12 @@ $(document).ready(function () {
         $.post(API, { action: 'personele-donustur', id: basvuruId, tc_kimlik_no: $('#tc_kimlik_no').val(), ise_giris_tarihi: $('#ise_giris_tarihi').val() }, function (res) {
             if (res.status === 'success') {
                 $('#donusturModal').modal('hide');
-                Swal.fire({ title: 'Personel oluşturuldu', text: 'Personel kartına yönlendiriliyorsunuz. Karşılama bağlantısını oradan gönderebilirsiniz.', icon: 'success', confirmButtonText: 'Personel Kartı' })
-                    .then(() => { window.location.href = 'index?p=personel/manage&id=' + encodeURIComponent(res.personel_id); });
+                const personelKartinaGit = () => { window.location.href = 'index?p=personel/manage&id=' + encodeURIComponent(res.personel_id); };
+                if (window.IK_KARSILAMA_YETKI && window.KarsilamaMesaji) {
+                    window.KarsilamaMesaji.ac(res.personel_id, { onKapat: yukle });
+                } else {
+                    Swal.fire({ title: 'Personel oluşturuldu', text: 'Personel kartına yönlendiriliyorsunuz.', icon: 'success', confirmButtonText: 'Personel Kartı' }).then(personelKartinaGit);
+                }
             } else {
                 Swal.fire('Hata', res.message || 'Personel oluşturulamadı.', 'error');
             }

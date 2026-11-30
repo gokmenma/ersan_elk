@@ -3,6 +3,7 @@ require_once dirname(__DIR__, 1) . '/../Autoloader.php';
 
 $maintitle = 'İşe Alım';
 $title = 'Başvurular';
+$karsilamaYetki = \App\Service\Gate::allows('personel_karsilama_mesaji');
 ?>
 <script>try { document.documentElement.classList.toggle('ikbasvuru-summary-hidden', localStorage.getItem('ikbasvuru_summary_cards_state') === 'hidden'); } catch (e) {}</script>
 <style>
@@ -124,4 +125,6 @@ $title = 'Başvurular';
     </div>
 </div>
 
+<?php if ($karsilamaYetki) { include __DIR__ . '/../personel/icerik/modals/karsilama_mesaji.php'; } ?>
+<script>window.IK_KARSILAMA_YETKI = <?= $karsilamaYetki ? 'true' : 'false' ?>;</script>
 <script src="views/ik-ise-alim/js/basvurular.js?v=<?php echo time(); ?>"></script>

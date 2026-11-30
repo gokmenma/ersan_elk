@@ -2514,3 +2514,4 @@
 - 2026-11-29: Talepler sayfası — ApexCharts `layouts/vendor-scripts.php` listesine (`talepler/list`) eklendi (dinamik geç yükleme kaldırıldı), grafik animasyonları kapatıldı; pasif sekme rozetleri (Avans/İzin/Genel Talepler) görünür yapıldı (`views/talepler/assets/style.css`). Sunucu sorguları ~30 ms; tarayıcıda doğrulanmadı.
 - [x] Profil sayfası tasarım iyileştirmesi (2026-11-29): hero kart, iki kolonlu profil/şifre düzeni, şifre güç göstergesi.
 - [x] Mobil SPA Aparat Takip sekmeleri ikincil nav + yetkiye bağlı sekme içerikleri (2026-11-29); dist yeniden derlendi.
+- [2026-11-30] İlan logolu QR indirme + başvuru detayında karşılama/evrak formu akışı tamamlandı (tarayıcıda doğrulanmadı).

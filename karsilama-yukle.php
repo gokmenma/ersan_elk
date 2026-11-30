@@ -53,6 +53,7 @@ try {
     $karsilamaId = (int) $kayit->id;
     $firmaId = (int) $kayit->firma_id;
     $personelId = (int) $kayit->personel_id;
+    $aday = $Karsilama->adayMi($kayit);
     $islem = (string) ($_POST['a'] ?? '');
 
     if ($Karsilama->sonSaatDeneme($ip, $karsilamaId) >= SAATLIK_DENEME_SINIRI) {
@@ -94,11 +95,16 @@ try {
         }
 
         $PersonelModel = new PersonelModel();
-        $personel = $PersonelModel->find($personelId);
-        if (!$personel || (int) $personel->firma_id !== $firmaId) {
-            $yanit(false, 'Personel bulunamadı.', [], 404);
+        $personel = null;
+        if ($aday) {
+            $mevcut = PersonelKarsilamaModel::adayIban($kayit);
+        } else {
+            $personel = $PersonelModel->find($personelId);
+            if (!$personel || (int) $personel->firma_id !== $firmaId) {
+                $yanit(false, 'Personel bulunamadı.', [], 404);
+            }
+            $mevcut = strtoupper(preg_replace('/\s+/', '', (string) ($personel->iban_numarasi ?? '')));
         }
-        $mevcut = strtoupper(preg_replace('/\s+/', '', (string) ($personel->iban_numarasi ?? '')));
         if ($mevcut !== '' && empty($kayit->iban_girildi_tarihi)) {
             $ibanReddet('Hesap bilginiz zaten kayıtlı. Değişiklik için lütfen yetkili ile iletişime geçin.', 403);
         }
@@ -109,13 +115,18 @@ try {
         }
 
         $banka = PersonelKarsilamaModel::bankaAdi($temiz);
-        if ($temiz !== $mevcut) {
+        if ($temiz !== $mevcut && $aday) {
+            $Karsilama->adayIbanKaydet($karsilamaId, $temiz);
+            $Karsilama->basvuruOlay($kayit, null, 'IBAN bilgisi girildi', 'Aday maaş hesabı IBAN bilgisini girdi.');
+            $SystemLog->logActionForFirm($firmaId, 0, 'Karşılama IBAN', 'Aday maaş IBAN bilgisini karşılama bağlantısından girdi: ' . PersonelKarsilamaModel::ibanMaske($temiz) . ' (Başvuru ID: ' . (int) $kayit->basvuru_id . ')', SystemLogModel::LEVEL_IMPORTANT);
+        } elseif ($temiz !== $mevcut) {
             $guncelle = ['id' => $personelId, 'iban_numarasi' => $temiz];
             if ($banka !== null && trim((string) ($personel->banka ?? '')) === '') {
                 $guncelle['banka'] = $banka;
             }
             $PersonelModel->saveWithAttr($guncelle);
             $Karsilama->ibanIsaretle($karsilamaId);
+            $Karsilama->basvuruOlay($kayit, null, 'IBAN bilgisi girildi', 'Maaş hesabı IBAN bilgisi girildi.');
             $SystemLog->logActionForFirm($firmaId, 0, 'Karşılama IBAN', 'Personel maaş IBAN bilgisini karşılama bağlantısından girdi: ' . PersonelKarsilamaModel::ibanMaske($temiz) . ' (Personel ID: ' . $personelId . ')', SystemLogModel::LEVEL_IMPORTANT);
         }
         $yanit(true, 'IBAN kaydedildi.', ['maske' => PersonelKarsilamaModel::ibanMaske($temiz), 'banka' => $banka]);
@@ -182,8 +193,18 @@ try {
         $yanit(false, 'Bu dosyayı zaten yüklediniz.', [], 409);
     }
 
-    $kok = __DIR__ . '/uploads/personel_evraklar/';
-    $dizin = $kok . $personelId . '/';
+    if ($aday) {
+        $adayKok = __DIR__ . '/uploads/ik_basvuru_evrak/';
+        if (!is_dir($adayKok) && !@mkdir($adayKok, 0733, true) && !is_dir($adayKok)) {
+            throw new RuntimeException('Evrak klasörü oluşturulamadı.');
+        }
+        if (!is_file($adayKok . '.htaccess')) {
+            @file_put_contents($adayKok . '.htaccess', "Require all denied\n");
+        }
+        $dizin = $adayKok . $firmaId . '/' . $karsilamaId . '/';
+    } else {
+        $dizin = __DIR__ . '/uploads/personel_evraklar/' . $personelId . '/';
+    }
     if (!is_dir($dizin) && !@mkdir($dizin, 0733, true) && !is_dir($dizin)) {
         throw new RuntimeException('Evrak klasörü oluşturulamadı.');
     }
@@ -191,6 +212,27 @@ try {
     $yuklenenYol = $dizin . $dosyaAdi;
     if (file_put_contents($yuklenenYol, Security::encryptFile($islenmis['veri']), LOCK_EX) === false) {
         throw new RuntimeException('Dosya kaydedilemedi.');
+    }
+
+    if ($aday) {
+        $yuklemeId = $Karsilama->yuklemeKaydet([
+            'karsilama_id' => $karsilamaId,
+            'firma_id' => $firmaId,
+            'personel_id' => 0,
+            'dosya_adi' => $dosyaAdi,
+            'evrak_turu' => $madde['turu'],
+            'madde_index' => $maddeIndex,
+            'madde_adi' => $madde['ad'],
+            'ip' => $ip,
+            'sha256' => $sha,
+            'boyut' => strlen($islenmis['veri']),
+            'tip' => $islenmis['mime'],
+            'durum' => 'basarili',
+        ]);
+        $yuklenenYol = null;
+        $Karsilama->basvuruOlay($kayit, null, 'Evrak yüklendi', mb_substr((string) $madde['ad'], 0, 200, 'UTF-8'));
+        $SystemLog->logActionForFirm($firmaId, 0, 'Karşılama Yükleme', 'Aday dijital evrak yükledi: ' . $madde['ad'] . ' (Başvuru ID: ' . (int) $kayit->basvuru_id . ')', SystemLogModel::LEVEL_IMPORTANT);
+        $yanit(true, 'Dosya yüklendi.', ['dosya' => ['id' => $yuklemeId, 'boyut' => strlen($islenmis['veri']), 'madde' => $maddeIndex]]);
     }
 
     $db = $PersonelEvrak->getDb();
@@ -235,6 +277,7 @@ try {
         throw $e;
     }
 
+    $Karsilama->basvuruOlay($kayit, null, 'Evrak yüklendi', mb_substr((string) $madde['ad'], 0, 200, 'UTF-8'));
     $SystemLog->logActionForFirm($firmaId, 0, 'Karşılama Yükleme', 'Personel dijital evrak yükledi: ' . $madde['ad'] . ' (Personel ID: ' . $personelId . ', Evrak ID: ' . $evrakId . ')', SystemLogModel::LEVEL_IMPORTANT);
     $yanit(true, 'Dosya yüklendi.', ['dosya' => ['id' => $yuklemeId, 'boyut' => strlen($islenmis['veri']), 'madde' => $maddeIndex]]);
 } catch (Throwable $e) {

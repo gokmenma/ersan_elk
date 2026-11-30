@@ -296,3 +296,57 @@ export function applyCustomDateRange(start, end, presetLabel = 'custom') {
   reportsState.datePickerOpen = false
   return loadReports()
 }
+
+function parseYmd(ymd) {
+  const [y, m, d] = String(ymd).split('-').map((n) => parseInt(n, 10))
+  return new Date(y, m - 1, d)
+}
+
+function getPeriodKind() {
+  const start = parseYmd(reportsState.startDate)
+  const end = parseYmd(reportsState.endDate)
+  if (reportsState.startDate === reportsState.endDate) return 'day'
+  const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate()
+  if (
+    start.getDate() === 1 &&
+    end.getFullYear() === start.getFullYear() &&
+    end.getMonth() === start.getMonth() &&
+    end.getDate() === lastDay
+  ) {
+    return 'month'
+  }
+  return 'range'
+}
+
+function computeShiftedPeriod(direction) {
+  const kind = getPeriodKind()
+  const start = parseYmd(reportsState.startDate)
+  const end = parseYmd(reportsState.endDate)
+
+  if (kind === 'month') {
+    const ns = new Date(start.getFullYear(), start.getMonth() + direction, 1)
+    const ne = new Date(ns.getFullYear(), ns.getMonth() + 1, 0)
+    return { start: ns, end: ne }
+  }
+
+  const spanDays = Math.round((end - start) / 86400000) + 1
+  const step = kind === 'day' ? 1 : spanDays
+  const ns = new Date(start.getFullYear(), start.getMonth(), start.getDate() + direction * step)
+  const ne = new Date(end.getFullYear(), end.getMonth(), end.getDate() + direction * step)
+  return { start: ns, end: ne }
+}
+
+export function canShiftPeriod(direction) {
+  if (direction < 0) return true
+  const next = computeShiftedPeriod(1)
+  return next.start <= new Date()
+}
+
+export function shiftReportPeriod(direction) {
+  if (reportsState.loading || !canShiftPeriod(direction)) return Promise.resolve()
+  const next = computeShiftedPeriod(direction)
+  reportsState.startDate = formatLocalYmd(next.start)
+  reportsState.endDate = formatLocalYmd(next.end)
+  reportsState.datePreset = 'custom'
+  return loadReports()
+}

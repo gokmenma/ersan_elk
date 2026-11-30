@@ -4281,3 +4281,11 @@ Talep oluşunca (PWA createAvansTalebi/createIzinTalebi/createTalepBildirimi, ap
 - Stiller `views/profil/assets/style.css` (`pf-` önekli); API ve yetki akışı değişmedi.
 
 - 2026-11-29: Mobil SPA Aparat Takip web ile eşitlendi: web sekmeleri (Stok, Saha İşlemleri, Hareket Dökümü, Transferler, Sayım, Raporlar, Tanımlar) alt navigasyonda ikincil nav (çekmece) olarak gelir; sekme listesi `overview` yanıtındaki sunucu kaynaklı `tabs` alanından üretilir (`aparat_gelismis`, Tanımlar için ek `aparat_tanim`). Yeni salt-okunur API aksiyonları `mobile-spa/public/api/aparat-takip.php` içinde (islemler, hareketler, transferler, sayimlar, sayim_detay, raporlar, tanimlar) ve `AparatSekme.vue`; durum `services/aparat-takip.js` (`aparatState`). Politikalar: `sql/2026_11_29_aparat_mobile_sekme_politikalari.sql` (yerelde uygulandı, canlıya elle verilecek). Düzenleme/onay işlemleri mobilde yok (yalnız web).
+
+## 2026-11-30 — İşe Alım: logolu QR ve karşılama entegrasyonu
+- `ik-ise-alim/api` `ilan-qr` aksiyonu (`IkIlanQrService`): ECC-H, firma logolu, indirilebilir PNG. SQL: `sql/2026_11_30_ik_ilan_qr_politikasi.sql`.
+- Başvuru detayında personele dönüştürme sonrası karşılama (evrak formu) modalı otomatik açılır; "Evrak Formu Gönder" butonu ve evrak durum rozeti eklendi.
+- Bekleyen: muhasebeye gönderme / giriş kaydı adımı.
+- Aday (personel olmadan) evrak formu: `personel_karsilama_mesajlari.basvuru_id/iban_sifreli`, yükleme `dosya_adi/evrak_turu`; dosyalar `uploads/ik_basvuru_evrak/{firma}/{karsilama}/`; personele dönüştürmede `KarsilamaAdayAktarService` evrak+IBAN'ı personele taşır. SQL: `sql/2026_11_30_ik_karsilama_aday.sql`.
+- QR ayrı satır butonu (İş İlanları, `.btn-ilan-qr`) + `ikilanQrModal`; paylaş modalından QR kaldırıldı. Site: `api/external/kariyer-qr.php` + `site-next/app/api/kariyer/qr/route.ts` + ilan sayfasında "QR ile Paylaş" kartı.
+- Evrak formu tarihçesi: `PersonelKarsilamaModel::basvuruOlay` → `ik_basvuru_olaylari` (gönderildi / açıldı / evrak yüklendi / IBAN girildi). Başvurular listesine "Evrak Formu Gönder" butonu eklendi.

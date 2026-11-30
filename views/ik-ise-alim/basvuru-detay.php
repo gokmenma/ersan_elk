@@ -8,6 +8,7 @@ $title = 'Başvuru Detayı';
 $donusturYetki = Gate::allows('ik_basvuru_personele_donustur');
 $mulakatYetki = Gate::allows('ik_basvuru_mulakat');
 $bildirimYetki = Gate::allows('ik_basvuru_aday_bildirim');
+$karsilamaYetki = Gate::allows('personel_karsilama_mesaji');
 $bildirimSablonOptions = ['gorusme' => 'Görüşmeye davet', 'olumlu' => 'Olumlu dönüş', 'olumsuz' => 'Olumsuz dönüş', 'serbest' => 'Serbest mesaj'];
 $mulakatTurOptions = ['yuz_yuze' => 'Yüz yüze', 'telefon' => 'Telefon', 'online' => 'Online'];
 $mulakatSonucOptions = ['beklemede' => 'Beklemede', 'olumlu' => 'Olumlu', 'olumsuz' => 'Olumsuz'];
@@ -79,6 +80,9 @@ a.ik-chip:hover { background: rgba(85,110,230,.12); color: #556ee6; }
             <?php if ($donusturYetki): ?>
             <button type="button" class="btn btn-success top-action-btn shadow-sm text-white d-none" id="btnPersoneleDonustur"><i class="bx bx-user-plus font-size-16"></i> Personel Olarak Ekle</button>
             <?php endif; ?>
+            <?php if ($karsilamaYetki): ?>
+            <button type="button" class="btn btn-outline-success bg-white top-action-btn shadow-sm d-none" id="btnAdayKarsilama"><i class="bx bxl-whatsapp font-size-16"></i> Evrak Formu Gönder</button>
+            <?php endif; ?>
             <a href="#" class="btn btn-primary top-action-btn shadow-sm text-white d-none" id="btnPersonelGit"><i class="bx bx-id-card font-size-16"></i> Personel Kartı</a>
         </div>
     </div>
@@ -87,6 +91,14 @@ a.ik-chip:hover { background: rgba(85,110,230,.12); color: #556ee6; }
 
     <div class="row g-3">
         <div class="col-lg-8">
+            <?php if ($karsilamaYetki): ?>
+            <div class="card summary-kpi-card mb-3 d-none" id="adayEvrakKart">
+                <div class="card-body">
+                    <h5 class="font-size-14 fw-bold mb-3"><i class="bx bx-folder-open text-success me-1"></i> Adayın Yüklediği Evraklar</h5>
+                    <div id="adayEvrakListe"></div>
+                </div>
+            </div>
+            <?php endif; ?>
             <div class="card summary-kpi-card mb-3">
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between mb-3">
@@ -246,6 +258,8 @@ a.ik-chip:hover { background: rgba(85,110,230,.12); color: #556ee6; }
 </div>
 <?php endif; ?>
 
+<?php if ($karsilamaYetki) { include __DIR__ . '/../personel/icerik/modals/karsilama_mesaji.php'; } ?>
+<script>window.IK_KARSILAMA_YETKI = <?= $karsilamaYetki ? 'true' : 'false' ?>;</script>
 <script>window.IK_BILDIRIM_YETKI = <?= $bildirimYetki ? 'true' : 'false' ?>;</script>
 <script>window.IK_MULAKAT_YETKI = <?= $mulakatYetki ? 'true' : 'false' ?>;</script>
 <script src="views/ik-ise-alim/js/basvuru-detay.js?v=<?php echo time(); ?>"></script>

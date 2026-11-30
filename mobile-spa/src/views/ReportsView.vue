@@ -11,6 +11,7 @@ import {
   CalendarRange,
   CheckCircle,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock,
   ExternalLink,
@@ -39,6 +40,7 @@ import {
 import TopBar from '../components/TopBar.vue'
 import {
   applyCustomDateRange,
+  canShiftPeriod,
   closeCardDetail,
   closeDatePicker,
   closeDistributionModal,
@@ -52,6 +54,7 @@ import {
   setDistributionFilter,
   setDistributionView,
   setReportsTab,
+  shiftReportPeriod,
 } from '../services/reports.js'
 
 // Custom Date Picker Modalı İçin Geçici Tarihler
@@ -350,6 +353,15 @@ onMounted(() => {
 
     <!-- 2. Dönem Seçimi Kartı (Hızlı Aralık Kaldırıldı, Sadece Dönem Kartı) -->
     <section class="date-filter-section">
+      <button
+        type="button"
+        class="period-nav-btn"
+        aria-label="Önceki dönem"
+        :disabled="reportsState.loading"
+        @click="shiftReportPeriod(-1)"
+      >
+        <ChevronLeft :size="20" />
+      </button>
       <div
         class="date-range-badge bento-card bento-card--white cursor-pointer"
         role="button"
@@ -375,6 +387,15 @@ onMounted(() => {
           <ChevronDown :size="14" />
         </button>
       </div>
+      <button
+        type="button"
+        class="period-nav-btn"
+        aria-label="Sonraki dönem"
+        :disabled="reportsState.loading || !canShiftPeriod(1)"
+        @click="shiftReportPeriod(1)"
+      >
+        <ChevronRight :size="20" />
+      </button>
     </section>
 
     <!-- 3. KPI Bento Kartları (2x2 Grid) -->
@@ -1408,7 +1429,39 @@ onMounted(() => {
 
 /* 2. Tarih Filtre Bölümü */
 .date-filter-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 14px;
+}
+
+.date-filter-section .date-range-badge {
+  flex: 1;
+  min-width: 0;
+}
+
+.period-nav-btn {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--ds-ink);
+  box-shadow: var(--ds-shadow-bento);
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.period-nav-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.period-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .date-range-badge {

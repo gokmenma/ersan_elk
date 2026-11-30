@@ -128,6 +128,9 @@ $durumOptions = ['taslak' => 'Taslak', 'yayinda' => 'Yayında', 'kapali' => 'Kap
 
 <style>
 .ikm .modal-content { border-radius: 18px; overflow: hidden; }
+.ikm .modal-dialog-scrollable .modal-content > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.ikm .modal-dialog-scrollable .modal-content > form > .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.ikm .modal-dialog-scrollable .modal-content > form > .modal-footer { flex: none; }
 .ikm .ikm-head { padding: 20px 24px 0; display: flex; gap: 14px; align-items: center; }
 .ikm .ikm-ico { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
 .ikm .ikm-steps { display: flex; gap: 8px; padding: 16px 24px 0; }
@@ -154,6 +157,7 @@ html[data-bs-theme="dark"] .ikm .wa-balon, [data-theme-preset="macos-dark"] .ikm
 .ikm .wa-zemin { background: #efe7dd; border-radius: 14px; padding: 16px; }
 html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm .wa-zemin { background: #0b141a; }
 .ikm .qr-kutu { width: 168px; height: 168px; border-radius: 14px; background: #fff; border: 1px solid #e3e8ef; display: flex; align-items: center; justify-content: center; padding: 8px; }
+.ikm .qr-kutu-buyuk { width: 280px; height: 280px; }
 .ikm .qr-kutu img { width: 100%; height: 100%; image-rendering: pixelated; }
 </style>
 
@@ -256,15 +260,13 @@ html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm
                         <div class="ikm-sec mt-3 mb-2">Doğrudan bir numaraya gönder <span class="text-muted text-lowercase fw-normal">(isteğe bağlı)</span></div>
                         <input type="tel" class="form-control" id="linkTelefon" placeholder="05xx xxx xx xx — boş bırakırsanız kişiyi/grubu WhatsApp'ta seçersiniz" inputmode="tel" aria-label="Telefon numarası">
                     </div>
-                    <div class="col-md-5 text-center">
-                        <div class="ikm-sec mb-2 text-start">QR kod</div>
-                        <div class="qr-kutu mx-auto"><img id="linkQr" alt="QR kod" class="d-none"><span id="linkQrYok" class="text-muted font-size-12">QR oluşturuluyor...</span></div>
-                        <p class="ikm-hint">Telefonla okutarak veya ilan panosuna basarak paylaşın.</p>
-                        <div class="ikm-sec mt-3 mb-2 text-start">Bağlantı</div>
+                    <div class="col-md-5">
+                        <div class="ikm-sec mb-2">Bağlantı</div>
                         <div class="input-group">
                             <input type="text" class="form-control form-control-sm" id="linkUrl" readonly aria-label="Başvuru bağlantısı">
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="btnLinkKopyala" title="Kopyala"><i class="bx bx-copy"></i></button>
                         </div>
+                        <p class="ikm-hint mt-2">QR kod için tablodaki <i class="bx bx-qr"></i> butonunu kullanın.</p>
                     </div>
                 </div>
             </div>
@@ -272,6 +274,30 @@ html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Kapat</button>
                 <button type="button" class="btn btn-subtle-primary" id="btnMesajKopyala"><i class="bx bx-copy me-1"></i> Mesajı Kopyala</button>
                 <button type="button" class="btn btn-success text-white" id="btnWhatsappPaylas"><i class="bx bxl-whatsapp me-1"></i> WhatsApp'ta Paylaş</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade ikm no-upgrade" id="ikilanQrModal" tabindex="-1" aria-labelledby="ikilanQrModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="ikm-head">
+                <div class="ikm-ico bg-primary-subtle text-primary"><i class="bx bx-qr"></i></div>
+                <div class="flex-grow-1">
+                    <h5 class="mb-0 fw-bold" id="ikilanQrModalLabel">İlan QR Kodu</h5>
+                    <p class="text-muted font-size-12 mb-0" id="qrIlanAd">İlan</p>
+                </div>
+                <button type="button" class="btn-close align-self-start" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body px-4 pt-3 text-center">
+                <div class="alert alert-warning py-2 font-size-12 text-start d-none" id="qrYayindaDegil"><i class="bx bx-error me-1"></i> Bu ilan yayında değil; QR yayınlanana kadar adaylara "geçersiz" görünür.</div>
+                <div class="qr-kutu qr-kutu-buyuk mx-auto"><img id="qrBuyukGorsel" alt="İlan QR kodu" class="d-none"><span id="qrBuyukYok" class="text-muted font-size-12">QR oluşturuluyor...</span></div>
+                <p class="ikm-hint mt-2">Telefonla okutarak veya ilan panosuna basarak paylaşın.</p>
+            </div>
+            <div class="modal-footer border-top-0 px-4 pb-4">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Kapat</button>
+                <button type="button" class="btn btn-primary text-white" id="btnQrIndir" disabled><i class="bx bx-download me-1"></i> Logolu QR'ı İndir</button>
             </div>
         </div>
     </div>

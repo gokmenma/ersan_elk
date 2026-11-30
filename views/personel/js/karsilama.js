@@ -240,7 +240,8 @@
   function ac(personelId, opts) {
     opts = opts || {};
     state = { kayitId: null, onKapat: opts.onKapat || null, gonderildi: false, personelId: personelId, link: "", orijinalMesaj: "", adSoyad: "" };
-    $.post(API, { action: "karsilama-mesaji-hazirla", personel_id: personelId }, null, "json")
+    var hazirlaVeri = opts.basvuruId ? { action: "karsilama-mesaji-hazirla", basvuru_id: opts.basvuruId } : { action: "karsilama-mesaji-hazirla", personel_id: personelId };
+    $.post(API, hazirlaVeri, null, "json")
       .done(function (res) {
         if (!res || res.status !== "success") {
           Swal.fire("Uyarı", (res && res.message) || "Karşılama mesajı hazırlanamadı.", "warning").then(function () {

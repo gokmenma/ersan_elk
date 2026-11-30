@@ -21,11 +21,18 @@ try {
         $sablon = $Karsilama->getSablon((int) $kayit->firma_id);
         $firmaAdi = $Karsilama->firmaAdi((int) $kayit->firma_id);
         if (empty($kayit->ilk_acilma_tarihi)) {
-            (new SystemLogModel())->logActionForFirm((int) $kayit->firma_id, 0, 'Karşılama Mesajı', 'Bilgilendirme sayfası personel tarafından açıldı (Personel ID: ' . (int) $kayit->personel_id . ')', SystemLogModel::LEVEL_INFO);
+            (new SystemLogModel())->logActionForFirm((int) $kayit->firma_id, 0, 'Karşılama Mesajı', 'Bilgilendirme sayfası personel tarafından açıldı (Personel ID: ' . (int) $kayit->personel_id . ', Başvuru ID: ' . (int) ($kayit->basvuru_id ?? 0) . ')', SystemLogModel::LEVEL_INFO);
+        }
+        if (empty($kayit->ilk_acilma_tarihi)) {
+            $Karsilama->basvuruOlay($kayit, null, 'Evrak formu açıldı', 'Aday evrak bilgilendirme sayfasını ilk kez açtı.');
         }
         $Karsilama->acilmaKaydet((int) $kayit->id);
-        $per = (new PersonelModel())->find((int) $kayit->personel_id);
-        $mevcutIban = strtoupper(preg_replace('/\s+/', '', (string) ($per->iban_numarasi ?? '')));
+        if ($Karsilama->adayMi($kayit)) {
+            $mevcutIban = PersonelKarsilamaModel::adayIban($kayit);
+        } else {
+            $per = (new PersonelModel())->find((int) $kayit->personel_id);
+            $mevcutIban = strtoupper(preg_replace('/\s+/', '', (string) ($per->iban_numarasi ?? '')));
+        }
         $ibanDurum = $mevcutIban === '' ? 'bos' : (!empty($kayit->iban_girildi_tarihi) ? 'duzenlenebilir' : 'kilitli');
     }
 } catch (Throwable $ex) {

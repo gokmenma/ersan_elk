@@ -9,12 +9,14 @@ use App\Model\IkBasvuruModel;
 use App\Model\IkAdayBildirimModel;
 use App\Model\IkIlanModel;
 use App\Model\IkMulakatModel;
+use App\Model\PersonelKarsilamaModel;
 use App\Model\PermissionPolicyModel;
 use App\Model\SystemLogModel;
 use App\Service\Gate;
 use App\Service\IkAdayBildirimService;
 use App\Service\IkBasvuruAiService;
 use App\Service\IkBasvuruDonusturService;
+use App\Service\IkIlanQrService;
 
 $action = (string) ($_POST['action'] ?? $_GET['action'] ?? '');
 
@@ -26,12 +28,14 @@ $ikActions = [
     'ilan-durum' => 'ik_ilan_yonetimi',
     'ilan-sil' => 'ik_ilan_yonetimi',
     'ilan-link' => 'ik_ilan_yonetimi',
+    'ilan-qr' => 'ik_ilan_yonetimi',
     'basvuru-ajax-list' => 'ik_basvuru_listesi',
     'basvuru-getir' => 'ik_basvuru_listesi',
     'basvuru-durum' => 'ik_basvuru_listesi',
     'basvuru-not' => 'ik_basvuru_listesi',
     'basvuru-ai-yeniden' => 'ik_basvuru_listesi',
     'basvuru-cv' => 'ik_basvuru_listesi',
+    'basvuru-evrak' => 'ik_basvuru_listesi',
     'basvuru-foto' => 'ik_basvuru_listesi',
     'basvuru-sil' => 'ik_basvuru_listesi',
     'mulakat-kaydet' => 'ik_basvuru_mulakat',
@@ -51,7 +55,7 @@ $cevap = static function (array $veri, int $kod = 200): void {
 if (!isset($ikActions[$action])) {
     $cevap(['status' => 'error', 'message' => 'Tanımsız işlem.'], 400);
 }
-if (!in_array($action, ['basvuru-cv', 'basvuru-foto'], true) && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+if (!in_array($action, ['basvuru-cv', 'basvuru-foto', 'basvuru-evrak'], true) && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     $cevap(['status' => 'error', 'message' => 'Geçersiz istek.'], 405);
 }
 if (empty($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true || empty($_SESSION['firma_id'])) {
@@ -188,6 +192,21 @@ try {
                 'qr' => \App\Helper\Helper::generateQrCode($link),
             ]]);
 
+        case 'ilan-qr':
+            $ilan = $Ilan->bul($idCoz('id'), $firmaId);
+            if (!$ilan) {
+                $cevap(['status' => 'error', 'message' => 'İlan bulunamadı.'], 404);
+            }
+            $link = IkIlanModel::linkOlustur($Ilan->tokenGetir($ilan));
+            $png = IkIlanQrService::png($link, IkIlanQrService::logoYolu($Ilan->firmaLogoYolu($firmaId)));
+            $Log->logAction($userId, 'İşe Alım İlanı', 'İlan QR kodu oluşturuldu (İlan ID: ' . (int) $ilan->id . ')', SystemLogModel::LEVEL_INFO);
+            $cevap(['status' => 'success', 'data' => [
+                'qr' => 'data:image/png;base64,' . base64_encode($png),
+                'dosya_adi' => IkIlanQrService::dosyaAdi((string) $ilan->baslik),
+                'link' => $link,
+                'yayinda' => $ilan->durum === 'yayinda',
+            ]]);
+
         case 'basvuru-ajax-list':
             $_POST['ilan_filtre'] = ($_POST['ilan_filtre'] ?? '') !== '' ? $idCoz('ilan_filtre') : 0;
             $cevap($Basvuru->ajaxList($_POST, $firmaId) + ['summary' => $Basvuru->summary($firmaId)]);
@@ -222,7 +241,34 @@ try {
                     $bildirimler[] = ['kanal' => $bl->kanal, 'sablon' => $bl->sablon, 'durum' => $bl->durum, 'created_at' => $bl->created_at, 'kullanici' => $bl->kullanici];
                 }
             }
+            $karsilamaYetki = Gate::allows('personel_karsilama_mesaji');
+            $karsilamaDurum = null;
+            $adayEvraklar = [];
+            if ($karsilamaYetki) {
+                $KarsilamaModel = new PersonelKarsilamaModel();
+                $kayitKarsilama = $b->personel_id
+                    ? $KarsilamaModel->sonKayit($firmaId, (int) $b->personel_id)
+                    : $KarsilamaModel->sonKayitBasvuru($firmaId, (int) $b->id);
+                if (!$kayitKarsilama && $b->personel_id) {
+                    $kayitKarsilama = $KarsilamaModel->sonKayitBasvuru($firmaId, (int) $b->id);
+                }
+                if ($kayitKarsilama) {
+                    $detay = $KarsilamaModel->sonDurum($firmaId, (int) $b->personel_id) ?: $KarsilamaModel->sonKayitBasvuru($firmaId, (int) $b->id);
+                    $karsilamaDurum = [
+                        'durum' => $detay->durum,
+                        'gonderim_tarihi' => $detay->gonderim_tarihi,
+                        'acilma_sayisi' => (int) $detay->acilma_sayisi,
+                        'yuklenen_evrak' => count($KarsilamaModel->yuklemeler((int) $kayitKarsilama->id)),
+                    ];
+                    foreach ($KarsilamaModel->adayDosyalar((int) $kayitKarsilama->id) as $dosya) {
+                        $adayEvraklar[] = ['id' => Security::encrypt((int) $dosya->id), 'ad' => $dosya->madde_adi, 'tip' => $dosya->dosya_tipi, 'tarih' => $dosya->created_at];
+                    }
+                }
+            }
             $cevap(['status' => 'success', 'data' => [
+                'karsilama_yetki' => $karsilamaYetki,
+                'karsilama_durum' => $karsilamaDurum,
+                'aday_evraklar' => $adayEvraklar,
                 'bildirim_yetki' => $bildirimYetki,
                 'bildirimler' => $bildirimler,
                 'mulakat_yetki' => $mulakatYetki,
@@ -339,6 +385,29 @@ try {
             $Log->logAction($userId, 'İşe Alım Başvurusu', 'Aday CV dosyası görüntülendi (Başvuru ID: ' . (int) $b->id . ')', SystemLogModel::LEVEL_INFO);
             header('Content-Type: application/pdf');
             header('Content-Disposition: inline; filename="cv.pdf"');
+            header('Content-Length: ' . strlen($icerik));
+            header('X-Content-Type-Options: nosniff');
+            header("Content-Security-Policy: sandbox");
+            header('Cache-Control: private, no-store');
+            echo $icerik;
+            exit;
+
+        case 'basvuru-evrak':
+            if (!Gate::allows('personel_karsilama_mesaji')) {
+                http_response_code(403);
+                exit;
+            }
+            $b = $Basvuru->bul($idCoz('id'), $firmaId);
+            $dosya = $b ? (new PersonelKarsilamaModel())->adayDosyaBul((int) Security::decrypt((string) ($_GET['dosya'] ?? '')), $firmaId, (int) $b->id) : null;
+            $yol = $dosya ? dirname(__DIR__, 2) . '/uploads/ik_basvuru_evrak/' . $firmaId . '/' . (int) $dosya->karsilama_id . '/' . basename((string) $dosya->dosya_adi) : '';
+            if (!$dosya || !is_file($yol)) {
+                http_response_code(404);
+                exit;
+            }
+            $icerik = Security::decryptFile((string) file_get_contents($yol));
+            $Log->logAction($userId, 'İşe Alım Başvurusu', 'Aday evrakı görüntülendi: ' . $dosya->madde_adi . ' (Başvuru ID: ' . (int) $b->id . ')', SystemLogModel::LEVEL_INFO);
+            header('Content-Type: ' . (in_array($dosya->dosya_tipi, ['application/pdf', 'image/jpeg', 'image/png'], true) ? $dosya->dosya_tipi : 'application/octet-stream'));
+            header('Content-Disposition: inline; filename="evrak"');
             header('Content-Length: ' . strlen($icerik));
             header('X-Content-Type-Options: nosniff');
             header("Content-Security-Policy: sandbox");
@@ -564,6 +633,11 @@ try {
                 );
             } catch (DomainException $e) {
                 $cevap(['status' => 'error', 'message' => $e->getMessage()]);
+            }
+            try {
+                (new \App\Service\KarsilamaAdayAktarService())->aktar($firmaId, (int) $b->id, (int) Security::decrypt((string) $sonuc['personel_enc_id']));
+            } catch (Throwable $e) {
+                error_log('Karşılama aday evrak aktarımı hatası: ' . $e->getMessage());
             }
             $cevap(['status' => 'success', 'message' => 'Aday personel olarak eklendi.', 'personel_id' => $sonuc['personel_enc_id']]);
     }

@@ -72,6 +72,7 @@ $(document).ready(function () {
                 data: null, className: 'text-center', orderable: false, searchable: false,
                 render: (d, t, r) => `<div class="action-btn-group">
                     <a href="index.php?p=ik-ise-alim/basvuru-detay&id=${encodeURIComponent(r.enc_id)}" class="btn btn-subtle-primary table-action-btn" title="Detay"><i class="bx bx-show"></i></a>
+                    ${window.IK_KARSILAMA_YETKI ? `<button type="button" class="btn btn-subtle-success table-action-btn btn-basvuru-evrak-formu" data-id="${esc(r.enc_id)}" title="Evrak Formu Gönder"><i class="bx bxl-whatsapp"></i></button>` : ''}
                     <button type="button" class="btn btn-subtle-danger table-action-btn btn-basvuru-sil" data-id="${esc(r.enc_id)}" title="Sil"><i class="bx bx-trash"></i></button>
                 </div>`
             }
@@ -102,6 +103,11 @@ $(document).ready(function () {
         if (aktif) $('.status-quick-filter[data-status="all"]').addClass('active');
         else $(this).addClass('active');
         tablo.ajax.reload();
+    });
+
+    $('#ikbasvuruTable tbody').on('click', '.btn-basvuru-evrak-formu', function (e) {
+        e.stopPropagation();
+        if (window.KarsilamaMesaji) window.KarsilamaMesaji.ac(null, { basvuruId: $(this).data('id'), onKapat: () => tablo.ajax.reload(null, false) });
     });
 
     $('#ikbasvuruTable tbody').on('click', '.btn-basvuru-sil', function () {

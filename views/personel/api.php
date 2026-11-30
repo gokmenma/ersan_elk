@@ -650,14 +650,34 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
 
             if ($action === 'karsilama-mesaji-hazirla') {
-                $pid = (int) Security::decrypt((string) ($_POST['personel_id'] ?? ''));
-                $personelKaydi = $pid > 0 ? $Personel->find($pid) : null;
-                if (!$personelKaydi || (int) $personelKaydi->firma_id !== (int) $firma_id) {
-                    echo json_encode(['status' => 'error', 'message' => 'Personel bulunamadı.']);
-                    exit;
+                $basvuruId = 0;
+                $basvuruKaydi = null;
+                if (($_POST['basvuru_id'] ?? '') !== '') {
+                    if (!Gate::allows('ik_basvuru_listesi')) {
+                        echo json_encode(['status' => 'error', 'message' => 'Bu işlem için yetkiniz bulunmamaktadır.']);
+                        exit;
+                    }
+                    $basvuruId = (int) Security::decrypt((string) $_POST['basvuru_id']);
+                    $basvuruKaydi = $basvuruId > 0 ? (new \App\Model\IkBasvuruModel())->bul($basvuruId, (int) $firma_id) : null;
+                    if (!$basvuruKaydi) {
+                        echo json_encode(['status' => 'error', 'message' => 'Başvuru bulunamadı.']);
+                        exit;
+                    }
                 }
 
-                $hazir = $Karsilama->hazirla((int) $firma_id, $pid, (int) $userId);
+                if ($basvuruKaydi && empty($basvuruKaydi->personel_id)) {
+                    $pid = 0;
+                    $personelKaydi = (object) ['adi_soyadi' => $basvuruKaydi->ad_soyad, 'cep_telefonu' => $basvuruKaydi->telefon, 'firma_id' => (int) $firma_id];
+                } else {
+                    $pid = $basvuruKaydi ? (int) $basvuruKaydi->personel_id : (int) Security::decrypt((string) ($_POST['personel_id'] ?? ''));
+                    $personelKaydi = $pid > 0 ? $Personel->find($pid) : null;
+                    if (!$personelKaydi || (int) $personelKaydi->firma_id !== (int) $firma_id) {
+                        echo json_encode(['status' => 'error', 'message' => 'Personel bulunamadı.']);
+                        exit;
+                    }
+                }
+
+                $hazir = $Karsilama->hazirla((int) $firma_id, $pid, (int) $userId, $pid === 0 ? $basvuruId : null);
                 $httpsAktif = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
                 $appBase = trim((string) ($_ENV['APP_BASE'] ?? ''), " \t\n\r\0\x0B\"'");
                 if ($appBase !== '') {
@@ -694,8 +714,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 echo json_encode(['status' => 'error', 'message' => 'Kayıt güncellenemedi.']);
                 exit;
             }
-            $hedef = $Personel->find((int) $kayit->personel_id);
-            $SystemLog->logAction($userId, 'Karşılama Mesajı', ($durum === 'gonderildi' ? 'Karşılama mesajı WhatsApp ile gönderildi: ' : 'Karşılama mesajı sonraya bırakıldı: ') . ($hedef->adi_soyadi ?? '') . ' (ID: ' . (int) $kayit->personel_id . ')', SystemLogModel::LEVEL_IMPORTANT);
+            $Karsilama->basvuruOlay(
+                $kayit,
+                (int) $userId,
+                $durum === 'gonderildi' ? 'Evrak formu gönderildi' : 'Evrak formu sonraya bırakıldı',
+                $durum === 'gonderildi' ? 'WhatsApp ile' . ($telefon !== '' ? ' (+' . $telefon . ')' : '') . ' gönderildi.' : 'Gönderim ertelendi.'
+            );
+            $hedef = (int) $kayit->personel_id > 0 ? $Personel->find((int) $kayit->personel_id) : null;
+            $SystemLog->logAction($userId, 'Karşılama Mesajı', ($durum === 'gonderildi' ? 'Karşılama mesajı WhatsApp ile gönderildi: ' : 'Karşılama mesajı sonraya bırakıldı: ') . ($hedef->adi_soyadi ?? 'Aday') . ' (' . ((int) $kayit->personel_id > 0 ? 'ID: ' . (int) $kayit->personel_id : 'Başvuru ID: ' . (int) $kayit->basvuru_id) . ')', SystemLogModel::LEVEL_IMPORTANT);
             echo json_encode(['status' => 'success']);
         } catch (Throwable $e) {
             error_log('personel/api karsilama hatası: ' . $e->getMessage());

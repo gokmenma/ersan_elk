@@ -2,6 +2,7 @@ $(document).ready(function () {
     const API = 'views/ik-ise-alim/api.php';
     let durumFiltre = 'all';
     let aktifLink = null;
+    let qrIndirilecek = null;
 
     const esc = (v) => $('<div>').text(v == null ? '' : String(v)).html();
     const durumRozet = {
@@ -239,22 +240,34 @@ $(document).ready(function () {
             $('#linkUrl').val(res.data.link);
             $('#linkTelefon').val('');
             $('#linkYayindaDegil').toggleClass('d-none', !!res.data.yayinda);
-            const img = $('#linkQr');
-            img.addClass('d-none').off('load error');
-            $('#linkQrYok').removeClass('d-none').text('QR oluşturuluyor...');
-            const istemciQr = () => qrIstemciUret(res.data.link, function (url) {
-                if (url) { img.attr('src', url).removeClass('d-none'); $('#linkQrYok').addClass('d-none'); }
-                else { $('#linkQrYok').removeClass('d-none').text('QR oluşturulamadı. Bağlantıyı kopyalayın.'); }
-            });
-            if (res.data.qr) {
-                img.on('load', function () { img.removeClass('d-none'); $('#linkQrYok').addClass('d-none'); })
-                   .on('error', istemciQr)
-                   .attr('src', res.data.qr);
-            } else {
-                istemciQr();
-            }
             $('#ikilanLinkModal').modal('show');
         }, 'json').fail(() => Swal.fire('Hata', 'Bağlantı alınamadı.', 'error'));
+    });
+
+    $('#ikilanTable tbody').on('click', '.btn-ilan-qr', function () {
+        const baslik = tablo.row($(this).closest('tr')).data().baslik;
+        const img = $('#qrBuyukGorsel').addClass('d-none').off('load error');
+        $('#qrBuyukYok').removeClass('d-none').text('QR oluşturuluyor...');
+        $('#qrIlanAd').text(baslik);
+        $('#btnQrIndir').prop('disabled', true);
+        qrIndirilecek = null;
+        $('#ikilanQrModal').modal('show');
+        const istemciQr = (link) => {
+            if (!link) { $('#qrBuyukYok').text('QR oluşturulamadı.'); return; }
+            qrIstemciUret(link, function (url) {
+                if (url) { img.attr('src', url).removeClass('d-none'); $('#qrBuyukYok').addClass('d-none'); }
+                else { $('#qrBuyukYok').text('QR oluşturulamadı.'); }
+            });
+        };
+        $.post(API, { action: 'ilan-qr', id: $(this).data('id') }, function (res) {
+            if (res.status !== 'success' || !res.data.qr) { Swal.fire('Hata', res.message || 'QR oluşturulamadı.', 'error'); $('#ikilanQrModal').modal('hide'); return; }
+            qrIndirilecek = res.data;
+            $('#qrYayindaDegil').toggleClass('d-none', !!res.data.yayinda);
+            img.on('load', function () { img.removeClass('d-none'); $('#qrBuyukYok').addClass('d-none'); })
+               .on('error', () => istemciQr(res.data.link))
+               .attr('src', res.data.qr);
+            $('#btnQrIndir').prop('disabled', false);
+        }, 'json').fail(() => { Swal.fire('Hata', 'QR oluşturulamadı.', 'error'); $('#ikilanQrModal').modal('hide'); });
     });
 
     const qrIstemciUret = (metin, cb) => {
@@ -286,6 +299,15 @@ $(document).ready(function () {
         t.remove();
         bitir();
     };
+    $('#btnQrIndir').on('click', function () {
+        if (!qrIndirilecek) return;
+        const a = document.createElement('a');
+        a.href = qrIndirilecek.qr;
+        a.download = qrIndirilecek.dosya_adi;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    });
     $('#btnLinkKopyala').on('click', () => panoyaKopyala($('#linkUrl').val(), 'Bağlantı kopyalandı.'));
     $('#btnMesajKopyala').on('click', () => panoyaKopyala($('#linkBalon').text(), 'Mesaj kopyalandı.'));
 

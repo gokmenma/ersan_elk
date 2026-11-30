@@ -271,6 +271,13 @@ class IkIlanModel extends Model
         return (string) ($stmt->fetchColumn() ?: '');
     }
 
+    public function firmaLogoYolu(int $firmaId): string
+    {
+        $stmt = $this->db->prepare("SELECT logo_yolu FROM firmalar WHERE id = :id LIMIT 1");
+        $stmt->execute(['id' => $firmaId]);
+        return (string) ($stmt->fetchColumn() ?: '');
+    }
+
     private function sayac(string $sql, array $bind): int
     {
         $stmt = $this->db->prepare($sql);
