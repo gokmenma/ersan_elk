@@ -211,18 +211,28 @@ html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm
                         <p class="ikm-hint">Puanlama yalnızca buna ve ilan niteliklerine göre yapılır; sonuç sadece öneridir. Ehliyet sınıfları kapsayıcı değerlendirilir (E sınıfı C'yi kapsar).</p>
                         <div class="d-flex align-items-center justify-content-between mt-4 mb-2">
                             <div class="ikm-sec m-0">Pozisyona özel sorular <span class="text-muted text-lowercase fw-normal">(adaya sorulur)</span></div>
-                            <span class="badge bg-primary-subtle text-primary rounded-pill" id="soruSayac">0 / 8</span>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill" id="soruSayac">0 soru</span>
                         </div>
                         <div id="soruListe"></div>
                         <div class="d-flex flex-wrap gap-2 mb-2" id="soruOneriler">
-                            <button type="button" class="kriter-chip soru-oneri" data-soru="Daha önce hangi firmalarda çalıştınız?">+ Önceki firmalar</button>
-                            <button type="button" class="kriter-chip soru-oneri" data-soru="Hangi ehliyet sınıflarına sahipsiniz?">+ Ehliyet sınıfı</button>
-                            <button type="button" class="kriter-chip soru-oneri" data-soru="Ne zaman işe başlayabilirsiniz?">+ İşe başlama</button>
-                            <button type="button" class="kriter-chip soru-oneri" data-soru="Sahada vardiyalı / seyahatli çalışmaya uygun musunuz?">+ Saha uygunluğu</button>
+                            <button type="button" class="kriter-chip soru-oneri" data-tip="uzun" data-soru="Daha önce hangi firmalarda çalıştınız?">+ Önceki firmalar</button>
+                            <button type="button" class="kriter-chip soru-oneri" data-tip="secenek" data-secenek="Yok, B, C, D, E, A2" data-soru="Hangi ehliyet sınıfına sahipsiniz?">+ Ehliyet sınıfı</button>
+                            <button type="button" class="kriter-chip soru-oneri" data-tip="kisa" data-soru="Ne zaman işe başlayabilirsiniz?">+ İşe başlama</button>
+                            <button type="button" class="kriter-chip soru-oneri" data-tip="secenek" data-secenek="Evet, Hayır" data-soru="Sahada vardiyalı / seyahatli çalışmaya uygun musunuz?">+ Saha uygunluğu</button>
+                        </div>
+                        <div class="ikm-sec mb-2">Cevap tipi</div>
+                        <div class="btn-group mb-2" role="group" id="yeniSoruTip" aria-label="Cevap tipi">
+                            <button type="button" class="btn btn-sm btn-primary text-white" data-tip="kisa">Kısa cevap</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-tip="uzun">Uzun cevap</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-tip="secenek">Seçenek</button>
                         </div>
                         <div class="input-group">
                             <input type="text" class="form-control" id="yeniSoru" maxlength="300" placeholder="Örn: Daha önce hangi firmalarda çalıştınız?" aria-label="Yeni soru">
                             <button type="button" class="btn btn-outline-primary" id="btnSoruEkle"><i class="bx bx-plus"></i> Soru ekle</button>
+                        </div>
+                        <div id="yeniSecenekWrap" class="mt-2 d-none">
+                            <input type="text" class="form-control" id="yeniSecenekler" placeholder="Seçenekleri virgülle ayırın: Evet, Hayır" aria-label="Seçenekler">
+                            <div class="ikm-hint">En az iki seçenek girin; aday listeden birini seçer.</div>
                         </div>
                     </div>
                 </div>
@@ -266,7 +276,7 @@ html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm
                             <input type="text" class="form-control form-control-sm" id="linkUrl" readonly aria-label="Başvuru bağlantısı">
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="btnLinkKopyala" title="Kopyala"><i class="bx bx-copy"></i></button>
                         </div>
-                        <p class="ikm-hint mt-2">QR kod için tablodaki <i class="bx bx-qr"></i> butonunu kullanın.</p>
+                        <p class="ikm-hint mt-2">QR kod için tablodaki <i class="mdi mdi-qrcode"></i> butonunu kullanın.</p>
                     </div>
                 </div>
             </div>
@@ -283,7 +293,7 @@ html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm
     <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
         <div class="modal-content border-0 shadow-lg">
             <div class="ikm-head">
-                <div class="ikm-ico bg-primary-subtle text-primary"><i class="bx bx-qr"></i></div>
+                <div class="ikm-ico bg-primary-subtle text-primary"><i class="mdi mdi-qrcode"></i></div>
                 <div class="flex-grow-1">
                     <h5 class="mb-0 fw-bold" id="ikilanQrModalLabel">İlan QR Kodu</h5>
                     <p class="text-muted font-size-12 mb-0" id="qrIlanAd">İlan</p>

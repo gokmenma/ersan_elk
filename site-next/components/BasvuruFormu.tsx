@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import type { Soru } from "@/lib/ilanlar";
 
 const EGITIMLER = ["İlkokul", "Ortaokul", "Lise", "Meslek Lisesi", "Ön Lisans", "Lisans", "Yüksek Lisans"];
 const EHLIYETLER = ["Yok", "B", "C", "D", "E", "A2", "B ve C", "B ve E"];
@@ -42,7 +43,7 @@ function Bolum({ baslik, children }: { baslik: string; children: React.ReactNode
   );
 }
 
-export default function BasvuruFormu({ token, sorular }: { token: string; sorular: string[] }) {
+export default function BasvuruFormu({ token, sorular }: { token: string; sorular: Soru[] }) {
   const formRef = useRef<HTMLFormElement>(null);
   const acilis = useRef(0);
   const [hata, setHata] = useState("");
@@ -270,9 +271,36 @@ export default function BasvuruFormu({ token, sorular }: { token: string; sorula
 
       {sorular.length > 0 && (
         <Bolum baslik="Pozisyona Özel Sorular">
-          {sorular.map((soru, i) => (
-            <Alan key={i} etiket={soru} zorunlu>
-              <textarea className={`${alanSinifi} min-h-24 resize-y`} name={`soru[${i}]`} maxLength={1500} required />
+          {sorular.map((tanim, i) => (
+            <Alan key={i} etiket={tanim.soru} zorunlu>
+              {tanim.tip === "secenek" && tanim.secenekler.length <= 5 ? (
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={tanim.soru}>
+                  {tanim.secenekler.map((secenek) => (
+                    <label
+                      key={secenek}
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-ui border-2 border-neutral-200 bg-white px-4 py-2 text-base text-ink has-[:checked]:border-brand has-[:checked]:bg-brand/10"
+                    >
+                      <input type="radio" name={`soru[${i}]`} value={secenek} required />
+                      {secenek}
+                    </label>
+                  ))}
+                </div>
+              ) : tanim.tip === "secenek" ? (
+                <select className={alanSinifi} name={`soru[${i}]`} required defaultValue="">
+                  <option value="" disabled>
+                    Seçiniz
+                  </option>
+                  {tanim.secenekler.map((secenek) => (
+                    <option key={secenek} value={secenek}>
+                      {secenek}
+                    </option>
+                  ))}
+                </select>
+              ) : tanim.tip === "kisa" ? (
+                <input className={alanSinifi} type="text" name={`soru[${i}]`} maxLength={300} required />
+              ) : (
+                <textarea className={`${alanSinifi} min-h-24 resize-y`} name={`soru[${i}]`} maxLength={1500} required />
+              )}
             </Alan>
           ))}
         </Bolum>

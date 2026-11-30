@@ -58,10 +58,11 @@ $(document).ready(function () {
             { data: 'olumlu_sayisi', className: 'text-center', render: (d) => `<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 font-size-11">${esc(d)}</span>` },
             { data: 'created_at', render: (d) => esc((d || '').substring(0, 10).split('-').reverse().join('.')) },
             {
-                data: null, className: 'text-center', width: '150px', orderable: false, searchable: false,
+                data: null, className: 'text-center', width: '180px', orderable: false, searchable: false,
                 render: (d, t, r) => `<div class="action-btn-group">
                     <a href="index.php?p=ik-ise-alim/basvurular&ilan=${encodeURIComponent(r.enc_id)}" class="btn btn-subtle-primary table-action-btn" title="Başvurular"><i class="bx bx-user-check"></i></a>
                     <button type="button" class="btn btn-subtle-success table-action-btn btn-ilan-paylas" data-id="${esc(r.enc_id)}" title="WhatsApp ile Paylaş"><i class="bx bxl-whatsapp"></i></button>
+                    <button type="button" class="btn btn-subtle-info table-action-btn btn-ilan-qr" data-id="${esc(r.enc_id)}" title="QR Kod"><i class="mdi mdi-qrcode"></i></button>
                     <button type="button" class="btn btn-subtle-warning table-action-btn btn-ilan-duzenle" data-id="${esc(r.enc_id)}" title="Düzenle"><i class="bx bx-edit"></i></button>
                     <button type="button" class="btn btn-subtle-danger table-action-btn btn-ilan-sil" data-id="${esc(r.enc_id)}" title="Sil"><i class="bx bx-trash"></i></button>
                 </div>`
@@ -84,49 +85,83 @@ $(document).ready(function () {
     let adim = 1;
     let duzenlenen = -1;
 
+    const TIP_AD = { kisa: 'Kısa cevap', uzun: 'Uzun cevap', secenek: 'Seçenek' };
+    const TIP_RENK = { kisa: 'info', uzun: 'secondary', secenek: 'warning' };
+    const seceneklerAyir = (metin) => [...new Set(String(metin || '').split(/[\n,;]+/).map((x) => x.trim().substring(0, 100)).filter(Boolean))].slice(0, 20);
+    const tipDugmeleri = (aktif, sinif) => Object.keys(TIP_AD).map((t) => `<button type="button" class="btn btn-sm ${t === aktif ? 'btn-primary text-white' : 'btn-outline-secondary'} ${sinif}" data-tip="${t}">${TIP_AD[t]}</button>`).join('');
+
     const soruCiz = () => {
         const html = sorular.map((q, i) => {
             if (i === duzenlenen) {
-                return `<div class="soru-satir duzenleniyor"><span class="no">${i + 1}</span><input type="text" class="form-control form-control-sm soru-duzenle-input" maxlength="300" value="${esc(q)}" aria-label="Soruyu düzenle">
+                return `<div class="soru-satir duzenleniyor flex-wrap"><span class="no">${i + 1}</span><input type="text" class="form-control form-control-sm soru-duzenle-input" maxlength="300" value="${esc(q.soru)}" aria-label="Soruyu düzenle">
                     <button type="button" class="btn btn-subtle-success btn-ikon btn-soru-kaydet" data-i="${i}" title="Kaydet" aria-label="Kaydet"><i class="bx bx-check"></i></button>
-                    <button type="button" class="btn btn-subtle-secondary btn-ikon btn-soru-iptal" title="Vazgeç" aria-label="Vazgeç"><i class="bx bx-undo"></i></button></div>`;
+                    <button type="button" class="btn btn-subtle-secondary btn-ikon btn-soru-iptal" title="Vazgeç" aria-label="Vazgeç"><i class="bx bx-undo"></i></button>
+                    <div class="w-100 d-flex flex-wrap gap-2 ps-4" data-duzen-tip="${esc(q.tip)}"><div class="btn-group" role="group" aria-label="Soru tipi">${tipDugmeleri(q.tip, 'duzen-tip')}</div>
+                    <input type="text" class="form-control form-control-sm flex-grow-1 duzen-secenek${q.tip === 'secenek' ? '' : ' d-none'}" placeholder="Seçenekler (virgülle ayırın)" value="${esc((q.secenekler || []).join(', '))}" aria-label="Seçenekler"></div></div>`;
             }
-            return `<div class="soru-satir"><span class="no">${i + 1}</span><span class="metin">${esc(q)}</span>
+            const sec = q.tip === 'secenek' ? `<span class="d-block font-size-11 text-muted">${(q.secenekler || []).map(esc).join(' · ')}</span>` : '';
+            return `<div class="soru-satir"><span class="no">${i + 1}</span><span class="metin">${esc(q.soru)}${sec}</span>
+                <span class="badge bg-${TIP_RENK[q.tip]}-subtle text-${TIP_RENK[q.tip]} border border-${TIP_RENK[q.tip]}-subtle rounded-pill font-size-11">${TIP_AD[q.tip]}</span>
                 <button type="button" class="btn btn-subtle-secondary btn-ikon btn-soru-yukari" data-i="${i}" title="Yukarı taşı" aria-label="Yukarı taşı"${i === 0 ? ' disabled' : ''}><i class="bx bx-chevron-up"></i></button>
                 <button type="button" class="btn btn-subtle-secondary btn-ikon btn-soru-asagi" data-i="${i}" title="Aşağı taşı" aria-label="Aşağı taşı"${i === sorular.length - 1 ? ' disabled' : ''}><i class="bx bx-chevron-down"></i></button>
                 <button type="button" class="btn btn-subtle-warning btn-ikon btn-soru-duzenle" data-i="${i}" title="Düzenle" aria-label="Soruyu düzenle"><i class="bx bx-edit"></i></button>
                 <button type="button" class="btn btn-subtle-danger btn-ikon btn-soru-sil" data-i="${i}" title="Sil" aria-label="Soruyu sil"><i class="bx bx-trash"></i></button></div>`;
         }).join('');
         $('#soruListe').html(html || '<div class="soru-bos"><i class="bx bx-help-circle"></i> Henüz soru eklenmedi. Aşağıdan yazın veya hazır öneriyi seçin.</div>');
-        $('#sorular').val(sorular.join('\n'));
-        $('#soruSayac').text(`${sorular.length} / 8`);
-        const dolu = sorular.length >= 8;
-        $('#btnSoruEkle, #yeniSoru').prop('disabled', dolu);
-        $('.soru-oneri').prop('disabled', dolu).each(function () { $(this).toggleClass('d-none', sorular.includes($(this).data('soru'))); });
+        $('#sorular').val(JSON.stringify(sorular));
+        $('#soruSayac').text(`${sorular.length} soru`);
+        const mevcut = sorular.map((q) => q.soru);
+        $('.soru-oneri').each(function () { $(this).toggleClass('d-none', mevcut.includes($(this).data('soru'))); });
         if (duzenlenen >= 0) $('#soruListe .soru-duzenle-input').trigger('focus');
     };
-    const soruEkle = (metin) => {
+    const yeniTip = () => $('#yeniSoruTip .btn-primary').data('tip') || 'kisa';
+    const tipSec = ($grup, tip) => {
+        $grup.find('[data-tip]').removeClass('btn-primary text-white').addClass('btn-outline-secondary');
+        $grup.find(`[data-tip="${tip}"]`).removeClass('btn-outline-secondary').addClass('btn-primary text-white');
+    };
+    const soruEkle = (metin, tip, secenekler) => {
         const v = (metin !== undefined ? metin : $('#yeniSoru').val()).trim();
-        if (!v || sorular.length >= 8) return;
-        sorular.push(v);
-        if (metin === undefined) $('#yeniSoru').val('').trigger('focus');
+        if (!v) return;
+        const t = tip || yeniTip();
+        const sec = secenekler || (t === 'secenek' ? seceneklerAyir($('#yeniSecenekler').val()) : []);
+        if (t === 'secenek' && sec.length < 2) { $('#yeniSecenekler').addClass('is-invalid').trigger('focus'); return; }
+        $('#yeniSecenekler').removeClass('is-invalid');
+        sorular.push({ soru: v, tip: t, secenekler: sec });
+        if (metin === undefined) { $('#yeniSoru').val('').trigger('focus'); $('#yeniSecenekler').val(''); }
         soruCiz();
     };
     const duzenlemeKaydet = () => {
         if (duzenlenen < 0) return;
-        const v = $('#soruListe .soru-duzenle-input').val().trim();
-        if (v) sorular[duzenlenen] = v; else sorular.splice(duzenlenen, 1);
+        const $satir = $('#soruListe .duzenleniyor');
+        const v = $satir.find('.soru-duzenle-input').val().trim();
+        const tip = $satir.find('.duzen-tip.btn-primary').data('tip') || sorular[duzenlenen].tip;
+        const sec = tip === 'secenek' ? seceneklerAyir($satir.find('.duzen-secenek').val()) : [];
+        if (!v) { sorular.splice(duzenlenen, 1); }
+        else if (tip === 'secenek' && sec.length < 2) { $satir.find('.duzen-secenek').addClass('is-invalid').trigger('focus'); return; }
+        else { sorular[duzenlenen] = { soru: v, tip: tip, secenekler: sec }; }
         duzenlenen = -1;
         soruCiz();
     };
     $('#btnSoruEkle').on('click', () => soruEkle());
-    $('#yeniSoru').on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); soruEkle(); } });
-    $('.soru-oneri').on('click', function () { soruEkle($(this).data('soru')); });
+    $('#yeniSoru, #yeniSecenekler').on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); soruEkle(); } });
+    $('#yeniSoruTip').on('click', '[data-tip]', function () {
+        tipSec($('#yeniSoruTip'), $(this).data('tip'));
+        $('#yeniSecenekWrap').toggleClass('d-none', $(this).data('tip') !== 'secenek');
+    });
+    $('#soruListe').on('click', '.duzen-tip', function () {
+        const $satir = $(this).closest('.duzenleniyor');
+        tipSec($satir.find('.btn-group'), $(this).data('tip'));
+        $satir.find('.duzen-secenek').toggleClass('d-none', $(this).data('tip') !== 'secenek');
+    });
+    $('.soru-oneri').on('click', function () {
+        const sec = String($(this).data('secenek') || '');
+        soruEkle($(this).data('soru'), $(this).data('tip') || 'uzun', sec ? seceneklerAyir(sec) : []);
+    });
     $('#soruListe').on('click', '.btn-soru-sil', function () { duzenlenen = -1; sorular.splice(parseInt($(this).data('i'), 10), 1); soruCiz(); });
     $('#soruListe').on('click', '.btn-soru-duzenle', function () { duzenlenen = parseInt($(this).data('i'), 10); soruCiz(); });
     $('#soruListe').on('click', '.btn-soru-kaydet', duzenlemeKaydet);
     $('#soruListe').on('click', '.btn-soru-iptal', function () { duzenlenen = -1; soruCiz(); });
-    $('#soruListe').on('keydown', '.soru-duzenle-input', function (e) {
+    $('#soruListe').on('keydown', '.soru-duzenle-input, .duzen-secenek', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); duzenlemeKaydet(); }
         else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); duzenlenen = -1; soruCiz(); }
     });
@@ -167,6 +202,9 @@ $(document).ready(function () {
         $('#ilan_id').val('');
         $('#durum').val('taslak').trigger('change.select2');
         sorular = [];
+        tipSec($('#yeniSoruTip'), 'kisa');
+        $('#yeniSecenekWrap').addClass('d-none');
+        $('#yeniSecenekler').val('');
         soruCiz();
         adimGoster(1);
     };
@@ -185,7 +223,7 @@ $(document).ready(function () {
             $('#ilan_id').val(d.id);
             ['baslik', 'departman', 'gorev', 'calisma_yeri', 'aciklama', 'aranan_nitelikler', 'ai_kriterleri'].forEach((k) => $('#' + k).val(d[k] || ''));
             if (tarihFp) tarihFp.setDate(trTarih(d.gecerlilik_tarihi), false, 'd.m.Y'); else $('#gecerlilik_tarihi').val(trTarih(d.gecerlilik_tarihi));
-            sorular = (d.sorular || '').split('\n').map((x) => x.trim()).filter(Boolean);
+            sorular = Array.isArray(d.sorular) ? d.sorular.map((q) => ({ soru: q.soru, tip: q.tip, secenekler: q.secenekler || [] })) : [];
             soruCiz();
             $('#durum').val(d.durum).trigger('change.select2');
             $('#ikilanModalLabel').text('İlanı Düzenle');

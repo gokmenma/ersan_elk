@@ -16,6 +16,49 @@ class IkIlanModel extends Model
         parent::__construct($this->table);
     }
 
+    public const SORU_TIPLERI = ['kisa' => 'Kısa cevap', 'uzun' => 'Uzun cevap', 'secenek' => 'Seçenek'];
+
+    public static function sorulariCoz($json): array
+    {
+        $ham = json_decode((string) $json, true);
+        if (!is_array($ham)) {
+            return [];
+        }
+        $liste = [];
+        foreach ($ham as $satir) {
+            if (is_string($satir)) {
+                $metin = trim($satir);
+                if ($metin !== '') {
+                    $liste[] = ['soru' => $metin, 'tip' => 'uzun', 'secenekler' => []];
+                }
+                continue;
+            }
+            if (!is_array($satir)) {
+                continue;
+            }
+            $metin = trim((string) ($satir['soru'] ?? ''));
+            if ($metin === '') {
+                continue;
+            }
+            $tip = isset(self::SORU_TIPLERI[$satir['tip'] ?? '']) ? (string) $satir['tip'] : 'uzun';
+            $secenekler = [];
+            if ($tip === 'secenek') {
+                foreach ((array) ($satir['secenekler'] ?? []) as $secenek) {
+                    $secenek = trim((string) $secenek);
+                    if ($secenek !== '' && !in_array($secenek, $secenekler, true)) {
+                        $secenekler[] = $secenek;
+                    }
+                }
+                if (count($secenekler) < 2) {
+                    $tip = 'kisa';
+                    $secenekler = [];
+                }
+            }
+            $liste[] = ['soru' => $metin, 'tip' => $tip, 'secenekler' => $secenekler];
+        }
+        return $liste;
+    }
+
     public static function linkKoku(): string
     {
         $httpsAktif = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';

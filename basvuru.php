@@ -29,8 +29,7 @@ if (!$ilan) {
         $_SESSION['ik_basvuru_csrf'] = bin2hex(random_bytes(32));
     }
     $_SESSION['ik_basvuru_form_zamani'] = time();
-    $sorular = json_decode((string) ($ilan->sorular ?? ''), true);
-    $sorular = is_array($sorular) ? array_values(array_filter(array_map('strval', $sorular), static fn($s) => trim($s) !== '')) : [];
+    $sorular = IkIlanModel::sorulariCoz($ilan->sorular ?? '');
 }
 
 $egitimler = ['İlkokul', 'Ortaokul', 'Lise', 'Meslek Lisesi', 'Ön Lisans', 'Lisans', 'Yüksek Lisans'];
@@ -69,10 +68,14 @@ $ehliyetler = ['Yok', 'B', 'C', 'D', 'E', 'A2', 'B ve C', 'B ve E'];
         .nitelik { white-space:pre-line; font-size:15px; }
         .alan { margin-top:12px; }
         .alan:first-of-type { margin-top:0; }
-        label.et { display:block; font-size:13px; font-weight:500; color:var(--muted); margin-bottom:5px; }
-        label.et b { color:var(--err); }
+        .et { display:block; font-size:13px; font-weight:500; color:var(--muted); margin-bottom:5px; }
+        .et b { color:var(--err); }
         input[type=text], input[type=tel], input[type=email], input[type=date], input[type=number], select, textarea { width:100%; min-height:50px; border:1.5px solid var(--line); border-radius:12px; padding:11px 13px; font-size:16px; background:var(--card); color:var(--ink); transition:border-color .15s, box-shadow .15s; }
         textarea { min-height:100px; resize:vertical; }
+        .secenekler { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+        .secenek { display:inline-flex; align-items:center; gap:8px; border:1.5px solid var(--line); border-radius:12px; padding:10px 14px; min-height:44px; cursor:pointer; background:var(--card); }
+        .secenek:has(input:checked) { border-color:var(--brand); background:var(--brand-soft); }
+        .secenek input { width:auto; min-height:0; margin:0; }
         input:focus, select:focus, textarea:focus { outline:0; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft); }
         input.gecersiz, select.gecersiz, textarea.gecersiz { border-color:var(--err); background:var(--err-soft); }
         .ip { font-size:12.5px; color:var(--muted); margin-top:4px; }
@@ -185,8 +188,31 @@ $ehliyetler = ['Yok', 'B', 'C', 'D', 'E', 'A2', 'B ve C', 'B ve E'];
         <?php if ($sorular): ?>
         <div class="card">
             <h2><span class="ico">💬</span> Pozisyona özel sorular</h2>
-            <?php foreach ($sorular as $i => $soru): ?>
-                <div class="alan"><label class="et" for="soru_<?= (int) $i ?>"><?= $e($soru) ?> <b>*</b></label><textarea id="soru_<?= (int) $i ?>" name="soru[<?= (int) $i ?>]" maxlength="1500" required style="min-height:80px"></textarea></div>
+            <?php foreach ($sorular as $i => $tanim): ?>
+                <div class="alan">
+                    <?php if ($tanim['tip'] === 'secenek' && count($tanim['secenekler']) <= 5): ?>
+                        <span class="et" id="soru_et_<?= (int) $i ?>"><?= $e($tanim['soru']) ?> <b>*</b></span>
+                        <div class="secenekler" role="radiogroup" aria-labelledby="soru_et_<?= (int) $i ?>">
+                            <?php foreach ($tanim['secenekler'] as $j => $secenek): ?>
+                                <label class="secenek"><input type="radio" name="soru[<?= (int) $i ?>]" value="<?= $e($secenek) ?>" required> <span><?= $e($secenek) ?></span></label>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php elseif ($tanim['tip'] === 'secenek'): ?>
+                        <label class="et" for="soru_<?= (int) $i ?>"><?= $e($tanim['soru']) ?> <b>*</b></label>
+                        <select id="soru_<?= (int) $i ?>" name="soru[<?= (int) $i ?>]" required>
+                            <option value="">Seçiniz</option>
+                            <?php foreach ($tanim['secenekler'] as $secenek): ?>
+                                <option value="<?= $e($secenek) ?>"><?= $e($secenek) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    <?php elseif ($tanim['tip'] === 'kisa'): ?>
+                        <label class="et" for="soru_<?= (int) $i ?>"><?= $e($tanim['soru']) ?> <b>*</b></label>
+                        <input type="text" id="soru_<?= (int) $i ?>" name="soru[<?= (int) $i ?>]" maxlength="300" required>
+                    <?php else: ?>
+                        <label class="et" for="soru_<?= (int) $i ?>"><?= $e($tanim['soru']) ?> <b>*</b></label>
+                        <textarea id="soru_<?= (int) $i ?>" name="soru[<?= (int) $i ?>]" maxlength="1500" required style="min-height:80px"></textarea>
+                    <?php endif; ?>
+                </div>
             <?php endforeach; ?>
         </div>
         <?php endif; ?>

@@ -97,7 +97,7 @@ try {
             if (!$ilan) {
                 $cevap(['status' => 'error', 'message' => 'İlan bulunamadı.'], 404);
             }
-            $sorular = $jsonAlan($ilan->sorular);
+            $sorular = IkIlanModel::sorulariCoz($ilan->sorular);
             $cevap(['status' => 'success', 'data' => [
                 'id' => Security::encrypt((int) $ilan->id),
                 'baslik' => $ilan->baslik,
@@ -107,7 +107,7 @@ try {
                 'aciklama' => $ilan->aciklama,
                 'aranan_nitelikler' => $ilan->aranan_nitelikler,
                 'ai_kriterleri' => $ilan->ai_kriterleri,
-                'sorular' => implode("\n", $sorular),
+                'sorular' => $sorular,
                 'durum' => $ilan->durum,
                 'gecerlilik_tarihi' => $ilan->gecerlilik_tarihi ? substr((string) $ilan->gecerlilik_tarihi, 0, 10) : '',
             ]]);
@@ -134,14 +134,28 @@ try {
                 $gecerlilik .= ' 23:59:59';
             }
             $sorular = [];
-            foreach (explode("\n", $metin('sorular', 3000)) as $satir) {
-                $satir = trim($satir);
-                if ($satir !== '') {
-                    $sorular[] = mb_substr($satir, 0, 300, 'UTF-8');
+            foreach ($jsonAlan($_POST['sorular'] ?? '') as $satir) {
+                if (!is_array($satir)) {
+                    continue;
                 }
-                if (count($sorular) >= 8) {
-                    break;
+                $soruMetni = trim(mb_substr(str_replace("\r", '', (string) ($satir['soru'] ?? '')), 0, 300, 'UTF-8'));
+                if ($soruMetni === '') {
+                    continue;
                 }
+                $tip = isset(IkIlanModel::SORU_TIPLERI[$satir['tip'] ?? '']) ? (string) $satir['tip'] : 'uzun';
+                $secenekler = [];
+                if ($tip === 'secenek') {
+                    foreach (array_slice((array) ($satir['secenekler'] ?? []), 0, 20) as $secenek) {
+                        $secenek = trim(mb_substr((string) $secenek, 0, 100, 'UTF-8'));
+                        if ($secenek !== '' && !in_array($secenek, $secenekler, true)) {
+                            $secenekler[] = $secenek;
+                        }
+                    }
+                    if (count($secenekler) < 2) {
+                        $cevap(['status' => 'error', 'message' => '"' . $soruMetni . '" sorusu için en az iki seçenek girin.']);
+                    }
+                }
+                $sorular[] = ['soru' => $soruMetni, 'tip' => $tip, 'secenekler' => $secenekler];
             }
             $kayitId = $Ilan->kaydet([
                 'id' => $id,

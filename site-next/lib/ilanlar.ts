@@ -15,10 +15,13 @@ function baseUrl(): string {
   return (process.env.PERSONEL_URL ?? "").replace(/\/+$/, "");
 }
 
+export type Soru = { soru: string; tip: "kisa" | "uzun" | "secenek"; secenekler: string[] };
+
 export type IlanDetay = Ilan & {
   gecerlilik_tarihi: string | null;
   firma_adi: string;
   sorular: string[];
+  soru_tanimlari?: Soru[];
 };
 
 export const TOKEN_DESENI = /^[a-f0-9]{48}$/;

@@ -90,16 +90,19 @@ class IkBasvuruKabulService
                 throw new DomainException('Maaş beklentisi geçersiz.', 422);
             }
 
-            $sorular = json_decode((string) ($ilan->sorular ?? ''), true);
-            $sorular = is_array($sorular) ? array_values(array_filter(array_map('strval', $sorular), static fn($s) => trim($s) !== '')) : [];
+            $sorular = IkIlanModel::sorulariCoz($ilan->sorular ?? '');
             $cevaplar = [];
             $gelenCevaplar = is_array($post['soru'] ?? null) ? $post['soru'] : [];
-            foreach ($sorular as $i => $soru) {
-                $cevap = trim(mb_substr(str_replace("\r", '', (string) ($gelenCevaplar[$i] ?? '')), 0, 1500, 'UTF-8'));
+            foreach ($sorular as $i => $tanim) {
+                $sinir = $tanim['tip'] === 'kisa' ? 300 : 1500;
+                $cevap = trim(mb_substr(str_replace("\r", '', (string) ($gelenCevaplar[$i] ?? '')), 0, $sinir, 'UTF-8'));
                 if ($cevap === '') {
                     throw new DomainException('Tüm pozisyon sorularını yanıtlayın.', 422);
                 }
-                $cevaplar[$soru] = $cevap;
+                if ($tanim['tip'] === 'secenek' && !in_array($cevap, $tanim['secenekler'], true)) {
+                    throw new DomainException('Seçenekli sorular için listeden bir seçim yapın.', 422);
+                }
+                $cevaplar[$tanim['soru']] = $cevap;
             }
 
             if ($Basvuru->telefonVarMi($ilanId, $telefon)) {

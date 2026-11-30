@@ -45,8 +45,8 @@ try {
         if (!$ilan || (int) $ilan->firma_id !== $firmaId) {
             yanitla(404, ['ok' => false, 'mesaj' => 'İlan bulunamadı.']);
         }
-        $sorular = json_decode((string) ($ilan->sorular ?? ''), true);
-        $sorular = is_array($sorular) ? array_values(array_filter(array_map('strval', $sorular), static fn($s) => trim($s) !== '')) : [];
+        $soruTanimlari = IkIlanModel::sorulariCoz($ilan->sorular ?? '');
+        $sorular = array_column($soruTanimlari, 'soru');
         yanitla(200, ['ok' => true, 'ilan' => [
             'baslik' => $ilan->baslik,
             'departman' => $ilan->departman,
@@ -59,6 +59,7 @@ try {
             'gecerlilik_tarihi' => $ilan->gecerlilik_tarihi,
             'firma_adi' => $ilan->firma_adi,
             'sorular' => $sorular,
+            'soru_tanimlari' => $soruTanimlari,
         ]]);
     }
 
