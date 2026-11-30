@@ -73,13 +73,16 @@ async function ciz(tuval: HTMLCanvasElement, url: string) {
 
   const logo = await logoYukle();
   if (logo) {
-    const kutu = Math.round(BOYUT * 0.22);
-    const k0 = Math.round((BOYUT - kutu) / 2);
+    const pay = Math.round(BOYUT * 0.015);
+    let lw = BOYUT * 0.26;
+    let lh = (lw * logo.height) / logo.width;
+    if (lh > BOYUT * 0.22) {
+      lw = (lw * BOYUT * 0.22) / lh;
+      lh = BOYUT * 0.22;
+    }
     c.fillStyle = "#fff";
-    c.fillRect(k0, k0, kutu, kutu);
-    const ic = kutu * 0.76;
-    const oran = Math.min(ic / logo.width, ic / logo.height);
-    c.drawImage(logo, (BOYUT - logo.width * oran) / 2, (BOYUT - logo.height * oran) / 2, logo.width * oran, logo.height * oran);
+    c.fillRect((BOYUT - lw) / 2 - pay, (BOYUT - lh) / 2 - pay, lw + 2 * pay, lh + 2 * pay);
+    c.drawImage(logo, (BOYUT - lw) / 2, (BOYUT - lh) / 2, lw, lh);
   }
 }
 

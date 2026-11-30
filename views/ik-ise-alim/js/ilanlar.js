@@ -312,13 +312,14 @@ $(document).ready(function () {
                     c.drawImage(kaynak, 0, 0, N, N);
                     const bitir = (logo) => {
                         if (logo) {
-                            const kutu = Math.round(N * 0.22);
-                            const k0 = Math.round((N - kutu) / 2);
-                            c.fillStyle = '#fff'; c.fillRect(k0, k0, kutu, kutu);
-                            const ic = kutu * 0.76;
-                            const o = Math.min(ic / logo.width, ic / logo.height);
+                            const pay = Math.round(N * 0.015);
+                            let lw = N * 0.26;
+                            let lh = lw * logo.height / logo.width;
+                            if (lh > N * 0.22) { lw = lw * (N * 0.22) / lh; lh = N * 0.22; }
+                            c.fillStyle = '#fff';
+                            c.fillRect((N - lw) / 2 - pay, (N - lh) / 2 - pay, lw + 2 * pay, lh + 2 * pay);
                             c.imageSmoothingEnabled = true;
-                            c.drawImage(logo, (N - logo.width * o) / 2, (N - logo.height * o) / 2, logo.width * o, logo.height * o);
+                            c.drawImage(logo, (N - lw) / 2, (N - lh) / 2, lw, lh);
                         }
                         try { cb(tuval.toDataURL('image/png')); } catch (e) { cb(null); }
                     };

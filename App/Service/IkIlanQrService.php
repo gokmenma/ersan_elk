@@ -78,30 +78,25 @@ class IkIlanQrService
             return;
         }
 
-        $kutu = (int) round($boyut * 0.22);
-        $kenar = (int) round($kutu * 0.12);
-        $ic = $kutu - 2 * $kenar;
-        $oran = min($ic / imagesx($logo), $ic / imagesy($logo));
-        $lw = max(1, (int) round(imagesx($logo) * $oran));
-        $lh = max(1, (int) round(imagesy($logo) * $oran));
-
-        $x0 = (int) round(($boyut - $kutu) / 2);
+        $pay = (int) round($boyut * 0.015);
+        $lw = (int) round($boyut * 0.26);
+        $lh = (int) round($lw * imagesy($logo) / imagesx($logo));
+        $enFazlaYukseklik = (int) round($boyut * 0.22);
+        if ($lh > $enFazlaYukseklik) {
+            $lw = (int) round($lw * $enFazlaYukseklik / $lh);
+            $lh = $enFazlaYukseklik;
+        }
+        $lw = max(1, $lw);
+        $lh = max(1, $lh);
+        $kw = $lw + 2 * $pay;
+        $kh = $lh + 2 * $pay;
+        $kx = (int) round(($boyut - $kw) / 2);
+        $ky = (int) round(($boyut - $kh) / 2);
         $beyaz = imagecolorallocate($tuval, 255, 255, 255);
-        imagefilledrectangle($tuval, $x0, $x0, $x0 + $kutu - 1, $x0 + $kutu - 1, $beyaz);
+        imagefilledrectangle($tuval, $kx, $ky, $kx + $kw - 1, $ky + $kh - 1, $beyaz);
 
         imagealphablending($tuval, true);
-        imagecopyresampled(
-            $tuval,
-            $logo,
-            (int) round(($boyut - $lw) / 2),
-            (int) round(($boyut - $lh) / 2),
-            0,
-            0,
-            $lw,
-            $lh,
-            imagesx($logo),
-            imagesy($logo)
-        );
+        imagecopyresampled($tuval, $logo, $kx + $pay, $ky + $pay, 0, 0, $lw, $lh, imagesx($logo), imagesy($logo));
         imagedestroy($logo);
     }
 
