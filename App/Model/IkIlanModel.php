@@ -77,6 +77,10 @@ class IkIlanModel extends Model
         if ($site !== '' && preg_match('#^https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~/-]*)?$#', $site)) {
             return rtrim($site, '/') . '/kariyer/' . $token;
         }
+        $kok = self::linkKoku();
+        if (preg_match('#^(https?://)app\.([A-Za-z0-9.-]+)$#i', $kok, $e)) {
+            return $e[1] . $e[2] . '/kariyer/' . $token;
+        }
         return self::linkOlustur($token);
     }
 
