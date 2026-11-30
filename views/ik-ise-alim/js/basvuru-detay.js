@@ -79,6 +79,13 @@ $(document).ready(function () {
         b += bilgi('Maaş beklentisi', alanGoster('maas_beklentisi', d.maas_beklentisi), 'bx-lira', true, duzeltmeNotu('maas_beklentisi'));
         b += bilgi('Deneyim özeti', d.deneyim_ozet, 'bx-notepad', true, duzeltmeNotu('deneyim_ozet'));
         Object.keys(d.cevaplar || {}).forEach((soru) => { b += bilgi(soru, d.cevaplar[soru], 'bx-message-square-detail', true); });
+        (d.form_bolumleri || []).forEach((bolum) => {
+            b += `<div class="ik-tam border-top pt-3 mt-1"><div class="fw-bold font-size-13 text-uppercase text-muted">${esc(bolum.baslik)}</div></div>`;
+            (bolum.alanlar || []).forEach((a) => { b += bilgi(a.etiket, a.deger, 'bx-detail', (a.deger || '').length > 40); });
+            (bolum.tablolar || []).forEach((t) => {
+                b += `<div class="ik-tam"><div class="et mb-1">${esc(t.etiket)}</div><div class="table-responsive"><table class="table table-sm table-bordered mb-0 font-size-12"><thead><tr>${t.kolonlar.map((k) => `<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${t.satirlar.map((r) => `<tr>${r.map((h) => `<td>${esc(h)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+            });
+        });
         $('#adayBilgi').html(b);
 
         $('#cvAlani').html(d.cv_var

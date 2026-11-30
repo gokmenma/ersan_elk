@@ -4,6 +4,7 @@ require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use App\Helper\Security;
 use App\Model\IkIlanModel;
+use App\Service\IkBasvuruFormu;
 
 $dotenv = Dotenv\Dotenv::createImmutable(dirname(__DIR__, 2));
 $dotenv->safeLoad();
@@ -60,6 +61,7 @@ try {
             'firma_adi' => $ilan->firma_adi,
             'sorular' => $sorular,
             'soru_tanimlari' => $soruTanimlari,
+            'form_bolumleri' => IkBasvuruFormu::bolumler(IkBasvuruFormu::cozumle($ilan->form_alanlari ?? null)),
         ]]);
     }
 

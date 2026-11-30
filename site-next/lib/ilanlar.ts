@@ -17,11 +17,26 @@ function baseUrl(): string {
 
 export type Soru = { soru: string; tip: "kisa" | "uzun" | "secenek" | "cok"; secenekler: string[] };
 
+export type FormKolon = { anahtar: string; etiket: string; tip: "metin" | "secim"; maxlen: number; secenekler: string[] };
+export type FormOge = {
+  anahtar: string;
+  etiket: string;
+  tip: "metin" | "uzun" | "tarih" | "secim" | "tablo";
+  zorunlu: boolean;
+  ad: string;
+  maxlen: number;
+  secenekler: string[];
+  satir?: number;
+  kolonlar?: FormKolon[];
+};
+export type FormBolum = { anahtar: string; baslik: string; ogeler: FormOge[] };
+
 export type IlanDetay = Ilan & {
   gecerlilik_tarihi: string | null;
   firma_adi: string;
   sorular: string[];
   soru_tanimlari?: Soru[];
+  form_bolumleri?: FormBolum[];
 };
 
 export const TOKEN_DESENI = /^[a-f0-9]{48}$/;

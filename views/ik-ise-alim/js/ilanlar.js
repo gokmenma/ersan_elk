@@ -180,12 +180,45 @@ $(document).ready(function () {
         alan.val(mevcut + (mevcut && !mevcut.endsWith('\n') ? '\n' : '') + $(this).data('ekle')).trigger('focus');
     });
 
+    const formAlanlariUygula = (harita) => {
+        $('.fo-satir').each(function () {
+            const k = $(this).data('k');
+            const d = harita && harita[k];
+            const aktif = d ? !!d.aktif : true;
+            $(this).find('.fo-a').prop('checked', aktif);
+            $(this).find('.fo-z').prop('checked', aktif && (d ? !!d.zorunlu : $(this).closest('.fo-grup').data('grup') === 'kisisel')).prop('disabled', !aktif);
+            $(this).toggleClass('fo-kapali', !aktif);
+        });
+        formAlanlariYaz();
+    };
+    const formAlanlariYaz = () => {
+        const harita = {};
+        $('.fo-satir').each(function () {
+            const aktif = $(this).find('.fo-a').prop('checked');
+            harita[$(this).data('k')] = { a: aktif ? 1 : 0, z: aktif && $(this).find('.fo-z').prop('checked') ? 1 : 0 };
+        });
+        $('#form_alanlari').val(JSON.stringify(harita));
+    };
+    $('.fo-grup').on('change', '.fo-a', function () {
+        const $s = $(this).closest('.fo-satir');
+        const aktif = $(this).prop('checked');
+        $s.toggleClass('fo-kapali', !aktif);
+        $s.find('.fo-z').prop('disabled', !aktif);
+        if (!aktif) $s.find('.fo-z').prop('checked', false);
+        formAlanlariYaz();
+    });
+    $('.fo-grup').on('change', '.fo-z', formAlanlariYaz);
+    $('.fo-grup').on('click', '.fo-grup-ac, .fo-grup-kapat', function () {
+        const ac = $(this).hasClass('fo-grup-ac');
+        $(this).closest('.fo-grup').find('.fo-a').each(function () { $(this).prop('checked', ac).trigger('change'); });
+    });
+
     const adimGoster = (n) => {
-        adim = Math.min(3, Math.max(1, n));
+        adim = Math.min(4, Math.max(1, n));
         $('.ikm-panel').addClass('d-none').filter(`[data-adim="${adim}"]`).removeClass('d-none');
         $('.ikm-step').removeClass('active').filter(`[data-adim="${adim}"]`).addClass('active');
         $('#btnGeri').css('visibility', adim === 1 ? 'hidden' : 'visible');
-        $('#btnIleri').toggle(adim < 3);
+        $('#btnIleri').toggle(adim < 4);
     };
     $('.ikm-step').on('click', function () { adimGoster(parseInt($(this).data('adim'), 10)); });
     $('#btnIleri').on('click', function () { adimGoster(adim + 1); });
@@ -203,6 +236,7 @@ $(document).ready(function () {
         $('#ilan_id').val('');
         $('#durum').val('taslak').trigger('change.select2');
         sorular = [];
+        formAlanlariUygula(null);
         tipSec($('#yeniSoruTip'), 'kisa');
         $('#yeniSecenekWrap').addClass('d-none');
         $('#yeniSecenekler').val('');
@@ -224,6 +258,7 @@ $(document).ready(function () {
             $('#ilan_id').val(d.id);
             ['baslik', 'departman', 'gorev', 'calisma_yeri', 'aciklama', 'aranan_nitelikler', 'ai_kriterleri'].forEach((k) => $('#' + k).val(d[k] || ''));
             if (tarihFp) tarihFp.setDate(trTarih(d.gecerlilik_tarihi), false, 'd.m.Y'); else $('#gecerlilik_tarihi').val(trTarih(d.gecerlilik_tarihi));
+            formAlanlariUygula(d.form_alanlari);
             sorular = Array.isArray(d.sorular) ? d.sorular.map((q) => ({ soru: q.soru, tip: q.tip, secenekler: q.secenekler || [] })) : [];
             soruCiz();
             $('#durum').val(d.durum).trigger('change.select2');
@@ -243,6 +278,7 @@ $(document).ready(function () {
         if (!$('#baslik').val().trim()) { adimGoster(1); $('#baslik').addClass('is-invalid').trigger('focus'); return; }
         $('#baslik').removeClass('is-invalid');
         duzenlemeKaydet();
+        formAlanlariYaz();
         const tr = $('#gecerlilik_tarihi').val().trim();
         if (tr !== '' && !isoTarih(tr)) { adimGoster(1); Swal.fire('Uyarı', 'Son başvuru tarihi gg.aa.yyyy biçiminde olmalıdır.', 'warning'); return; }
         const veriDizi = $(this).serializeArray().map((o) => (o.name === 'gecerlilik_tarihi' ? { name: o.name, value: isoTarih(tr) } : o));

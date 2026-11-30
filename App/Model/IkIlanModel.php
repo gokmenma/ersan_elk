@@ -163,6 +163,7 @@ class IkIlanModel extends Model
             'aranan_nitelikler' => $veri['aranan_nitelikler'] !== '' ? $veri['aranan_nitelikler'] : null,
             'ai_kriterleri' => $veri['ai_kriterleri'] !== '' ? $veri['ai_kriterleri'] : null,
             'sorular' => $veri['sorular'],
+            'form_alanlari' => $veri['form_alanlari'] ?? null,
             'durum' => $veri['durum'],
             'gecerlilik_tarihi' => $veri['gecerlilik_tarihi'] !== '' ? $veri['gecerlilik_tarihi'] : null,
         ];
@@ -173,7 +174,7 @@ class IkIlanModel extends Model
             $stmt = $this->db->prepare("UPDATE {$this->table} SET
                 baslik = :baslik, departman = :departman, gorev = :gorev, calisma_yeri = :calisma_yeri,
                 aciklama = :aciklama, aranan_nitelikler = :aranan_nitelikler, ai_kriterleri = :ai_kriterleri,
-                sorular = :sorular, durum = :durum, gecerlilik_tarihi = :gecerlilik_tarihi
+                sorular = :sorular, form_alanlari = :form_alanlari, durum = :durum, gecerlilik_tarihi = :gecerlilik_tarihi
                 WHERE id = :id AND firma_id = :firma_id AND is_active = 1 AND deleted_at IS NULL");
             $stmt->execute($alanlar);
             return $id;
@@ -185,10 +186,10 @@ class IkIlanModel extends Model
         $alanlar['token_sifreli'] = Security::encrypt($token);
         $alanlar['olusturan_id'] = $userId > 0 ? $userId : null;
         $stmt = $this->db->prepare("INSERT INTO {$this->table}
-            (firma_id, baslik, departman, gorev, calisma_yeri, aciklama, aranan_nitelikler, ai_kriterleri, sorular,
+            (firma_id, baslik, departman, gorev, calisma_yeri, aciklama, aranan_nitelikler, ai_kriterleri, sorular, form_alanlari,
              durum, gecerlilik_tarihi, token_hash, token_sifreli, olusturan_id)
             VALUES (:firma_id, :baslik, :departman, :gorev, :calisma_yeri, :aciklama, :aranan_nitelikler, :ai_kriterleri,
-             :sorular, :durum, :gecerlilik_tarihi, :token_hash, :token_sifreli, :olusturan_id)");
+             :sorular, :form_alanlari, :durum, :gecerlilik_tarihi, :token_hash, :token_sifreli, :olusturan_id)");
         $stmt->execute($alanlar);
         return (int) $this->db->lastInsertId();
     }

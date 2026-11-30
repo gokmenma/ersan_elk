@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__, 1) . '/../Autoloader.php';
 use App\Helper\Form;
+use App\Service\IkBasvuruFormu;
 
 $maintitle = 'İşe Alım';
 $title = 'İş İlanları';
@@ -157,6 +158,13 @@ html[data-bs-theme="dark"] .ikm .wa-balon, [data-theme-preset="macos-dark"] .ikm
 .ikm .wa-zemin { background: #efe7dd; border-radius: 14px; padding: 16px; }
 html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm .wa-zemin { background: #0b141a; }
 .ikm .qr-kutu { width: 168px; height: 168px; border-radius: 14px; background: #fff; border: 1px solid #e3e8ef; display: flex; align-items: center; justify-content: center; padding: 8px; }
+.ikm .fo-grup { border: 1px solid var(--bs-border-color, #e3e8ef); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+.ikm .fo-baslik { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #74788d; background: var(--bs-secondary-bg, #f5f7fa); }
+.ikm .fo-toplu { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.ikm .fo-satir { display: flex; align-items: center; gap: 16px; padding: 7px 12px; border-top: 1px solid var(--bs-border-color, #eef1f5); font-size: 13.5px; }
+.ikm .fo-satir .fo-ad { flex: 1; min-width: 0; }
+.ikm .fo-satir .fo-sec { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap; font-size: 12.5px; }
+.ikm .fo-satir.fo-kapali .fo-ad { opacity: .5; text-decoration: line-through; }
 .ikm .qr-kutu-buyuk { width: 280px; height: 280px; }
 .ikm .qr-kutu img { width: 100%; height: 100%; image-rendering: pixelated; }
 </style>
@@ -168,14 +176,15 @@ html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm
                 <div class="ikm-ico bg-primary-subtle text-primary"><i class="bx bx-briefcase-alt-2"></i></div>
                 <div class="flex-grow-1">
                     <h5 class="mb-0 fw-bold" id="ikilanModalLabel">Yeni İlan</h5>
-                    <p class="text-muted font-size-12 mb-0">Üç kısa adımda ilanı hazırlayın; kaydedince başvuru bağlantısını paylaşabilirsiniz.</p>
+                    <p class="text-muted font-size-12 mb-0">Dört kısa adımda ilanı hazırlayın; kaydedince başvuru bağlantısını paylaşabilirsiniz.</p>
                 </div>
                 <button type="button" class="btn-close align-self-start" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
             <div class="ikm-steps" role="tablist">
                 <button type="button" class="ikm-step active" data-adim="1" role="tab"><span class="no">1</span><span class="tx">İlan Bilgileri<small>Başlık, yer, durum</small></span></button>
                 <button type="button" class="ikm-step" data-adim="2" role="tab"><span class="no">2</span><span class="tx">Aday Ekranı<small>Adayın göreceği içerik</small></span></button>
-                <button type="button" class="ikm-step" data-adim="3" role="tab"><span class="no">3</span><span class="tx">Yapay Zekâ<small>Kriter ve sorular</small></span></button>
+                <button type="button" class="ikm-step" data-adim="3" role="tab"><span class="no">3</span><span class="tx">Başvuru Formu<small>Alanlar ve zorunluluk</small></span></button>
+                <button type="button" class="ikm-step" data-adim="4" role="tab"><span class="no">4</span><span class="tx">Yapay Zekâ<small>Kriter ve sorular</small></span></button>
             </div>
             <form id="ikilanForm" novalidate>
                 <input type="hidden" name="action" value="ilan-kaydet">
@@ -200,6 +209,25 @@ html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm
                         </div>
                     </div>
                     <div class="ikm-panel d-none" data-adim="3">
+                        <input type="hidden" name="form_alanlari" id="form_alanlari" value="">
+                        <p class="ikm-hint mt-0 mb-3"><i class="bx bx-info-circle"></i> Adaya gösterilecek başvuru formu alanlarını seçin. "Göster" kapalıysa alan formda çıkmaz; "Zorunlu" açıksa aday doldurmadan başvuruyu gönderemez. Ad soyad ve telefon her zaman zorunludur.</p>
+                        <?php foreach (IkBasvuruFormu::katalog() as $grupAnahtar => $grup): ?>
+                            <div class="fo-grup" data-grup="<?= htmlspecialchars($grupAnahtar, ENT_QUOTES, 'UTF-8') ?>">
+                                <div class="fo-baslik">
+                                    <span><?= htmlspecialchars($grup['baslik'], ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span class="fo-toplu"><button type="button" class="btn btn-link btn-sm p-0 fo-grup-ac">Tümünü göster</button> · <button type="button" class="btn btn-link btn-sm p-0 fo-grup-kapat">Tümünü gizle</button></span>
+                                </div>
+                                <?php foreach ($grup['ogeler'] as $anahtar => $oge): ?>
+                                    <div class="fo-satir" data-k="<?= htmlspecialchars($anahtar, ENT_QUOTES, 'UTF-8') ?>">
+                                        <span class="fo-ad"><?= htmlspecialchars($oge['etiket'], ENT_QUOTES, 'UTF-8') ?><?php if ($oge['tip'] === 'tablo'): ?> <small class="text-muted">(çok satırlı)</small><?php endif; ?></span>
+                                        <label class="fo-sec"><input type="checkbox" class="form-check-input fo-a" checked> Göster</label>
+                                        <label class="fo-sec"><input type="checkbox" class="form-check-input fo-z"> Zorunlu</label>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="ikm-panel d-none" data-adim="4">
                         <div class="ikm-sec mb-2">Yapay zekâ değerlendirme kriterleri <span class="text-muted text-lowercase fw-normal">(adaya gösterilmez)</span></div>
                         <?= Form::FormFloatTextarea("ai_kriterleri", "", "Zorunlu: C sınıfı ehliyet, 2 yıl saha deneyimi. Artı: AG/OG tecrübesi", "Değerlendirme kriterleri", "cpu", "form-control", false, "110px") ?>
                         <div class="d-flex flex-wrap gap-2 mt-2">

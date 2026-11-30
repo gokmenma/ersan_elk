@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { Soru } from "@/lib/ilanlar";
+import type { FormBolum, Soru } from "@/lib/ilanlar";
+import BasvuruEkAlanlar from "@/components/BasvuruEkAlanlar";
 
 const EGITIMLER = ["İlkokul", "Ortaokul", "Lise", "Meslek Lisesi", "Ön Lisans", "Lisans", "Yüksek Lisans"];
-const EHLIYETLER = ["Yok", "B", "C", "D", "E", "A2", "B ve C", "B ve E"];
 const MAKS_DOSYA = 8 * 1024 * 1024;
 
 const alanSinifi =
@@ -43,7 +43,15 @@ function Bolum({ baslik, children }: { baslik: string; children: React.ReactNode
   );
 }
 
-export default function BasvuruFormu({ token, sorular }: { token: string; sorular: Soru[] }) {
+export default function BasvuruFormu({
+  token,
+  sorular,
+  formBolumleri,
+}: {
+  token: string;
+  sorular: Soru[];
+  formBolumleri: FormBolum[];
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   const acilis = useRef(0);
   const [hata, setHata] = useState("");
@@ -176,9 +184,6 @@ export default function BasvuruFormu({ token, sorular }: { token: string; sorula
           <Alan etiket="E-posta">
             <input className={alanSinifi} type="email" name="email" maxLength={190} autoComplete="email" />
           </Alan>
-          <Alan etiket="Doğum Tarihi">
-            <input className={alanSinifi} type="date" name="dogum_tarihi" />
-          </Alan>
           <Alan etiket="Yaşadığınız Şehir" zorunlu>
             <input
               className={alanSinifi}
@@ -241,16 +246,6 @@ export default function BasvuruFormu({ token, sorular }: { token: string; sorula
               ))}
             </select>
           </Alan>
-          <Alan etiket="Ehliyet">
-            <select className={alanSinifi} name="ehliyet" defaultValue="">
-              <option value="">Seçiniz</option>
-              {EHLIYETLER.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
-          </Alan>
           <Alan etiket="Toplam Deneyim (yıl)">
             <input className={alanSinifi} type="number" name="deneyim_yili" inputMode="decimal" min={0} max={60} step={0.5} />
           </Alan>
@@ -275,6 +270,8 @@ export default function BasvuruFormu({ token, sorular }: { token: string; sorula
           />
         </Alan>
       </Bolum>
+
+      <BasvuruEkAlanlar bolumler={formBolumleri} Bolum={Bolum} />
 
       {sorular.length > 0 && (
         <Bolum baslik="Pozisyona Özel Sorular">

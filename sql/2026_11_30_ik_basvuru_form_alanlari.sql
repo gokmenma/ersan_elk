@@ -1,0 +1,5 @@
+ALTER TABLE ik_ilanlar
+    ADD COLUMN IF NOT EXISTS form_alanlari TEXT NULL;
+
+ALTER TABLE ik_basvurular
+    ADD COLUMN IF NOT EXISTS form_verisi MEDIUMTEXT NULL;

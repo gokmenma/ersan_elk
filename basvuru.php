@@ -5,6 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/Autoloader.php';
 
 use App\Model\IkIlanModel;
+use App\Service\IkBasvuruFormu;
 
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
@@ -30,6 +31,7 @@ if (!$ilan) {
     }
     $_SESSION['ik_basvuru_form_zamani'] = time();
     $sorular = IkIlanModel::sorulariCoz($ilan->sorular ?? '');
+    $formBolumleri = IkBasvuruFormu::bolumler(IkBasvuruFormu::cozumle($ilan->form_alanlari ?? null));
 }
 
 $egitimler = ['İlkokul', 'Ortaokul', 'Lise', 'Meslek Lisesi', 'Ön Lisans', 'Lisans', 'Yüksek Lisans'];
@@ -76,6 +78,10 @@ $ehliyetler = ['Yok', 'B', 'C', 'D', 'E', 'A2', 'B ve C', 'B ve E'];
         .secenek { display:inline-flex; align-items:center; gap:8px; border:1.5px solid var(--line); border-radius:12px; padding:10px 14px; min-height:44px; cursor:pointer; background:var(--card); }
         .secenek:has(input:checked) { border-color:var(--brand); background:var(--brand-soft); }
         .secenek input { width:auto; min-height:0; margin:0; }
+        .ek-satir { border:1.5px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px; }
+        .ek-satir .et { margin-top:8px; }
+        .ek-satir .et:first-child { margin-top:0; }
+        .ek-ekle { margin-top:8px; background:transparent; border:1.5px dashed var(--line); border-radius:12px; padding:10px 14px; min-height:44px; cursor:pointer; color:var(--muted); font:inherit; }
         .secenekler.gecersiz { outline:2px solid var(--err); outline-offset:4px; border-radius:12px; }
         input:focus, select:focus, textarea:focus { outline:0; border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft); }
         input.gecersiz, select.gecersiz, textarea.gecersiz { border-color:var(--err); background:var(--err-soft); }
@@ -147,10 +153,7 @@ $ehliyetler = ['Yok', 'B', 'C', 'D', 'E', 'A2', 'B ve C', 'B ve E'];
                 <div class="alan"><label class="et" for="telefon">Cep Telefonu <b>*</b></label><input type="tel" id="telefon" name="telefon" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="05xx xxx xx xx" required></div>
                 <div class="alan"><label class="et" for="email">E-posta</label><input type="email" id="email" name="email" maxlength="190" autocomplete="email"></div>
             </div>
-            <div class="row2">
-                <div class="alan"><label class="et" for="dogum_tarihi">Doğum Tarihi</label><input type="date" id="dogum_tarihi" name="dogum_tarihi"></div>
-                <div class="alan"><label class="et" for="sehir">Yaşadığınız Şehir <b>*</b></label><input type="text" id="sehir" name="sehir" maxlength="100" autocomplete="address-level2" required></div>
-            </div>
+            <div class="alan"><label class="et" for="sehir">Yaşadığınız Şehir <b>*</b></label><input type="text" id="sehir" name="sehir" maxlength="100" autocomplete="address-level2" required></div>
             <div class="alan" style="margin-top:14px">
                 <label class="et">Vesikalık fotoğraf</label>
                 <label class="yukle" id="fotoKutu">
@@ -173,10 +176,6 @@ $ehliyetler = ['Yok', 'B', 'C', 'D', 'E', 'A2', 'B ve C', 'B ve E'];
                     <select id="egitim" name="egitim" required><option value="">Seçiniz</option>
                         <?php foreach ($egitimler as $g): ?><option value="<?= $e($g) ?>"><?= $e($g) ?></option><?php endforeach; ?>
                     </select></div>
-                <div class="alan"><label class="et" for="ehliyet">Ehliyet</label>
-                    <select id="ehliyet" name="ehliyet"><option value="">Seçiniz</option>
-                        <?php foreach ($ehliyetler as $g): ?><option value="<?= $e($g) ?>"><?= $e($g) ?></option><?php endforeach; ?>
-                    </select></div>
             </div>
             <div class="row2">
                 <div class="alan"><label class="et" for="deneyim_yili">Toplam Deneyim (yıl)</label><input type="number" id="deneyim_yili" name="deneyim_yili" inputmode="decimal" min="0" max="60" step="0.5"></div>
@@ -185,6 +184,47 @@ $ehliyetler = ['Yok', 'B', 'C', 'D', 'E', 'A2', 'B ve C', 'B ve E'];
             <div class="alan"><label class="et" for="deneyim_ozet">Deneyiminizi kısaca anlatın <b>*</b></label><textarea id="deneyim_ozet" name="deneyim_ozet" maxlength="3000" required></textarea><div class="ip">Daha önce çalıştığınız yerler, yaptığınız işler, sahip olduğunuz belgeler.</div></div>
             <div class="alan"><label class="et" for="ise_baslama">Ne zaman işe başlayabilirsiniz?</label><input type="text" id="ise_baslama" name="ise_baslama" maxlength="100" placeholder="Hemen / 15 gün sonra ..."></div>
         </div>
+
+        <?php foreach ($formBolumleri as $bolum): ?>
+        <div class="card">
+            <h2><span class="ico">📋</span> <?= $e($bolum['baslik']) ?></h2>
+            <?php foreach ($bolum['ogeler'] as $oge): ?>
+                <?php $kimlik = 'ek_' . $oge['anahtar']; $zor = $oge['zorunlu']; ?>
+                <?php if ($oge['tip'] === 'tablo'): ?>
+                    <div class="alan ek-tablo" data-maks="<?= (int) $oge['satir'] ?>">
+                        <span class="et"><?= $e($oge['etiket']) ?><?= $zor ? ' <b>*</b>' : '' ?></span>
+                        <?php for ($r = 0; $r < $oge['satir']; $r++): ?>
+                            <div class="ek-satir"<?= $r > 0 ? ' hidden' : '' ?>>
+                                <?php foreach ($oge['kolonlar'] as $ci => $kol): ?>
+                                    <?php $ad = $oge['ad'] . '[' . $r . '][' . $kol['anahtar'] . ']'; ?>
+                                    <label class="et"><?= $e($kol['etiket']) ?></label>
+                                    <?php if ($kol['tip'] === 'secim'): ?>
+                                        <select name="<?= $e($ad) ?>"<?= $r > 0 ? ' disabled' : '' ?>><option value="">Seçiniz</option>
+                                            <?php foreach ($kol['secenekler'] as $sc): ?><option value="<?= $e($sc) ?>"><?= $e($sc) ?></option><?php endforeach; ?>
+                                        </select>
+                                    <?php else: ?>
+                                        <input type="text" name="<?= $e($ad) ?>" maxlength="<?= (int) $kol['maxlen'] ?>"<?= $r > 0 ? ' disabled' : '' ?><?= ($zor && $r === 0 && $ci === 0) ? ' required' : '' ?>>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endfor; ?>
+                        <button type="button" class="ek-ekle">+ Satır ekle</button>
+                    </div>
+                <?php elseif ($oge['tip'] === 'secim'): ?>
+                    <div class="alan"><label class="et" for="<?= $e($kimlik) ?>"><?= $e($oge['etiket']) ?><?= $zor ? ' <b>*</b>' : '' ?></label>
+                        <select id="<?= $e($kimlik) ?>" name="<?= $e($oge['ad']) ?>"<?= $zor ? ' required' : '' ?>><option value="">Seçiniz</option>
+                            <?php foreach ($oge['secenekler'] as $sc): ?><option value="<?= $e($sc) ?>"><?= $e($sc) ?></option><?php endforeach; ?>
+                        </select></div>
+                <?php elseif ($oge['tip'] === 'tarih'): ?>
+                    <div class="alan"><label class="et" for="<?= $e($kimlik) ?>"><?= $e($oge['etiket']) ?><?= $zor ? ' <b>*</b>' : '' ?></label><input type="date" id="<?= $e($kimlik) ?>" name="<?= $e($oge['ad']) ?>"<?= $zor ? ' required' : '' ?>></div>
+                <?php elseif ($oge['tip'] === 'uzun'): ?>
+                    <div class="alan"><label class="et" for="<?= $e($kimlik) ?>"><?= $e($oge['etiket']) ?><?= $zor ? ' <b>*</b>' : '' ?></label><textarea id="<?= $e($kimlik) ?>" name="<?= $e($oge['ad']) ?>" maxlength="<?= (int) $oge['maxlen'] ?>" style="min-height:80px"<?= $zor ? ' required' : '' ?>></textarea></div>
+                <?php else: ?>
+                    <div class="alan"><label class="et" for="<?= $e($kimlik) ?>"><?= $e($oge['etiket']) ?><?= $zor ? ' <b>*</b>' : '' ?></label><input type="text" id="<?= $e($kimlik) ?>" name="<?= $e($oge['ad']) ?>" maxlength="<?= (int) $oge['maxlen'] ?>"<?= $zor ? ' required' : '' ?>></div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+        <?php endforeach; ?>
 
         <?php if ($sorular): ?>
         <div class="card">
@@ -289,6 +329,19 @@ $ehliyetler = ['Yok', 'B', 'C', 'D', 'E', 'A2', 'B ve C', 'B ve E'];
         document.getElementById('cvKaldir').addEventListener('click', function () { cv.value = ''; cv.dispatchEvent(new Event('change')); });
 
         form.addEventListener('input', function (ev) { ev.target.classList.remove('gecersiz'); });
+        document.querySelectorAll('.ek-tablo').forEach(function (tablo) {
+            var maks = parseInt(tablo.getAttribute('data-maks'), 10) || 1;
+            var dugme = tablo.querySelector('.ek-ekle');
+            var guncelle = function () { dugme.hidden = tablo.querySelectorAll('.ek-satir:not([hidden])').length >= maks; };
+            dugme.addEventListener('click', function () {
+                var gizli = tablo.querySelector('.ek-satir[hidden]');
+                if (!gizli) return;
+                gizli.hidden = false;
+                gizli.querySelectorAll('input, select').forEach(function (el) { el.disabled = false; });
+                guncelle();
+            });
+            guncelle();
+        });
 
         form.addEventListener('submit', function (ev) {
             ev.preventDefault();

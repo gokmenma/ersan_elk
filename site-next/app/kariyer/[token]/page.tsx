@@ -92,6 +92,7 @@ export default async function BasvuruPage({ params }: Params) {
 
             <BasvuruFormu
               token={token}
+              formBolumleri={ilan.form_bolumleri ?? []}
               sorular={ilan.soru_tanimlari ?? ilan.sorular.map((soru) => ({ soru, tip: "uzun" as const, secenekler: [] }))}
             />
           </div>

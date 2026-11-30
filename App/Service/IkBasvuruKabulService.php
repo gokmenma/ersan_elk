@@ -71,8 +71,12 @@ class IkBasvuruKabulService
                 throw new DomainException('Aydınlatma metnini onaylamanız gerekir.', 422);
             }
 
+            $formCfg = IkBasvuruFormu::cozumle($ilan->form_alanlari ?? null);
             $dogumTarihi = null;
-            $dt = trim((string) ($post['dogum_tarihi'] ?? ''));
+            $dt = !empty($formCfg['dogum_tarihi']['aktif']) ? trim((string) ($post['dogum_tarihi'] ?? '')) : '';
+            if ($dt === '' && !empty($formCfg['dogum_tarihi']['zorunlu'])) {
+                throw new DomainException('Doğum tarihi zorunludur.', 422);
+            }
             if ($dt !== '') {
                 $d = DateTime::createFromFormat('Y-m-d', $dt);
                 if (!$d || $d->format('Y-m-d') !== $dt || $d > new DateTime('-15 years') || $d < new DateTime('-90 years')) {
@@ -80,6 +84,15 @@ class IkBasvuruKabulService
                 }
                 $dogumTarihi = $dt;
             }
+
+            $ehliyetDegeri = !empty($formCfg['ehliyet']['aktif']) ? $metin('ehliyet', 50) : '';
+            if ($ehliyetDegeri === '' && !empty($formCfg['ehliyet']['zorunlu'])) {
+                throw new DomainException('Ehliyet bilgisi zorunludur.', 422);
+            }
+            if ($ehliyetDegeri !== '' && !in_array($ehliyetDegeri, IkBasvuruFormu::ehliyetler(), true)) {
+                throw new DomainException('Ehliyet için listeden seçim yapın.', 422);
+            }
+            $formVerisi = IkBasvuruFormu::topla($post, $formCfg);
 
             $deneyimYili = ($post['deneyim_yili'] ?? '') !== '' ? round((float) $post['deneyim_yili'], 1) : null;
             if ($deneyimYili !== null && ($deneyimYili < 0 || $deneyimYili > 60)) {
@@ -174,10 +187,11 @@ class IkBasvuruKabulService
                 'egitim' => $egitim,
                 'deneyim_yili' => $deneyimYili,
                 'deneyim_ozet' => $deneyimOzet,
-                'ehliyet' => $metin('ehliyet', 50) ?: null,
+                'ehliyet' => $ehliyetDegeri !== '' ? $ehliyetDegeri : null,
                 'maas_beklentisi' => $maas,
                 'ise_baslama' => $metin('ise_baslama', 100) ?: null,
                 'cevaplar' => $cevaplar ? json_encode($cevaplar, JSON_UNESCAPED_UNICODE) : null,
+                'form_verisi' => $formVerisi ? json_encode($formVerisi, JSON_UNESCAPED_UNICODE) : null,
                 'cv_dosya' => $kayitliDosya,
                 'cv_mime' => $cvMime,
                 'cv_metin' => $cvMetin !== '' ? $cvMetin : null,
@@ -204,7 +218,7 @@ class IkBasvuruKabulService
                     'egitim' => $egitim,
                     'deneyim_yili' => $deneyimYili,
                     'deneyim_ozet' => $deneyimOzet,
-                    'ehliyet' => $metin('ehliyet', 50),
+                    'ehliyet' => $ehliyetDegeri,
                     'maas_beklentisi' => $maas,
                     'ise_baslama' => $metin('ise_baslama', 100),
                     'cevaplar' => $cevaplar,

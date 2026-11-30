@@ -16,6 +16,7 @@ use App\Service\Gate;
 use App\Service\IkAdayBildirimService;
 use App\Service\IkBasvuruAiService;
 use App\Service\IkBasvuruDonusturService;
+use App\Service\IkBasvuruFormu;
 use App\Service\IkIlanQrService;
 
 $action = (string) ($_POST['action'] ?? $_GET['action'] ?? '');
@@ -108,6 +109,7 @@ try {
                 'aranan_nitelikler' => $ilan->aranan_nitelikler,
                 'ai_kriterleri' => $ilan->ai_kriterleri,
                 'sorular' => $sorular,
+                'form_alanlari' => IkBasvuruFormu::cozumle($ilan->form_alanlari ?? null),
                 'durum' => $ilan->durum,
                 'gecerlilik_tarihi' => $ilan->gecerlilik_tarihi ? substr((string) $ilan->gecerlilik_tarihi, 0, 10) : '',
             ]]);
@@ -167,6 +169,7 @@ try {
                 'aranan_nitelikler' => $metin('aranan_nitelikler', 3000),
                 'ai_kriterleri' => $metin('ai_kriterleri', 3000),
                 'sorular' => $sorular ? json_encode($sorular, JSON_UNESCAPED_UNICODE) : null,
+                'form_alanlari' => IkBasvuruFormu::temizle($_POST['form_alanlari'] ?? ''),
                 'durum' => $durum,
                 'gecerlilik_tarihi' => $gecerlilik,
             ], $firmaId, $userId);
@@ -317,6 +320,7 @@ try {
                 'ai_mulakat_sorulari' => $jsonAlan($b->ai_mulakat_sorulari),
                 'ai_tarihi' => $b->ai_tarihi,
                 'ik_notu' => $b->ik_notu,
+                'form_bolumleri' => IkBasvuruFormu::gosterim($b->form_verisi ?? null),
                 'personel_id' => $b->personel_id ? Security::encrypt((int) $b->personel_id) : null,
                 'created_at' => $b->created_at,
                 'olaylar' => $olaylar,

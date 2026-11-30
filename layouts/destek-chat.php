@@ -876,6 +876,7 @@ if (!empty($_yetkiliKullanicilar)) {
         panelOpen: false,
         panelMinimized: false,
         openWindows: {},
+        openingWindows: {},
         pollInterval: null,
         pollInFlight: false,
         pollingEnabled: false,
@@ -1033,6 +1034,7 @@ if (!empty($_yetkiliKullanicilar)) {
             this.panelMinimized = false;
             document.getElementById('achat-panel').classList.add('show');
             document.getElementById('achat-panel').classList.remove('minimized');
+            this.repositionWindows();
             this.refreshConversations();
             this.restartPolling(3000);
         },
@@ -1040,6 +1042,7 @@ if (!empty($_yetkiliKullanicilar)) {
         closePanel() {
             this.panelOpen = false;
             document.getElementById('achat-panel').classList.remove('show');
+            this.repositionWindows();
             this.restartPolling(15000);
         },
 
@@ -1225,6 +1228,8 @@ if (!empty($_yetkiliKullanicilar)) {
                 }
                 return;
             }
+            if (this.openingWindows[konusmaId]) return;
+            this.openingWindows[konusmaId] = true;
 
             // Mesajları yükle
             try {
@@ -1243,10 +1248,8 @@ if (!empty($_yetkiliKullanicilar)) {
                 const messages = response.messages || [];
 
                 // Pencere pozisyonu hesapla
-                const panelRight = 24 + 390; // panel genişliği + sağ boşluk
-                const winWidth = 350;
                 const existingCount = Object.keys(this.openWindows).length;
-                const rightPos = panelRight + (existingCount * (winWidth + 10));
+                const rightPos = this.getWindowRight(existingCount);
 
                 // Pencere oluştur
                 this.createChatWindow(konusmaId, conv, messages, rightPos);
@@ -1266,6 +1269,8 @@ if (!empty($_yetkiliKullanicilar)) {
                 this.refreshConversations();
             } catch (e) {
                 console.error('Open chat window error:', e);
+            } finally {
+                delete this.openingWindows[konusmaId];
             }
         },
 
@@ -1534,14 +1539,17 @@ if (!empty($_yetkiliKullanicilar)) {
             this.restartPolling(this.panelOpen ? 3000 : 15000);
         },
 
+        getWindowRight(index) {
+            const base = this.panelOpen ? 24 + 380 + 10 : 24;
+            return base + (index * (340 + 10));
+        },
+
         repositionWindows() {
-            const panelRight = 24 + 390;
-            const winWidth = 350;
             let i = 0;
             for (const id in this.openWindows) {
                 const win = document.getElementById(`achat-win-${id}`);
                 if (win) {
-                    win.style.right = (panelRight + (i * (winWidth + 10))) + 'px';
+                    win.style.right = this.getWindowRight(i) + 'px';
                     i++;
                 }
             }
