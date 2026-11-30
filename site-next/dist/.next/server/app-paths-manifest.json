@@ -10,9 +10,9 @@
   "/iletisim/page": "app/iletisim/page.js",
   "/kariyer/[token]/page": "app/kariyer/[token]/page.js",
   "/hizmetlerimiz/[slug]/page": "app/hizmetlerimiz/[slug]/page.js",
+  "/projeler/[slug]/page": "app/projeler/[slug]/page.js",
   "/projeler/page": "app/projeler/page.js",
-  "/kariyer/page": "app/kariyer/page.js",
-  "/page": "app/page.js",
   "/referanslar/page": "app/referanslar/page.js",
-  "/projeler/[slug]/page": "app/projeler/[slug]/page.js"
+  "/page": "app/page.js",
+  "/kariyer/page": "app/kariyer/page.js"
 }

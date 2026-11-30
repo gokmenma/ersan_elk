@@ -10,9 +10,9 @@
   "/iletisim/page": "/iletisim",
   "/kariyer/[token]/page": "/kariyer/[token]",
   "/hizmetlerimiz/[slug]/page": "/hizmetlerimiz/[slug]",
+  "/projeler/[slug]/page": "/projeler/[slug]",
   "/projeler/page": "/projeler",
-  "/kariyer/page": "/kariyer",
-  "/page": "/",
   "/referanslar/page": "/referanslar",
-  "/projeler/[slug]/page": "/projeler/[slug]"
+  "/page": "/",
+  "/kariyer/page": "/kariyer"
 }

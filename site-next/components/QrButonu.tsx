@@ -37,13 +37,14 @@ export default function QrButonu({ token, baslik }: { token: string; baslik: str
         <div className="p-6 text-center">
           <h3 className="font-display text-xl font-extrabold uppercase text-ink">{baslik}</h3>
           <p className="mt-1 text-sm text-neutral-500">Telefonunuzla okutarak ilana ulaşın.</p>
-          <div className="mx-auto mt-4 flex h-64 w-64 items-center justify-center rounded-ui border border-neutral-200 bg-white p-1">
+          <div className="relative mx-auto mt-4 flex min-h-64 w-64 items-center justify-center rounded-ui border border-neutral-200 bg-white p-1">
             {acildi && (
               <QrCanvas
                 ref={tuval}
                 url={`${window.location.origin}/kariyer/${token}`}
                 etiket={`${baslik} ilanı QR kodu`}
-                className="h-full w-full"
+                baslik={baslik}
+                className="h-auto w-full"
               />
             )}
           </div>

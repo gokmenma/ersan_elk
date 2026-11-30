@@ -228,7 +228,7 @@ $ehliyetler = ['Yok', 'B', 'C', 'D', 'E', 'A2', 'B ve C', 'B ve E'];
 
         <?php if ($sorular): ?>
         <div class="card">
-            <h2><span class="ico">💬</span> Pozisyona özel sorular</h2>
+            <h2><span class="ico">💬</span> Sorular</h2>
             <?php foreach ($sorular as $i => $tanim): ?>
                 <div class="alan">
                     <?php if ($tanim['tip'] === 'secenek' && count($tanim['secenekler']) <= 5): ?>

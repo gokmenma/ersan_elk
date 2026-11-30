@@ -370,6 +370,43 @@ $(document).ready(function () {
         });
     };
 
+    const baslikEkle = (qrUrl, baslik, cb) => {
+        const img = new Image();
+        img.onerror = () => cb(qrUrl);
+        img.onload = () => {
+            try {
+                const W = img.naturalWidth || 1200;
+                const alan = Math.round(W * 0.2);
+                const tuval = document.createElement('canvas');
+                tuval.width = W; tuval.height = W + alan;
+                const c = tuval.getContext('2d');
+                c.fillStyle = '#fff'; c.fillRect(0, 0, W, W + alan);
+                c.drawImage(img, 0, 0, W, W);
+                const aile = getComputedStyle(document.body).fontFamily || 'Arial, sans-serif';
+                const metin = String(baslik || '').toLocaleUpperCase('tr-TR');
+                let boy = Math.round(W * 0.06);
+                let satirlar = [];
+                const sar = () => {
+                    c.font = `700 ${boy}px ${aile}`;
+                    const kelimeler = metin.split(/\s+/).filter(Boolean);
+                    const out = []; let satir = '';
+                    kelimeler.forEach((k) => { const t = satir ? satir + ' ' + k : k; if (c.measureText(t).width <= W * 0.9 || !satir) satir = t; else { out.push(satir); satir = k; } });
+                    if (satir) out.push(satir);
+                    return out;
+                };
+                satirlar = sar();
+                while ((satirlar.length > 2 || satirlar.some((s) => c.measureText(s).width > W * 0.92)) && boy > W * 0.034) { boy -= 2; satirlar = sar(); }
+                satirlar = satirlar.slice(0, 2);
+                c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                const satirYuk = boy * 1.2;
+                const ilkY = W + alan / 2 - ((satirlar.length - 1) * satirYuk) / 2;
+                satirlar.forEach((s, i) => c.fillText(s, W / 2, ilkY + i * satirYuk));
+                cb(tuval.toDataURL('image/png'));
+            } catch (e) { cb(qrUrl); }
+        };
+        img.src = qrUrl;
+    };
+
     $('#ikilanTable tbody').on('click', '.btn-ilan-qr', function () {
         const baslik = tablo.row($(this).closest('tr')).data().baslik;
         const id = $(this).data('id');
@@ -390,7 +427,7 @@ $(document).ready(function () {
                 if (res.status !== 'success' || !res.data.link) { $('#qrBuyukYok').text('QR oluşturulamadı.'); return; }
                 $('#qrYayindaDegil').toggleClass('d-none', !!res.data.yayinda);
                 logoluQrUret(res.data.qr_link || res.data.link, 'assets/images/logo.png', (url) => {
-                    if (url) goster({ qr: url, dosya_adi: dosyaAdiUret(baslik), link: res.data.link });
+                    if (url) baslikEkle(url, baslik, (son) => goster({ qr: son, dosya_adi: dosyaAdiUret(baslik), link: res.data.link }));
                     else $('#qrBuyukYok').text('QR oluşturulamadı. Bağlantıyı kopyalayıp bir QR aracıyla üretebilirsiniz.');
                 });
             }, 'json').fail(() => $('#qrBuyukYok').text('QR oluşturulamadı.'));
@@ -399,7 +436,7 @@ $(document).ready(function () {
         $.post(API, { action: 'ilan-qr', id: id }, function (res) {
             if (res.status === 'success' && res.data.qr) {
                 $('#qrYayindaDegil').toggleClass('d-none', !!res.data.yayinda);
-                goster(res.data);
+                baslikEkle(res.data.qr, baslik, (son) => goster(Object.assign({}, res.data, { qr: son })));
             } else {
                 yedekYol();
             }

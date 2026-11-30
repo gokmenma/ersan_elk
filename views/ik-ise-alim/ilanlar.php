@@ -165,7 +165,7 @@ html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm
 .ikm .fo-satir .fo-ad { flex: 1; min-width: 0; }
 .ikm .fo-satir .fo-sec { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap; font-size: 12.5px; }
 .ikm .fo-satir.fo-kapali .fo-ad { opacity: .5; text-decoration: line-through; }
-.ikm .qr-kutu-buyuk { width: 280px; height: 280px; }
+.ikm .qr-kutu-buyuk { width: 280px; min-height: 280px; height: auto; }
 .ikm .qr-kutu img { width: 100%; height: 100%; image-rendering: pixelated; }
 </style>
 
@@ -238,7 +238,7 @@ html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm
                         </div>
                         <p class="ikm-hint">Puanlama yalnızca buna ve ilan niteliklerine göre yapılır; sonuç sadece öneridir. Ehliyet sınıfları kapsayıcı değerlendirilir (E sınıfı C'yi kapsar).</p>
                         <div class="d-flex align-items-center justify-content-between mt-4 mb-2">
-                            <div class="ikm-sec m-0">Pozisyona özel sorular <span class="text-muted text-lowercase fw-normal">(adaya sorulur)</span></div>
+                            <div class="ikm-sec m-0">Sorular <span class="text-muted text-lowercase fw-normal">(adaya sorulur)</span></div>
                             <span class="badge bg-primary-subtle text-primary rounded-pill" id="soruSayac">0 soru</span>
                         </div>
                         <div id="soruListe"></div>

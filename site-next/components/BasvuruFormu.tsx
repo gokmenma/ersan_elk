@@ -274,7 +274,7 @@ export default function BasvuruFormu({
       <BasvuruEkAlanlar bolumler={formBolumleri} Bolum={Bolum} />
 
       {sorular.length > 0 && (
-        <Bolum baslik="Pozisyona Özel Sorular">
+        <Bolum baslik="Sorular">
           {sorular.map((tanim, i) => (
             <Alan key={i} etiket={tanim.soru} zorunlu>
               {tanim.tip === "cok" ? (
