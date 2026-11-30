@@ -6,13 +6,13 @@
   "/api/kariyer/basvuru/route": "/api/kariyer/basvuru",
   "/sitemap.xml/route": "/sitemap.xml",
   "/hizmetlerimiz/page": "/hizmetlerimiz",
-  "/hizmetlerimiz/[slug]/page": "/hizmetlerimiz/[slug]",
   "/iletisim/page": "/iletisim",
   "/hakkimizda/page": "/hakkimizda",
-  "/kariyer/page": "/kariyer",
-  "/page": "/",
-  "/referanslar/page": "/referanslar",
   "/kariyer/[token]/page": "/kariyer/[token]",
+  "/hizmetlerimiz/[slug]/page": "/hizmetlerimiz/[slug]",
   "/projeler/[slug]/page": "/projeler/[slug]",
-  "/projeler/page": "/projeler"
+  "/referanslar/page": "/referanslar",
+  "/kariyer/page": "/kariyer",
+  "/projeler/page": "/projeler",
+  "/page": "/"
 }

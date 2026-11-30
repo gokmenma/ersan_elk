@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import BasvuruFormu from "@/components/BasvuruFormu";
 import IlanGoruntulemeSayaci from "@/components/IlanGoruntulemeSayaci";
 import PageHero from "@/components/PageHero";
-import QrKarti from "@/components/QrKarti";
 import { ilanGetir } from "@/lib/ilanlar";
 
 export const revalidate = 60;
@@ -89,7 +88,6 @@ export default async function BasvuruPage({ params }: Params) {
                   </ul>
                 </div>
               )}
-              <QrKarti token={token} baslik={ilan.baslik} />
             </aside>
 
             <BasvuruFormu
