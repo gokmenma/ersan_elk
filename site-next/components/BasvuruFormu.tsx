@@ -85,12 +85,15 @@ export default function BasvuruFormu({ token, sorular }: { token: string; sorula
     const form = ev.currentTarget;
     setHata("");
 
-    const gecersiz = Array.from(form.querySelectorAll<HTMLInputElement>(":invalid"));
+    const gecersiz = Array.from(form.querySelectorAll<HTMLElement>(":invalid"));
     form.querySelectorAll("[data-hata]").forEach((el) => el.removeAttribute("data-hata"));
+    form.querySelectorAll<HTMLElement>("[data-cok]").forEach((grup) => {
+      if (!grup.querySelector("input:checked")) gecersiz.push(grup);
+    });
     if (gecersiz.length > 0) {
       gecersiz.forEach((el) => el.setAttribute("data-hata", "true"));
       gecersiz[0].scrollIntoView({ behavior: "smooth", block: "center" });
-      gecersiz[0].focus({ preventScroll: true });
+      gecersiz[0].focus?.({ preventScroll: true });
       setHata("Lütfen işaretli zorunlu alanları doldurun.");
       return;
     }
@@ -137,7 +140,11 @@ export default function BasvuruFormu({ token, sorular }: { token: string; sorula
     <form
       ref={formRef}
       onSubmit={gonder}
-      onInput={(e) => (e.target as HTMLElement).removeAttribute("data-hata")}
+      onInput={(e) => {
+        const hedef = e.target as HTMLElement;
+        hedef.removeAttribute("data-hata");
+        hedef.closest("[data-cok]")?.removeAttribute("data-hata");
+      }}
       noValidate
       className="space-y-6"
     >
@@ -273,7 +280,24 @@ export default function BasvuruFormu({ token, sorular }: { token: string; sorula
         <Bolum baslik="Pozisyona Özel Sorular">
           {sorular.map((tanim, i) => (
             <Alan key={i} etiket={tanim.soru} zorunlu>
-              {tanim.tip === "secenek" && tanim.secenekler.length <= 5 ? (
+              {tanim.tip === "cok" ? (
+                <div
+                  className="flex flex-wrap gap-2 rounded-ui data-[hata=true]:outline data-[hata=true]:outline-2 data-[hata=true]:outline-offset-4 data-[hata=true]:outline-red-500"
+                  role="group"
+                  aria-label={tanim.soru}
+                  data-cok
+                >
+                  {tanim.secenekler.map((secenek) => (
+                    <label
+                      key={secenek}
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-ui border-2 border-neutral-200 bg-white px-4 py-2 text-base text-ink has-[:checked]:border-brand has-[:checked]:bg-brand/10"
+                    >
+                      <input type="checkbox" name={`soru[${i}][]`} value={secenek} />
+                      {secenek}
+                    </label>
+                  ))}
+                </div>
+              ) : tanim.tip === "secenek" && tanim.secenekler.length <= 5 ? (
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={tanim.soru}>
                   {tanim.secenekler.map((secenek) => (
                     <label

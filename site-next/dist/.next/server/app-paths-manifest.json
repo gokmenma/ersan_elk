@@ -5,14 +5,14 @@
   "/api/kariyer/goruntule/route": "app/api/kariyer/goruntule/route.js",
   "/api/kariyer/basvuru/route": "app/api/kariyer/basvuru/route.js",
   "/sitemap.xml/route": "app/sitemap.xml/route.js",
+  "/hakkimizda/page": "app/hakkimizda/page.js",
   "/hizmetlerimiz/page": "app/hizmetlerimiz/page.js",
   "/iletisim/page": "app/iletisim/page.js",
-  "/hakkimizda/page": "app/hakkimizda/page.js",
   "/kariyer/[token]/page": "app/kariyer/[token]/page.js",
-  "/hizmetlerimiz/[slug]/page": "app/hizmetlerimiz/[slug]/page.js",
   "/projeler/[slug]/page": "app/projeler/[slug]/page.js",
-  "/referanslar/page": "app/referanslar/page.js",
   "/kariyer/page": "app/kariyer/page.js",
   "/projeler/page": "app/projeler/page.js",
-  "/page": "app/page.js"
+  "/referanslar/page": "app/referanslar/page.js",
+  "/page": "app/page.js",
+  "/hizmetlerimiz/[slug]/page": "app/hizmetlerimiz/[slug]/page.js"
 }

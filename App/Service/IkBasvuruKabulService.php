@@ -94,8 +94,27 @@ class IkBasvuruKabulService
             $cevaplar = [];
             $gelenCevaplar = is_array($post['soru'] ?? null) ? $post['soru'] : [];
             foreach ($sorular as $i => $tanim) {
+                $ham = $gelenCevaplar[$i] ?? '';
+                if ($tanim['tip'] === 'cok') {
+                    $secilenler = [];
+                    foreach ((array) $ham as $secim) {
+                        $secim = trim(mb_substr((string) $secim, 0, 100, 'UTF-8'));
+                        if ($secim === '' || in_array($secim, $secilenler, true)) {
+                            continue;
+                        }
+                        if (!in_array($secim, $tanim['secenekler'], true)) {
+                            throw new DomainException('Seçenekli sorular için listeden seçim yapın.', 422);
+                        }
+                        $secilenler[] = $secim;
+                    }
+                    if (!$secilenler) {
+                        throw new DomainException('Tüm pozisyon sorularını yanıtlayın.', 422);
+                    }
+                    $cevaplar[$tanim['soru']] = implode(', ', array_values(array_intersect($tanim['secenekler'], $secilenler)));
+                    continue;
+                }
                 $sinir = $tanim['tip'] === 'kisa' ? 300 : 1500;
-                $cevap = trim(mb_substr(str_replace("\r", '', (string) ($gelenCevaplar[$i] ?? '')), 0, $sinir, 'UTF-8'));
+                $cevap = trim(mb_substr(str_replace("\r", '', is_array($ham) ? '' : (string) $ham), 0, $sinir, 'UTF-8'));
                 if ($cevap === '') {
                     throw new DomainException('Tüm pozisyon sorularını yanıtlayın.', 422);
                 }

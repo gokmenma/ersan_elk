@@ -144,7 +144,7 @@ try {
                 }
                 $tip = isset(IkIlanModel::SORU_TIPLERI[$satir['tip'] ?? '']) ? (string) $satir['tip'] : 'uzun';
                 $secenekler = [];
-                if ($tip === 'secenek') {
+                if ($tip === 'secenek' || $tip === 'cok') {
                     foreach (array_slice((array) ($satir['secenekler'] ?? []), 0, 20) as $secenek) {
                         $secenek = trim(mb_substr((string) $secenek, 0, 100, 'UTF-8'));
                         if ($secenek !== '' && !in_array($secenek, $secenekler, true)) {

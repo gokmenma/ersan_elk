@@ -5,14 +5,14 @@
   "/api/kariyer/goruntule/route": "/api/kariyer/goruntule",
   "/api/kariyer/basvuru/route": "/api/kariyer/basvuru",
   "/sitemap.xml/route": "/sitemap.xml",
+  "/hakkimizda/page": "/hakkimizda",
   "/hizmetlerimiz/page": "/hizmetlerimiz",
   "/iletisim/page": "/iletisim",
-  "/hakkimizda/page": "/hakkimizda",
   "/kariyer/[token]/page": "/kariyer/[token]",
-  "/hizmetlerimiz/[slug]/page": "/hizmetlerimiz/[slug]",
   "/projeler/[slug]/page": "/projeler/[slug]",
-  "/referanslar/page": "/referanslar",
   "/kariyer/page": "/kariyer",
   "/projeler/page": "/projeler",
-  "/page": "/"
+  "/referanslar/page": "/referanslar",
+  "/page": "/",
+  "/hizmetlerimiz/[slug]/page": "/hizmetlerimiz/[slug]"
 }

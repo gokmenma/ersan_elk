@@ -15,7 +15,7 @@ function baseUrl(): string {
   return (process.env.PERSONEL_URL ?? "").replace(/\/+$/, "");
 }
 
-export type Soru = { soru: string; tip: "kisa" | "uzun" | "secenek"; secenekler: string[] };
+export type Soru = { soru: string; tip: "kisa" | "uzun" | "secenek" | "cok"; secenekler: string[] };
 
 export type IlanDetay = Ilan & {
   gecerlilik_tarihi: string | null;

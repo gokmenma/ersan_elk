@@ -85,8 +85,9 @@ $(document).ready(function () {
     let adim = 1;
     let duzenlenen = -1;
 
-    const TIP_AD = { kisa: 'Kısa cevap', uzun: 'Uzun cevap', secenek: 'Seçenek' };
-    const TIP_RENK = { kisa: 'info', uzun: 'secondary', secenek: 'warning' };
+    const TIP_AD = { kisa: 'Kısa cevap', uzun: 'Uzun cevap', secenek: 'Seçenek', cok: 'Çoklu seçim' };
+    const secenekliMi = (t) => t === 'secenek' || t === 'cok';
+    const TIP_RENK = { kisa: 'info', uzun: 'secondary', secenek: 'warning', cok: 'success' };
     const seceneklerAyir = (metin) => [...new Set(String(metin || '').split(/[\n,;]+/).map((x) => x.trim().substring(0, 100)).filter(Boolean))].slice(0, 20);
     const tipDugmeleri = (aktif, sinif) => Object.keys(TIP_AD).map((t) => `<button type="button" class="btn btn-sm ${t === aktif ? 'btn-primary text-white' : 'btn-outline-secondary'} ${sinif}" data-tip="${t}">${TIP_AD[t]}</button>`).join('');
 
@@ -97,9 +98,9 @@ $(document).ready(function () {
                     <button type="button" class="btn btn-subtle-success btn-ikon btn-soru-kaydet" data-i="${i}" title="Kaydet" aria-label="Kaydet"><i class="bx bx-check"></i></button>
                     <button type="button" class="btn btn-subtle-secondary btn-ikon btn-soru-iptal" title="Vazgeç" aria-label="Vazgeç"><i class="bx bx-undo"></i></button>
                     <div class="w-100 d-flex flex-wrap gap-2 ps-4" data-duzen-tip="${esc(q.tip)}"><div class="btn-group" role="group" aria-label="Soru tipi">${tipDugmeleri(q.tip, 'duzen-tip')}</div>
-                    <input type="text" class="form-control form-control-sm flex-grow-1 duzen-secenek${q.tip === 'secenek' ? '' : ' d-none'}" placeholder="Seçenekler (virgülle ayırın)" value="${esc((q.secenekler || []).join(', '))}" aria-label="Seçenekler"></div></div>`;
+                    <input type="text" class="form-control form-control-sm flex-grow-1 duzen-secenek${secenekliMi(q.tip) ? '' : ' d-none'}" placeholder="Seçenekler (virgülle ayırın)" value="${esc((q.secenekler || []).join(', '))}" aria-label="Seçenekler"></div></div>`;
             }
-            const sec = q.tip === 'secenek' ? `<span class="d-block font-size-11 text-muted">${(q.secenekler || []).map(esc).join(' · ')}</span>` : '';
+            const sec = secenekliMi(q.tip) ? `<span class="d-block font-size-11 text-muted">${(q.secenekler || []).map(esc).join(' · ')}</span>` : '';
             return `<div class="soru-satir"><span class="no">${i + 1}</span><span class="metin">${esc(q.soru)}${sec}</span>
                 <span class="badge bg-${TIP_RENK[q.tip]}-subtle text-${TIP_RENK[q.tip]} border border-${TIP_RENK[q.tip]}-subtle rounded-pill font-size-11">${TIP_AD[q.tip]}</span>
                 <button type="button" class="btn btn-subtle-secondary btn-ikon btn-soru-yukari" data-i="${i}" title="Yukarı taşı" aria-label="Yukarı taşı"${i === 0 ? ' disabled' : ''}><i class="bx bx-chevron-up"></i></button>
@@ -123,8 +124,8 @@ $(document).ready(function () {
         const v = (metin !== undefined ? metin : $('#yeniSoru').val()).trim();
         if (!v) return;
         const t = tip || yeniTip();
-        const sec = secenekler || (t === 'secenek' ? seceneklerAyir($('#yeniSecenekler').val()) : []);
-        if (t === 'secenek' && sec.length < 2) { $('#yeniSecenekler').addClass('is-invalid').trigger('focus'); return; }
+        const sec = secenekler || (secenekliMi(t) ? seceneklerAyir($('#yeniSecenekler').val()) : []);
+        if (secenekliMi(t) && sec.length < 2) { $('#yeniSecenekler').addClass('is-invalid').trigger('focus'); return; }
         $('#yeniSecenekler').removeClass('is-invalid');
         sorular.push({ soru: v, tip: t, secenekler: sec });
         if (metin === undefined) { $('#yeniSoru').val('').trigger('focus'); $('#yeniSecenekler').val(''); }
@@ -135,9 +136,9 @@ $(document).ready(function () {
         const $satir = $('#soruListe .duzenleniyor');
         const v = $satir.find('.soru-duzenle-input').val().trim();
         const tip = $satir.find('.duzen-tip.btn-primary').data('tip') || sorular[duzenlenen].tip;
-        const sec = tip === 'secenek' ? seceneklerAyir($satir.find('.duzen-secenek').val()) : [];
+        const sec = secenekliMi(tip) ? seceneklerAyir($satir.find('.duzen-secenek').val()) : [];
         if (!v) { sorular.splice(duzenlenen, 1); }
-        else if (tip === 'secenek' && sec.length < 2) { $satir.find('.duzen-secenek').addClass('is-invalid').trigger('focus'); return; }
+        else if (secenekliMi(tip) && sec.length < 2) { $satir.find('.duzen-secenek').addClass('is-invalid').trigger('focus'); return; }
         else { sorular[duzenlenen] = { soru: v, tip: tip, secenekler: sec }; }
         duzenlenen = -1;
         soruCiz();
@@ -146,12 +147,12 @@ $(document).ready(function () {
     $('#yeniSoru, #yeniSecenekler').on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); soruEkle(); } });
     $('#yeniSoruTip').on('click', '[data-tip]', function () {
         tipSec($('#yeniSoruTip'), $(this).data('tip'));
-        $('#yeniSecenekWrap').toggleClass('d-none', $(this).data('tip') !== 'secenek');
+        $('#yeniSecenekWrap').toggleClass('d-none', !secenekliMi($(this).data('tip')));
     });
     $('#soruListe').on('click', '.duzen-tip', function () {
         const $satir = $(this).closest('.duzenleniyor');
         tipSec($satir.find('.btn-group'), $(this).data('tip'));
-        $satir.find('.duzen-secenek').toggleClass('d-none', $(this).data('tip') !== 'secenek');
+        $satir.find('.duzen-secenek').toggleClass('d-none', !secenekliMi($(this).data('tip')));
     });
     $('.soru-oneri').on('click', function () {
         const sec = String($(this).data('secenek') || '');

@@ -16,7 +16,7 @@ class IkIlanModel extends Model
         parent::__construct($this->table);
     }
 
-    public const SORU_TIPLERI = ['kisa' => 'Kısa cevap', 'uzun' => 'Uzun cevap', 'secenek' => 'Seçenek'];
+    public const SORU_TIPLERI = ['kisa' => 'Kısa cevap', 'uzun' => 'Uzun cevap', 'secenek' => 'Seçenek', 'cok' => 'Çoklu seçim'];
 
     public static function sorulariCoz($json): array
     {
@@ -42,7 +42,7 @@ class IkIlanModel extends Model
             }
             $tip = isset(self::SORU_TIPLERI[$satir['tip'] ?? '']) ? (string) $satir['tip'] : 'uzun';
             $secenekler = [];
-            if ($tip === 'secenek') {
+            if ($tip === 'secenek' || $tip === 'cok') {
                 foreach ((array) ($satir['secenekler'] ?? []) as $secenek) {
                     $secenek = trim((string) $secenek);
                     if ($secenek !== '' && !in_array($secenek, $secenekler, true)) {

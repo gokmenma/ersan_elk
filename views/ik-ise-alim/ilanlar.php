@@ -225,6 +225,7 @@ html[data-bs-theme="dark"] .ikm .wa-zemin, [data-theme-preset="macos-dark"] .ikm
                             <button type="button" class="btn btn-sm btn-primary text-white" data-tip="kisa">Kısa cevap</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" data-tip="uzun">Uzun cevap</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" data-tip="secenek">Seçenek</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-tip="cok">Çoklu seçim</button>
                         </div>
                         <div class="input-group">
                             <input type="text" class="form-control" id="yeniSoru" maxlength="300" placeholder="Örn: Daha önce hangi firmalarda çalıştınız?" aria-label="Yeni soru">
