@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
+import QrCanvas, { qrIndir } from "@/components/QrCanvas";
 
 export default function QrButonu({ token, baslik }: { token: string; baslik: string }) {
   const kutu = useRef<HTMLDialogElement>(null);
-  const [yuklendi, setYuklendi] = useState(false);
-  const [hata, setHata] = useState(false);
+  const tuval = useRef<HTMLCanvasElement>(null);
   const [acildi, setAcildi] = useState(false);
 
   function ac() {
@@ -39,26 +39,22 @@ export default function QrButonu({ token, baslik }: { token: string; baslik: str
           <p className="mt-1 text-sm text-neutral-500">Telefonunuzla okutarak ilana ulaşın.</p>
           <div className="mx-auto mt-4 flex h-64 w-64 items-center justify-center rounded-ui border border-neutral-200 bg-white p-1">
             {acildi && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`/api/kariyer/qr?token=${token}`}
-                alt={`${baslik} ilanı QR kodu`}
-                width={256}
-                height={256}
-                className={`h-full w-full ${yuklendi ? "" : "hidden"}`}
-                onLoad={() => setYuklendi(true)}
-                onError={() => setHata(true)}
+              <QrCanvas
+                ref={tuval}
+                url={`${window.location.origin}/kariyer/${token}`}
+                etiket={`${baslik} ilanı QR kodu`}
+                className="h-full w-full"
               />
             )}
-            {!yuklendi && <span className="text-sm text-neutral-500">{hata ? "QR yüklenemedi." : "QR yükleniyor..."}</span>}
           </div>
           <div className="mt-5 flex justify-center gap-3">
-            <a
-              href={`/api/kariyer/qr?token=${token}&indir=1`}
+            <button
+              type="button"
+              onClick={() => qrIndir(tuval.current, `is-ilani-qr-${token.slice(0, 8)}.png`)}
               className="rounded-ui border-2 border-ink px-4 py-2 text-sm font-semibold uppercase tracking-wide text-ink hover:bg-ink hover:text-white"
             >
               QR&apos;ı İndir
-            </a>
+            </button>
             <button
               type="button"
               onClick={() => kutu.current?.close()}

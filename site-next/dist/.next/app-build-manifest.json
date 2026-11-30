@@ -5,7 +5,7 @@
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/app/_not-found/page-0723d33001bdea43.js"
+      "static/chunks/app/_not-found/page-d8ec200577d1f124.js"
     ],
     "/not-found": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
@@ -20,7 +20,7 @@
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
-      "static/css/eee341c0d1a0f6a9.css",
+      "static/css/bb892553c6e6a64f.css",
       "static/chunks/619-ba102abea3e3d0e4.js",
       "static/chunks/356-dd477792e2aa9b3a.js",
       "static/chunks/app/layout-cc1ab699678d5448.js"
@@ -30,35 +30,28 @@
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/app/robots.txt/route-0723d33001bdea43.js"
-    ],
-    "/api/kariyer/qr/route": [
-      "static/chunks/webpack-d3210641ebdf48bd.js",
-      "static/chunks/4bd1b696-c023c6e3521b1417.js",
-      "static/chunks/255-73938ce8a8eac1ad.js",
-      "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/app/api/kariyer/qr/route-0723d33001bdea43.js"
+      "static/chunks/app/robots.txt/route-d8ec200577d1f124.js"
     ],
     "/api/kariyer/basvuru/route": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/app/api/kariyer/basvuru/route-0723d33001bdea43.js"
+      "static/chunks/app/api/kariyer/basvuru/route-d8ec200577d1f124.js"
     ],
     "/api/kariyer/goruntule/route": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/app/api/kariyer/goruntule/route-0723d33001bdea43.js"
+      "static/chunks/app/api/kariyer/goruntule/route-d8ec200577d1f124.js"
     ],
     "/sitemap.xml/route": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/app/sitemap.xml/route-0723d33001bdea43.js"
+      "static/chunks/app/sitemap.xml/route-d8ec200577d1f124.js"
     ],
     "/hizmetlerimiz/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
@@ -69,22 +62,13 @@
       "static/chunks/356-dd477792e2aa9b3a.js",
       "static/chunks/app/hizmetlerimiz/page-242821ea9cca0c05.js"
     ],
-    "/hizmetlerimiz/[slug]/page": [
-      "static/chunks/webpack-d3210641ebdf48bd.js",
-      "static/chunks/4bd1b696-c023c6e3521b1417.js",
-      "static/chunks/255-73938ce8a8eac1ad.js",
-      "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/619-ba102abea3e3d0e4.js",
-      "static/chunks/356-dd477792e2aa9b3a.js",
-      "static/chunks/app/hizmetlerimiz/[slug]/page-242821ea9cca0c05.js"
-    ],
     "/iletisim/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
       "static/chunks/619-ba102abea3e3d0e4.js",
-      "static/chunks/app/iletisim/page-7eaea5421246dfd8.js"
+      "static/chunks/app/iletisim/page-aa117663071e147d.js"
     ],
     "/hakkimizda/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
@@ -95,13 +79,14 @@
       "static/chunks/356-dd477792e2aa9b3a.js",
       "static/chunks/app/hakkimizda/page-c4e5d72380372895.js"
     ],
-    "/kariyer/[token]/page": [
+    "/hizmetlerimiz/[slug]/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
       "static/chunks/619-ba102abea3e3d0e4.js",
-      "static/chunks/app/kariyer/[token]/page-d1e7f1ec5ae87418.js"
+      "static/chunks/356-dd477792e2aa9b3a.js",
+      "static/chunks/app/hizmetlerimiz/[slug]/page-242821ea9cca0c05.js"
     ],
     "/kariyer/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
@@ -109,16 +94,7 @@
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
       "static/chunks/619-ba102abea3e3d0e4.js",
-      "static/chunks/app/kariyer/page-383807f9f168ab82.js"
-    ],
-    "/projeler/page": [
-      "static/chunks/webpack-d3210641ebdf48bd.js",
-      "static/chunks/4bd1b696-c023c6e3521b1417.js",
-      "static/chunks/255-73938ce8a8eac1ad.js",
-      "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/619-ba102abea3e3d0e4.js",
-      "static/chunks/356-dd477792e2aa9b3a.js",
-      "static/chunks/app/projeler/page-4367419d897fca93.js"
+      "static/chunks/app/kariyer/page-ddcff1e02db91b94.js"
     ],
     "/projeler/[slug]/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
@@ -129,14 +105,22 @@
       "static/chunks/356-dd477792e2aa9b3a.js",
       "static/chunks/app/projeler/[slug]/page-242821ea9cca0c05.js"
     ],
-    "/referanslar/page": [
+    "/projeler/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
       "static/chunks/619-ba102abea3e3d0e4.js",
       "static/chunks/356-dd477792e2aa9b3a.js",
-      "static/chunks/app/referanslar/page-7ced48fc645b2ab5.js"
+      "static/chunks/app/projeler/page-4367419d897fca93.js"
+    ],
+    "/kariyer/[token]/page": [
+      "static/chunks/webpack-d3210641ebdf48bd.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/255-73938ce8a8eac1ad.js",
+      "static/chunks/main-app-c544525e8842837d.js",
+      "static/chunks/619-ba102abea3e3d0e4.js",
+      "static/chunks/app/kariyer/[token]/page-22956805d168b0d9.js"
     ],
     "/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
@@ -146,6 +130,15 @@
       "static/chunks/619-ba102abea3e3d0e4.js",
       "static/chunks/356-dd477792e2aa9b3a.js",
       "static/chunks/app/page-e82adc2763cf0491.js"
+    ],
+    "/referanslar/page": [
+      "static/chunks/webpack-d3210641ebdf48bd.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/255-73938ce8a8eac1ad.js",
+      "static/chunks/main-app-c544525e8842837d.js",
+      "static/chunks/619-ba102abea3e3d0e4.js",
+      "static/chunks/356-dd477792e2aa9b3a.js",
+      "static/chunks/app/referanslar/page-7ced48fc645b2ab5.js"
     ]
   }
 }

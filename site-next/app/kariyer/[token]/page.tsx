@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import BasvuruFormu from "@/components/BasvuruFormu";
 import IlanGoruntulemeSayaci from "@/components/IlanGoruntulemeSayaci";
 import PageHero from "@/components/PageHero";
+import QrKarti from "@/components/QrKarti";
 import { ilanGetir } from "@/lib/ilanlar";
 
 export const revalidate = 60;
@@ -88,23 +89,7 @@ export default async function BasvuruPage({ params }: Params) {
                   </ul>
                 </div>
               )}
-              <div className="mt-6 border-t border-neutral-200 pt-5 text-center">
-                <h3 className="font-display text-lg font-bold uppercase text-ink">QR ile Paylaş</h3>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/api/kariyer/qr?token=${token}`}
-                  alt={`${ilan.baslik} ilanı QR kodu`}
-                  width={192}
-                  height={192}
-                  className="mx-auto mt-3 h-48 w-48 rounded-ui border border-neutral-200 bg-white p-1"
-                />
-                <a
-                  href={`/api/kariyer/qr?token=${token}&indir=1`}
-                  className="mt-3 inline-block rounded-ui border border-neutral-300 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink hover:bg-ink/5"
-                >
-                  QR&apos;ı İndir
-                </a>
-              </div>
+              <QrKarti token={token} baslik={ilan.baslik} />
             </aside>
 
             <BasvuruFormu

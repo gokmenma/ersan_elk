@@ -201,6 +201,7 @@ try {
             $Log->logAction($userId, 'İşe Alım İlanı', 'İlan başvuru bağlantısı alındı (İlan ID: ' . (int) $ilan->id . ')', SystemLogModel::LEVEL_INFO);
             $cevap(['status' => 'success', 'data' => [
                 'link' => $link,
+                'qr_link' => IkIlanModel::siteLinkOlustur($Ilan->tokenGetir($ilan)),
                 'mesaj' => $mesaj,
                 'yayinda' => $ilan->durum === 'yayinda',
                 'qr' => \App\Helper\Helper::generateQrCode($link),
@@ -211,7 +212,7 @@ try {
             if (!$ilan) {
                 $cevap(['status' => 'error', 'message' => 'İlan bulunamadı.'], 404);
             }
-            $link = IkIlanModel::linkOlustur($Ilan->tokenGetir($ilan));
+            $link = IkIlanModel::siteLinkOlustur($Ilan->tokenGetir($ilan));
             $png = IkIlanQrService::png($link, IkIlanQrService::logoYolu($Ilan->firmaLogoYolu($firmaId)));
             $Log->logAction($userId, 'İşe Alım İlanı', 'İlan QR kodu oluşturuldu (İlan ID: ' . (int) $ilan->id . ')', SystemLogModel::LEVEL_INFO);
             $cevap(['status' => 'success', 'data' => [

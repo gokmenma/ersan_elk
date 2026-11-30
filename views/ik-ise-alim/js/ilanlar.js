@@ -351,7 +351,7 @@ $(document).ready(function () {
             $.post(API, { action: 'ilan-link', id: id }, function (res) {
                 if (res.status !== 'success' || !res.data.link) { $('#qrBuyukYok').text('QR oluşturulamadı.'); return; }
                 $('#qrYayindaDegil').toggleClass('d-none', !!res.data.yayinda);
-                logoluQrUret(res.data.link, 'assets/images/logo.png', (url) => {
+                logoluQrUret(res.data.qr_link || res.data.link, 'assets/images/logo.png', (url) => {
                     if (url) goster({ qr: url, dosya_adi: dosyaAdiUret(baslik), link: res.data.link });
                     else $('#qrBuyukYok').text('QR oluşturulamadı. Bağlantıyı kopyalayıp bir QR aracıyla üretebilirsiniz.');
                 });

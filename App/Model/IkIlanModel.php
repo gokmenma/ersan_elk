@@ -71,6 +71,15 @@ class IkIlanModel extends Model
         return ($httpsAktif ? 'https://' : 'http://') . $host . $altDizin;
     }
 
+    public static function siteLinkOlustur(string $token): string
+    {
+        $site = trim((string) ($_ENV['KARIYER_SITE_URL'] ?? ''), " \t\n\r\0\x0B\"'");
+        if ($site !== '' && preg_match('#^https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~/-]*)?$#', $site)) {
+            return rtrim($site, '/') . '/kariyer/' . $token;
+        }
+        return self::linkOlustur($token);
+    }
+
     public static function linkOlustur(string $token): string
     {
         return rtrim(self::linkKoku(), '/') . '/basvuru.php?i=' . $token;
