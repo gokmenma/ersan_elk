@@ -2,7 +2,6 @@
 
 namespace App\Service;
 
-use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 
@@ -35,14 +34,15 @@ class IkIlanQrService
         $secenekler = new QROptions([
             'version' => QRCode::VERSION_AUTO,
             'outputType' => QRCode::OUTPUT_IMAGE_PNG,
-            'eccLevel' => EccLevel::H,
+            'eccLevel' => QRCode::ECC_H,
             'scale' => 20,
             'quietzoneSize' => 3,
             'outputBase64' => false,
+            'imageBase64' => false,
             'returnResource' => true,
         ]);
         $kaynak = (new QRCode($secenekler))->render($link);
-        if (!($kaynak instanceof \GdImage)) {
+        if (!self::gorselMi($kaynak)) {
             throw new \RuntimeException('QR görseli üretilemedi.');
         }
 
@@ -62,7 +62,12 @@ class IkIlanQrService
         return $icerik;
     }
 
-    private static function logoYerlestir(\GdImage $tuval, string $logoDosyasi, int $boyut): void
+    private static function gorselMi($nesne): bool
+    {
+        return is_resource($nesne) || (is_object($nesne) && get_class($nesne) === 'GdImage');
+    }
+
+    private static function logoYerlestir($tuval, string $logoDosyasi, int $boyut): void
     {
         $bilgi = @getimagesize($logoDosyasi);
         if (!$bilgi || !in_array($bilgi[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG], true)) {
