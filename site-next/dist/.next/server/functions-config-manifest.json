@@ -1,7 +1,8 @@
 {
   "version": 1,
   "functions": {
+    "/api/kariyer/goruntule": {},
     "/api/kariyer/basvuru": {},
-    "/api/kariyer/goruntule": {}
+    "/api/kariyer/qr": {}
   }
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PageHero from "@/components/PageHero";
+import QrButonu from "@/components/QrButonu";
 import { basvuruUrl, ilanlariGetir, type Ilan } from "@/lib/ilanlar";
 import { siteAyarlari } from "@/lib/ayarlar";
 
@@ -56,12 +57,15 @@ function IlanKarti({ ilan }: { ilan: Ilan }) {
             {yayin && <Etiket>{yayin}</Etiket>}
           </div>
         </div>
-        <Link
-          href={basvuruUrl(ilan.token)}
-          className="rounded-ui bg-ink px-8 py-4 font-display text-lg font-bold uppercase tracking-wide text-white transition hover:bg-brand hover:text-ink"
-        >
-          Başvur
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <QrButonu token={ilan.token} baslik={ilan.baslik} />
+          <Link
+            href={basvuruUrl(ilan.token)}
+            className="rounded-ui bg-ink px-8 py-4 font-display text-lg font-bold uppercase tracking-wide text-white transition hover:bg-brand hover:text-ink"
+          >
+            Başvur
+          </Link>
+        </div>
       </div>
 
       {ilan.aciklama && (

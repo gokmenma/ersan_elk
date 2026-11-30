@@ -282,48 +282,91 @@ $(document).ready(function () {
         }, 'json').fail(() => Swal.fire('Hata', 'Bağlantı alınamadı.', 'error'));
     });
 
+    const dosyaAdiUret = (baslik) => 'is-ilani-qr-' + (String(baslik || 'ilan').replace(/İ/g, 'I').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().substring(0, 60) || 'ilan') + '.png';
+
+    const qrKutuphane = (cb) => {
+        if (window.qrcode) { cb(true); return; }
+        const sc = document.createElement('script');
+        sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+        sc.onload = () => cb(true);
+        sc.onerror = () => cb(false);
+        document.head.appendChild(sc);
+    };
+
+    const logoluQrUret = (link, logoUrl, cb) => {
+        qrKutuphane((ok) => {
+            if (!ok) { cb(null); return; }
+            try {
+                const qr = window.qrcode(0, 'H');
+                qr.addData(link);
+                qr.make();
+                const kaynak = new Image();
+                kaynak.onerror = () => cb(null);
+                kaynak.onload = () => {
+                    const N = 1200;
+                    const tuval = document.createElement('canvas');
+                    tuval.width = N; tuval.height = N;
+                    const c = tuval.getContext('2d');
+                    c.fillStyle = '#fff'; c.fillRect(0, 0, N, N);
+                    c.imageSmoothingEnabled = false;
+                    c.drawImage(kaynak, 0, 0, N, N);
+                    const bitir = (logo) => {
+                        if (logo) {
+                            const kutu = Math.round(N * 0.22);
+                            const k0 = Math.round((N - kutu) / 2);
+                            c.fillStyle = '#fff'; c.fillRect(k0, k0, kutu, kutu);
+                            const ic = kutu * 0.76;
+                            const o = Math.min(ic / logo.width, ic / logo.height);
+                            c.imageSmoothingEnabled = true;
+                            c.drawImage(logo, (N - logo.width * o) / 2, (N - logo.height * o) / 2, logo.width * o, logo.height * o);
+                        }
+                        try { cb(tuval.toDataURL('image/png')); } catch (e) { cb(null); }
+                    };
+                    const logo = new Image();
+                    logo.onload = () => bitir(logo);
+                    logo.onerror = () => bitir(null);
+                    logo.src = logoUrl;
+                };
+                kaynak.src = qr.createDataURL(10, 12);
+            } catch (e) { cb(null); }
+        });
+    };
+
     $('#ikilanTable tbody').on('click', '.btn-ilan-qr', function () {
         const baslik = tablo.row($(this).closest('tr')).data().baslik;
+        const id = $(this).data('id');
         const img = $('#qrBuyukGorsel').addClass('d-none').off('load error');
         $('#qrBuyukYok').removeClass('d-none').text('QR oluşturuluyor...');
         $('#qrIlanAd').text(baslik);
         $('#btnQrIndir').prop('disabled', true);
         qrIndirilecek = null;
         $('#ikilanQrModal').modal('show');
-        const istemciQr = (link) => {
-            if (!link) { $('#qrBuyukYok').text('QR oluşturulamadı.'); return; }
-            qrIstemciUret(link, function (url) {
-                if (url) { img.attr('src', url).removeClass('d-none'); $('#qrBuyukYok').addClass('d-none'); }
-                else { $('#qrBuyukYok').text('QR oluşturulamadı.'); }
-            });
-        };
-        $.post(API, { action: 'ilan-qr', id: $(this).data('id') }, function (res) {
-            if (res.status !== 'success' || !res.data.qr) { Swal.fire('Hata', res.message || 'QR oluşturulamadı.', 'error'); $('#ikilanQrModal').modal('hide'); return; }
-            qrIndirilecek = res.data;
-            $('#qrYayindaDegil').toggleClass('d-none', !!res.data.yayinda);
-            img.on('load', function () { img.removeClass('d-none'); $('#qrBuyukYok').addClass('d-none'); })
-               .on('error', () => istemciQr(res.data.link))
-               .attr('src', res.data.qr);
-            $('#btnQrIndir').prop('disabled', false);
-        }, 'json').fail(() => { Swal.fire('Hata', 'QR oluşturulamadı.', 'error'); $('#ikilanQrModal').modal('hide'); });
-    });
 
-    const qrIstemciUret = (metin, cb) => {
-        const uret = () => {
-            try {
-                const qr = window.qrcode(0, 'M');
-                qr.addData(metin);
-                qr.make();
-                cb(qr.createDataURL(6, 8));
-            } catch (e) { cb(null); }
+        const goster = (veri) => {
+            qrIndirilecek = veri;
+            img.on('load', function () { img.removeClass('d-none'); $('#qrBuyukYok').addClass('d-none'); }).attr('src', veri.qr);
+            $('#btnQrIndir').prop('disabled', false);
         };
-        if (window.qrcode) { uret(); return; }
-        const sc = document.createElement('script');
-        sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
-        sc.onload = uret;
-        sc.onerror = () => cb(null);
-        document.head.appendChild(sc);
-    };
+        const yedekYol = () => {
+            $.post(API, { action: 'ilan-link', id: id }, function (res) {
+                if (res.status !== 'success' || !res.data.link) { $('#qrBuyukYok').text('QR oluşturulamadı.'); return; }
+                $('#qrYayindaDegil').toggleClass('d-none', !!res.data.yayinda);
+                logoluQrUret(res.data.link, 'assets/images/logo.png', (url) => {
+                    if (url) goster({ qr: url, dosya_adi: dosyaAdiUret(baslik), link: res.data.link });
+                    else $('#qrBuyukYok').text('QR oluşturulamadı. Bağlantıyı kopyalayıp bir QR aracıyla üretebilirsiniz.');
+                });
+            }, 'json').fail(() => $('#qrBuyukYok').text('QR oluşturulamadı.'));
+        };
+
+        $.post(API, { action: 'ilan-qr', id: id }, function (res) {
+            if (res.status === 'success' && res.data.qr) {
+                $('#qrYayindaDegil').toggleClass('d-none', !!res.data.yayinda);
+                goster(res.data);
+            } else {
+                yedekYol();
+            }
+        }, 'json').fail(yedekYol);
+    });
 
     const panoyaKopyala = (metin, bildirim) => {
         const bitir = () => showToast(bildirim, 'success');
