@@ -19,7 +19,7 @@ export default function QrButonu({ token, baslik }: { token: string; baslik: str
         type="button"
         onClick={ac}
         aria-label={`${baslik} ilanı için QR kodu göster`}
-        className="inline-flex items-center gap-2 rounded-ui border-2 border-ink px-5 py-3.5 font-display text-lg font-bold uppercase tracking-wide text-ink transition hover:bg-ink hover:text-white"
+        className="inline-flex items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 py-3.5 font-display text-lg font-bold uppercase tracking-wide text-ink transition hover:bg-ink hover:text-white"
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v3M14 20h3M20 20v1" />

@@ -20,7 +20,7 @@
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
-      "static/css/63cafb97a639009c.css",
+      "static/css/cff85a851f9955fb.css",
       "static/chunks/619-ba102abea3e3d0e4.js",
       "static/chunks/356-dd477792e2aa9b3a.js",
       "static/chunks/app/layout-cc1ab699678d5448.js"
@@ -32,13 +32,6 @@
       "static/chunks/main-app-c544525e8842837d.js",
       "static/chunks/app/robots.txt/route-d8ec200577d1f124.js"
     ],
-    "/api/kariyer/goruntule/route": [
-      "static/chunks/webpack-d3210641ebdf48bd.js",
-      "static/chunks/4bd1b696-c023c6e3521b1417.js",
-      "static/chunks/255-73938ce8a8eac1ad.js",
-      "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/app/api/kariyer/goruntule/route-d8ec200577d1f124.js"
-    ],
     "/api/kariyer/basvuru/route": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
@@ -46,46 +39,19 @@
       "static/chunks/main-app-c544525e8842837d.js",
       "static/chunks/app/api/kariyer/basvuru/route-d8ec200577d1f124.js"
     ],
+    "/api/kariyer/goruntule/route": [
+      "static/chunks/webpack-d3210641ebdf48bd.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/255-73938ce8a8eac1ad.js",
+      "static/chunks/main-app-c544525e8842837d.js",
+      "static/chunks/app/api/kariyer/goruntule/route-d8ec200577d1f124.js"
+    ],
     "/sitemap.xml/route": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
       "static/chunks/app/sitemap.xml/route-d8ec200577d1f124.js"
-    ],
-    "/hizmetlerimiz/page": [
-      "static/chunks/webpack-d3210641ebdf48bd.js",
-      "static/chunks/4bd1b696-c023c6e3521b1417.js",
-      "static/chunks/255-73938ce8a8eac1ad.js",
-      "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/619-ba102abea3e3d0e4.js",
-      "static/chunks/356-dd477792e2aa9b3a.js",
-      "static/chunks/app/hizmetlerimiz/page-242821ea9cca0c05.js"
-    ],
-    "/hizmetlerimiz/[slug]/page": [
-      "static/chunks/webpack-d3210641ebdf48bd.js",
-      "static/chunks/4bd1b696-c023c6e3521b1417.js",
-      "static/chunks/255-73938ce8a8eac1ad.js",
-      "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/619-ba102abea3e3d0e4.js",
-      "static/chunks/356-dd477792e2aa9b3a.js",
-      "static/chunks/app/hizmetlerimiz/[slug]/page-242821ea9cca0c05.js"
-    ],
-    "/iletisim/page": [
-      "static/chunks/webpack-d3210641ebdf48bd.js",
-      "static/chunks/4bd1b696-c023c6e3521b1417.js",
-      "static/chunks/255-73938ce8a8eac1ad.js",
-      "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/619-ba102abea3e3d0e4.js",
-      "static/chunks/app/iletisim/page-d57bac5f2844b44d.js"
-    ],
-    "/kariyer/[token]/page": [
-      "static/chunks/webpack-d3210641ebdf48bd.js",
-      "static/chunks/4bd1b696-c023c6e3521b1417.js",
-      "static/chunks/255-73938ce8a8eac1ad.js",
-      "static/chunks/main-app-c544525e8842837d.js",
-      "static/chunks/619-ba102abea3e3d0e4.js",
-      "static/chunks/app/kariyer/[token]/page-ab250d5bd6dace30.js"
     ],
     "/hakkimizda/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
@@ -96,22 +62,39 @@
       "static/chunks/356-dd477792e2aa9b3a.js",
       "static/chunks/app/hakkimizda/page-c4e5d72380372895.js"
     ],
-    "/projeler/[slug]/page": [
+    "/hizmetlerimiz/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
       "static/chunks/619-ba102abea3e3d0e4.js",
       "static/chunks/356-dd477792e2aa9b3a.js",
-      "static/chunks/app/projeler/[slug]/page-242821ea9cca0c05.js"
+      "static/chunks/app/hizmetlerimiz/page-242821ea9cca0c05.js"
     ],
-    "/kariyer/page": [
+    "/iletisim/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
       "static/chunks/619-ba102abea3e3d0e4.js",
-      "static/chunks/app/kariyer/page-ad4639e67a2dc713.js"
+      "static/chunks/app/iletisim/page-52007a09f385415a.js"
+    ],
+    "/kariyer/[token]/page": [
+      "static/chunks/webpack-d3210641ebdf48bd.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/255-73938ce8a8eac1ad.js",
+      "static/chunks/main-app-c544525e8842837d.js",
+      "static/chunks/619-ba102abea3e3d0e4.js",
+      "static/chunks/app/kariyer/[token]/page-ab250d5bd6dace30.js"
+    ],
+    "/hizmetlerimiz/[slug]/page": [
+      "static/chunks/webpack-d3210641ebdf48bd.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/255-73938ce8a8eac1ad.js",
+      "static/chunks/main-app-c544525e8842837d.js",
+      "static/chunks/619-ba102abea3e3d0e4.js",
+      "static/chunks/356-dd477792e2aa9b3a.js",
+      "static/chunks/app/hizmetlerimiz/[slug]/page-242821ea9cca0c05.js"
     ],
     "/projeler/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
@@ -122,14 +105,13 @@
       "static/chunks/356-dd477792e2aa9b3a.js",
       "static/chunks/app/projeler/page-4367419d897fca93.js"
     ],
-    "/referanslar/page": [
+    "/kariyer/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-c544525e8842837d.js",
       "static/chunks/619-ba102abea3e3d0e4.js",
-      "static/chunks/356-dd477792e2aa9b3a.js",
-      "static/chunks/app/referanslar/page-7ced48fc645b2ab5.js"
+      "static/chunks/app/kariyer/page-f23b15a29a9deb24.js"
     ],
     "/page": [
       "static/chunks/webpack-d3210641ebdf48bd.js",
@@ -139,6 +121,24 @@
       "static/chunks/619-ba102abea3e3d0e4.js",
       "static/chunks/356-dd477792e2aa9b3a.js",
       "static/chunks/app/page-e82adc2763cf0491.js"
+    ],
+    "/referanslar/page": [
+      "static/chunks/webpack-d3210641ebdf48bd.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/255-73938ce8a8eac1ad.js",
+      "static/chunks/main-app-c544525e8842837d.js",
+      "static/chunks/619-ba102abea3e3d0e4.js",
+      "static/chunks/356-dd477792e2aa9b3a.js",
+      "static/chunks/app/referanslar/page-7ced48fc645b2ab5.js"
+    ],
+    "/projeler/[slug]/page": [
+      "static/chunks/webpack-d3210641ebdf48bd.js",
+      "static/chunks/4bd1b696-c023c6e3521b1417.js",
+      "static/chunks/255-73938ce8a8eac1ad.js",
+      "static/chunks/main-app-c544525e8842837d.js",
+      "static/chunks/619-ba102abea3e3d0e4.js",
+      "static/chunks/356-dd477792e2aa9b3a.js",
+      "static/chunks/app/projeler/[slug]/page-242821ea9cca0c05.js"
     ]
   }
 }

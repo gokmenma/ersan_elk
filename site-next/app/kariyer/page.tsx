@@ -39,10 +39,10 @@ function IlanKarti({ ilan }: { ilan: Ilan }) {
   const yayin = tarih(ilan.yayin_tarihi);
 
   return (
-    <article className="group border-l-4 border-brand bg-white p-8 shadow-sm transition hover:shadow-xl rounded-ui">
-      <div className="flex flex-wrap items-start justify-between gap-6">
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display text-3xl font-bold uppercase leading-tight text-ink">{ilan.baslik}</h2>
+    <article className="group border-l-4 border-brand bg-white p-5 shadow-sm transition hover:shadow-xl rounded-ui sm:p-8">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <div className="min-w-0 sm:flex-1">
+          <h2 className="font-display text-2xl font-bold uppercase leading-tight text-ink sm:text-3xl">{ilan.baslik}</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {ilan.calisma_yeri && (
               <Etiket>
@@ -57,11 +57,11 @@ function IlanKarti({ ilan }: { ilan: Ilan }) {
             {yayin && <Etiket>{yayin}</Etiket>}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full items-center gap-3 sm:w-auto sm:shrink-0 [&>*]:flex-1 sm:[&>*]:flex-none">
           <QrButonu token={ilan.token} baslik={ilan.baslik} />
           <Link
             href={basvuruUrl(ilan.token)}
-            className="rounded-ui bg-ink px-8 py-4 font-display text-lg font-bold uppercase tracking-wide text-white transition hover:bg-brand hover:text-ink"
+            className="rounded-ui bg-ink px-8 py-4 text-center font-display text-lg font-bold uppercase tracking-wide text-white transition hover:bg-brand hover:text-ink"
           >
             Başvur
           </Link>

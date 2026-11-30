@@ -2,17 +2,17 @@
   "/_not-found/page": "/_not-found",
   "/robots.txt/route": "/robots.txt",
   "/favicon.ico/route": "/favicon.ico",
-  "/api/kariyer/goruntule/route": "/api/kariyer/goruntule",
   "/api/kariyer/basvuru/route": "/api/kariyer/basvuru",
+  "/api/kariyer/goruntule/route": "/api/kariyer/goruntule",
   "/sitemap.xml/route": "/sitemap.xml",
+  "/hakkimizda/page": "/hakkimizda",
   "/hizmetlerimiz/page": "/hizmetlerimiz",
-  "/hizmetlerimiz/[slug]/page": "/hizmetlerimiz/[slug]",
   "/iletisim/page": "/iletisim",
   "/kariyer/[token]/page": "/kariyer/[token]",
-  "/hakkimizda/page": "/hakkimizda",
-  "/projeler/[slug]/page": "/projeler/[slug]",
-  "/kariyer/page": "/kariyer",
+  "/hizmetlerimiz/[slug]/page": "/hizmetlerimiz/[slug]",
   "/projeler/page": "/projeler",
+  "/kariyer/page": "/kariyer",
+  "/page": "/",
   "/referanslar/page": "/referanslar",
-  "/page": "/"
+  "/projeler/[slug]/page": "/projeler/[slug]"
 }
