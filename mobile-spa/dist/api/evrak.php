@@ -456,6 +456,7 @@ try {
                 'ilgili_personel_adi' => (string) ($row->ilgili_personel_adi ?: ''),
                 'olusturan_adi' => (string) ($row->olusturan_adi ?: ''),
                 'aciklama' => (string) ($row->aciklama ?: ''),
+                'gelen_tur' => (($row->gelen_tur ?? 'islem') === 'bilgi') ? 'bilgi' : 'islem',
                 'cevap_verildi_mi' => !empty($row->cevap_verildi_mi),
                 'cevap_tarihi' => (string) ($row->cevap_tarihi ?: ''),
                 'cevap_tarihi_formatted' => !empty($row->cevap_tarihi) ? date('d.m.Y', strtotime((string) $row->cevap_tarihi)) : '',
@@ -740,6 +741,7 @@ try {
             'personel_adi' => (string) ($evrak->personel_adi ?: ''),
             'ilgili_personel_id' => !empty($evrak->ilgili_personel_id) ? Security::encrypt((int) $evrak->ilgili_personel_id) : '',
             'ilgili_personel_adi' => (string) ($evrak->ilgili_personel_adi ?: ''),
+            'gelen_tur' => (($evrak->gelen_tur ?? 'islem') === 'bilgi') ? 'bilgi' : 'islem',
             'cevap_verildi_mi' => !empty($evrak->cevap_verildi_mi),
             'cevap_tarihi' => (string) ($evrak->cevap_tarihi ?: ''),
             'cevap_tarihi_formatted' => !empty($evrak->cevap_tarihi) ? date('d.m.Y', strtotime((string) $evrak->cevap_tarihi)) : '',
@@ -1304,7 +1306,8 @@ try {
 
         $aciklama = RichTextSanitizer::sanitize((string) ($_POST['aciklama'] ?? ''));
         $ustYaziGerekliDegil = !empty($_POST['ust_yazi_gerekli_degil']) ? 1 : 0;
-        $cevapVerildiMi = !empty($_POST['cevap_verildi_mi']) ? 1 : 0;
+        $gelenTur = (($_POST['gelen_tur'] ?? 'islem') === 'bilgi') ? 'bilgi' : 'islem';
+        $cevapVerildiMi = (!empty($_POST['cevap_verildi_mi']) && $gelenTur !== 'bilgi') ? 1 : 0;
         $cevapTarihi = ($cevapVerildiMi && !empty($_POST['cevap_tarihi'])) ? Date::Ymd((string) $_POST['cevap_tarihi']) : null;
         $personelBildirimDurumu = !empty($_POST['personel_bildirim_durumu']) ? 1 : 0;
 
@@ -1365,6 +1368,7 @@ try {
             'muhatap_adres' => trim((string) ($_POST['muhatap_adres'] ?? '')) ?: null,
             'personel_id' => $personelId > 0 ? $personelId : null,
             'ilgili_personel_id' => $ilgiliPersonelId > 0 ? $ilgiliPersonelId : null,
+            'gelen_tur' => $gelenTur,
             'cevap_verildi_mi' => $cevapVerildiMi,
             'cevap_tarihi' => $cevapTarihi,
             'personel_bildirim_durumu' => $personelBildirimDurumu,

@@ -13,6 +13,7 @@ import {
   Check,
   CheckCircle,
   CheckCircle2,
+  Info,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -104,6 +105,7 @@ const formError = ref('')
 const formData = ref({
   id: '',
   evrak_tipi: 'gelen',
+  gelen_tur: 'islem',
   tarih: new Date().toISOString().slice(0, 10),
   evrak_no: '',
   konu: '',
@@ -442,6 +444,7 @@ async function openCreateForm(type = 'gelen') {
   formData.value = {
     id: '',
     evrak_tipi: 'gelen',
+    gelen_tur: 'islem',
     tarih: new Date().toISOString().slice(0, 10),
     evrak_no: '',
     konu: '',
@@ -526,6 +529,7 @@ async function openEditForm(doc) {
     formData.value = {
       id: d.id,
       evrak_tipi: 'gelen',
+      gelen_tur: d.gelen_tur === 'bilgi' ? 'bilgi' : 'islem',
       tarih: d.tarih || new Date().toISOString().slice(0, 10),
       evrak_no: d.evrak_no || '',
       konu: d.konu || '',
@@ -795,7 +799,8 @@ async function saveForm() {
     fd.append('muhatap_adres', formData.value.muhatap_adres)
     fd.append('personel_id', formData.value.personel_id)
     fd.append('ilgili_personel_id', formData.value.ilgili_personel_id)
-    fd.append('cevap_verildi_mi', formData.value.cevap_verildi_mi ? '1' : '0')
+    fd.append('gelen_tur', formData.value.gelen_tur === 'bilgi' ? 'bilgi' : 'islem')
+    fd.append('cevap_verildi_mi', formData.value.gelen_tur !== 'bilgi' && formData.value.cevap_verildi_mi ? '1' : '0')
     fd.append('cevap_tarihi', formData.value.cevap_tarihi || '')
     fd.append('personel_bildirim_durumu', formData.value.personel_bildirim_durumu ? '1' : '0')
     fd.append('aciklama', formData.value.aciklama)
@@ -1544,6 +1549,12 @@ onBeforeUnmount(stopMobileSignTimer)
                 class="evrak-status-badge evrak-status-badge--reply-pending"
               >
                 Cevap Bekliyor
+              </span>
+              <span
+                v-else-if="item.evrak_tipi === 'gelen' && item.gelen_tur === 'bilgi'"
+                class="evrak-status-badge evrak-status-badge--info"
+              >
+                Bilgi Amaçlı
               </span>
               <span v-else-if="item.onay_durumu === 'taslak' && item.evrak_tipi === 'giden'" class="evrak-status-badge evrak-status-badge--draft">
                 Taslak
@@ -2714,6 +2725,40 @@ onBeforeUnmount(stopMobileSignTimer)
               <span>{{ formError }}</span>
             </div>
 
+            <div v-if="formData.evrak_tipi === 'gelen'" class="evrak-form-group">
+              <label class="evrak-form-label">BU EVRAK İÇİN NE YAPILACAK?</label>
+              <div class="evrak-tur-grid" role="radiogroup" aria-label="Gelen evrak türü">
+                <button
+                  type="button"
+                  class="evrak-tur-card"
+                  :class="{ 'is-active': formData.gelen_tur !== 'bilgi' }"
+                  role="radio"
+                  :aria-checked="formData.gelen_tur !== 'bilgi'"
+                  @click="formData.gelen_tur = 'islem'"
+                >
+                  <span class="evrak-tur-card__icon evrak-tur-card__icon--islem"><Pencil :size="18" /></span>
+                  <span class="evrak-tur-card__text">
+                    <strong>İşlem / Cevap Gerekli</strong>
+                    <small>Gereği yapılacak yazı; cevap bekleniyor</small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="evrak-tur-card"
+                  :class="{ 'is-active': formData.gelen_tur === 'bilgi' }"
+                  role="radio"
+                  :aria-checked="formData.gelen_tur === 'bilgi'"
+                  @click="formData.gelen_tur = 'bilgi'"
+                >
+                  <span class="evrak-tur-card__icon evrak-tur-card__icon--bilgi"><Info :size="18" /></span>
+                  <span class="evrak-tur-card__text">
+                    <strong>Bilgi Amaçlı</strong>
+                    <small>Bilgimize sunulmuş; cevap gerekmez</small>
+                  </span>
+                </button>
+              </div>
+            </div>
+
             <!-- Tarih & Evrak No -->
             <div class="evrak-form-grid-2">
               <div class="evrak-form-group">
@@ -2804,7 +2849,7 @@ onBeforeUnmount(stopMobileSignTimer)
             </div>
 
             <!-- Gelen Evrak Ekstra: Cevap Verildi mi? -->
-            <div v-if="formData.evrak_tipi === 'gelen'" class="evrak-toggle-card">
+            <div v-if="formData.evrak_tipi === 'gelen' && formData.gelen_tur !== 'bilgi'" class="evrak-toggle-card">
               <div class="evrak-toggle-card__text">
                 <CheckCircle2 :size="18" class="text-emerald" />
                 <div>
@@ -2819,7 +2864,7 @@ onBeforeUnmount(stopMobileSignTimer)
               />
             </div>
             <div
-              v-if="formData.evrak_tipi === 'gelen' && formData.cevap_verildi_mi"
+              v-if="formData.evrak_tipi === 'gelen' && formData.gelen_tur !== 'bilgi' && formData.cevap_verildi_mi"
               class="evrak-form-group"
             >
               <label class="evrak-form-label">CEVAP TARİHİ</label>
@@ -3662,6 +3707,10 @@ onBeforeUnmount(stopMobileSignTimer)
   background: var(--dsx-bg-fef3c7);
   color: var(--dsx-fg-92400e);
 }
+.evrak-status-badge--info {
+  background: #cffafe;
+  color: #0e7490;
+}
 .evrak-status-badge--draft {
   background: var(--dsx-bg-f1f5f9);
   color: var(--dsx-fg-64748b);
@@ -4269,6 +4318,53 @@ onBeforeUnmount(stopMobileSignTimer)
   color: var(--ds-ink);
 }
 .evrak-toggle-card__text small {
+  display: block;
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+.evrak-tur-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.evrak-tur-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 12px;
+  text-align: left;
+  background: var(--dsx-bg-ffffff);
+  border: 1.5px solid var(--ds-border-subtle);
+  border-radius: var(--ds-radius-tile);
+  cursor: pointer;
+}
+.evrak-tur-card.is-active {
+  border-color: var(--ds-ink);
+  box-shadow: 0 0 0 1px var(--ds-ink);
+}
+.evrak-tur-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+.evrak-tur-card__icon--islem {
+  background: #fef3c7;
+  color: #d97706;
+}
+.evrak-tur-card__icon--bilgi {
+  background: #cffafe;
+  color: #0891b2;
+}
+.evrak-tur-card__text strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ds-ink);
+}
+.evrak-tur-card__text small {
   display: block;
   font-size: 11px;
   color: var(--ds-muted);
