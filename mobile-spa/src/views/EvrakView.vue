@@ -4324,15 +4324,17 @@ onBeforeUnmount(stopMobileSignTimer)
 }
 .evrak-tur-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 .evrak-tur-card {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
   min-height: 56px;
-  padding: 10px 12px;
+  padding: 10px;
   text-align: left;
   background: var(--dsx-bg-ffffff);
   border: 1.5px solid var(--ds-border-subtle);
