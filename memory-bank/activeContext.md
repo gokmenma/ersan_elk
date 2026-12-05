@@ -1,5 +1,11 @@
 # Active Context
 
+## Bordro — Karışık Maaş Geçmişinde Puantaj Çift Sayımı (2026-12-05)
+- Sorun: Dönem içinde Net/sabit maaştan Prim Usulü'ne geçen ve yemek yardımı maaşa dahil olan personelde (ör. ALİ AKKURT, Kasım 2026) `hesaplaMaas()` puantajı hem `$primUsuluPuantajHedefToplami` hem `$netMaasPuantajHakedisi` içine ekliyordu; toplam hakediş `sabit parça + 2 × puantaj` çıkıyor, fazlası elden ödemeye yansıyordu (84.560 = 8.800 + 37.880 + 37.880).
+- Düzeltme: `$isPrimUsulu && $karisikMaasOzeti !== null` iken puantaj `$netMaasPuantajHakedisi`'ne eklenmez (zaten prim usulü hedef toplamında sayılıyor).
+- `getSozlesmeAlacagiKalemleri()`: karışık maaş geçmişinde prim usulü dalı sabit maaş parçasını `Sözleşme Hakedişi` satırı olarak, varsa asgari taban farkını `Asgari Net Tamamlaması` olarak gösterir; detay modalı ve Excel kontrol toplamı kayıtlı toplam alacakla eşleşir.
+- Kayıtlı (hesaplanmış) bordrolar snapshot kuralı gereği değişmez; etkilenen personelin dönemi açıkken yeniden hesaplanması gerekir.
+
 ## Aparat Takip — Personel Bazlı Stok (2026-11-29)
 - Sorun: aynı personelin birden fazla açık ekip kaydı olunca (ör. Furkan Akşeker: EKİP-8 + EKİP-201) depo çıkışı bir ekibe, online açma diğer ekibe yazılıyor, stok ikiye bölünüyordu.
 - Kural: işlem tarihinde ekipte tek personel varsa stok `sahip_tipi='personel'` olarak personele yazılır; çok üyeli (ortak) veya personelsiz ekipler ekip bazlı kalır. Geçmiş hareketler değiştirilmedi.

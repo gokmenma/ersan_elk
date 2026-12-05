@@ -3435,6 +3435,18 @@ class BordroPersonelModel extends Model
                 $kalemler[] = ['etiket' => 'Yuvarlama Farkı', 'tutar' => $yuvarlamaFarki];
             }
             $kaynakToplami = round(array_sum(array_column($kalemler, 'tutar')), 2);
+            $sabitMaasFarki = round($hedefToplam - $kaynakToplami, 2);
+            if (!empty($hesap['karisikMaasGecmisi']) && $sabitMaasFarki >= 0.01) {
+                $sabitMaasPayi = min($sabitMaasFarki, max(0.0, round((float) ($hesap['sozlesmeHakedisi'] ?? 0), 2)));
+                if ($sabitMaasPayi >= 0.01) {
+                    array_unshift($kalemler, ['etiket' => 'Sözleşme Hakedişi', 'tutar' => $sabitMaasPayi]);
+                }
+                $tamamlama = round($sabitMaasFarki - $sabitMaasPayi, 2);
+                if ($tamamlama >= 0.01) {
+                    $kalemler[] = ['etiket' => 'Asgari Net Tamamlaması', 'tutar' => $tamamlama];
+                }
+                $kaynakToplami = round(array_sum(array_column($kalemler, 'tutar')), 2);
+            }
             return [
                 'kalemler' => $kalemler,
                 'toplam' => $kaynakToplami,
@@ -6946,7 +6958,7 @@ class BordroPersonelModel extends Model
                     $ekOdemeDetaylari[] = $detay;
                 } else {
                     $netEkOdemeler += $tutar;
-                    if ($isNetMaas && $this->hasMaasaDahilSosyalYardim($kayit)) {
+                    if ($isNetMaas && $this->hasMaasaDahilSosyalYardim($kayit) && !($isPrimUsulu && $karisikMaasOzeti !== null)) {
                         $netMaasPuantajHakedisi += $tutar;
                     }
                     $defaultYontem = $isPrimUsulu ? 'elden' : 'banka';

@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-05 — Bordro: Karışık Maaş Geçmişinde Puantaj Çift Sayımı
+- [x] `hesaplaMaas()` puantajı karışık (sabit → prim usulü) maaşa dahil yardımlı personelde tek kez sayıyor
+- [x] Sözleşme alacağı kalemlerine sabit maaş parçası eklendi; kayıt, liste gösterimi ve detay kalemleri yerel geçici dönemle aynı sonucu verdi
+- [ ] Canlıda kod yayını sonrası Kasım 2026 dönemindeki etkilenen personelin yeniden hesaplanması
+
 ## 2026-11-29 — Aparat Takip: Personel Bazlı Stok
 - [x] Tek kişilik ekip hareketleri personel stoğuna yönlendirildi, ortak ekipler ekip bazlı bırakıldı
 - [x] Stok tablosu, seçim listeleri, hareket dökümü, sayım, dashboard, Excel, mobil SPA ve PWA personel bazlı gösterime geçti
