@@ -45,6 +45,34 @@ if (!function_exists('invalidateDashboardOperationalStatsCache')) {
     }
 }
 
+if (!function_exists('puantajTurkishUpper')) {
+    function puantajTurkishUpper(?string $value): string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return '';
+        }
+
+        $value = str_replace(
+            ['i', 'ı', 'ğ', 'ü', 'ş', 'ö', 'ç'],
+            ['İ', 'I', 'Ğ', 'Ü', 'Ş', 'Ö', 'Ç'],
+            $value
+        );
+
+        return mb_strtoupper($value, 'UTF-8');
+    }
+}
+
+if (!function_exists('puantajIsSameTurkishText')) {
+    function puantajIsSameTurkishText(?string $left, ?string $right): bool
+    {
+        $normLeft = str_replace('İ', 'I', puantajTurkishUpper($left));
+        $normRight = str_replace('İ', 'I', puantajTurkishUpper($right));
+
+        return $normLeft === $normRight;
+    }
+}
+
 $permissionPolicy = new PermissionPolicyModel();
 if ($permissionPolicy->isReady()) {
     Gate::authorizeApiPolicy('puantaj/api', $requestedAction);
@@ -3175,13 +3203,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
         $queryParams = array_merge($queryParams, $donemler);
 
         if (!empty($bolge)) {
-            $groupSql .= " AND e.bolge = ?";
+            $bolgeUpper = puantajTurkishUpper($bolge);
+            $groupSql .= " AND e.bolge IN (?, ?)";
             $queryParams[] = $bolge;
+            $queryParams[] = $bolgeUpper;
         }
 
         if (!empty($defterFilter)) {
-            $groupSql .= " AND e.defter = ?";
+            $defterUpper = puantajTurkishUpper($defterFilter);
+            $groupSql .= " AND e.defter IN (?, ?)";
             $queryParams[] = $defterFilter;
+            $queryParams[] = $defterUpper;
         }
 
         $groupSql .= " GROUP BY e.bolge, e.defter, DATE_FORMAT(e.tarih, '%Y%m')
@@ -3208,7 +3240,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
         foreach ($defterTanimRaw as $dt) {
             $code = trim($dt->tur_adi);
             $region = trim($dt->defter_bolge ?: '');
-            $key = mb_strtoupper($region . '|' . $code, 'UTF-8');
+            $key = puantajTurkishUpper($region . '|' . $code);
             
             if (!isset($defterTanimListMap[$key])) {
                 $defterTanimListMap[$key] = [];
@@ -3232,8 +3264,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
             $tDefter = $parts[1];
 
             // Filtreleri uygula
-            if (!empty($bolge) && $tBolge !== $bolge) continue;
-            if (!empty($defterFilter) && $tDefter !== $defterFilter) continue;
+            if (!empty($bolge) && !puantajIsSameTurkishText($tBolge, $bolge)) continue;
+            if (!empty($defterFilter) && !puantajIsSameTurkishText($tDefter, $defterFilter)) continue;
 
             $latest = $tanimList[0]; // En güncel tanım
             $organized[$key] = [
@@ -3254,7 +3286,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
         foreach ($rawData as $row) {
             $bolgeName = trim($row->bolge);
             $defter = trim($row->defter ?: '-');
-            $key = mb_strtoupper($bolgeName . '|' . $defter, 'UTF-8');
+            $key = puantajTurkishUpper($bolgeName . '|' . $defter);
             
             // Eğer bu defter tanımlarda yoksa, sanal bir tanım ekle ki listeye girsin
             if (!isset($organized[$key])) {
@@ -3483,7 +3515,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
             $code = trim($dt->tur_adi);
             $region = trim($dt->defter_bolge ?: 'TANIMSIZ');
             if (empty($region)) $region = 'TANIMSIZ';
-            $key = mb_strtoupper($region . '|' . $code, 'UTF-8');
+            $key = puantajTurkishUpper($region . '|' . $code);
 
             if (!isset($defterTanimMap[$key])) {
                 $defterTanimMap[$key] = [
@@ -3500,8 +3532,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
         // Filtreleri uygula
         $allDefters = [];
         foreach ($defterTanimMap as $key => $info) {
-            if (!empty($bolgeFilter) && $info['bolge'] !== $bolgeFilter) continue;
-            if (!empty($defterFilter) && $info['defter'] !== $defterFilter) continue;
+            if (!empty($bolgeFilter) && !puantajIsSameTurkishText($info['bolge'], $bolgeFilter)) continue;
+            if (!empty($defterFilter) && !puantajIsSameTurkishText($info['defter'], $defterFilter)) continue;
             $allDefters[$key] = $info;
         }
 
@@ -3518,12 +3550,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
         $queryParams = array_merge($queryParams, $donemler);
 
         if (!empty($bolgeFilter)) {
-            $sql .= " AND bolge = ?";
+            $bolgeFilterUpper = puantajTurkishUpper($bolgeFilter);
+            $sql .= " AND bolge IN (?, ?)";
             $queryParams[] = $bolgeFilter;
+            $queryParams[] = $bolgeFilterUpper;
         }
         if (!empty($defterFilter)) {
-            $sql .= " AND defter = ?";
+            $defterFilterUpper = puantajTurkishUpper($defterFilter);
+            $sql .= " AND defter IN (?, ?)";
             $queryParams[] = $defterFilter;
+            $queryParams[] = $defterFilterUpper;
         }
 
         $sql .= " GROUP BY bolge, defter, DATE_FORMAT(tarih, '%Y%m')";
@@ -3542,7 +3578,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
             $donem = $row->donem;
             $bolgeName = trim($row->bolge ?: 'TANIMSIZ');
             $defterCode = trim($row->defter ?: '-');
-            $key = mb_strtoupper($bolgeName . '|' . $defterCode, 'UTF-8');
+            $key = puantajTurkishUpper($bolgeName . '|' . $defterCode);
 
             // ALT LİMİT KONTROLÜ
             if ($altLimit) {
@@ -3840,13 +3876,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
         $queryParams = array_merge($queryParams, $donemler);
 
         if (!empty($bolge)) {
-            $sql .= " AND bolge = ?";
+            $bolgeUpper = puantajTurkishUpper($bolge);
+            $sql .= " AND bolge IN (?, ?)";
             $queryParams[] = $bolge;
+            $queryParams[] = $bolgeUpper;
         }
 
         if (!empty($defterFilter)) {
-            $sql .= " AND defter = ?";
+            $defterUpper = puantajTurkishUpper($defterFilter);
+            $sql .= " AND defter IN (?, ?)";
             $queryParams[] = $defterFilter;
+            $queryParams[] = $defterUpper;
         }
 
         $sql .= " GROUP BY bolge, defter, DATE_FORMAT(tarih, '%Y%m')
@@ -3874,7 +3914,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
         foreach ($defterTanimRaw as $dt) {
             $code = trim($dt->tur_adi);
             $region = trim($dt->defter_bolge ?: '');
-            $key = mb_strtoupper($region . '|' . $code, 'UTF-8');
+            $key = puantajTurkishUpper($region . '|' . $code);
             
             if (!isset($defterTanimListMap[$key])) {
                 $defterTanimListMap[$key] = [];
@@ -3897,10 +3937,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
             $tBolge = $parts[0];
             $tDefter = $parts[1];
 
-            // Filtreleri uygula (Bölge ve Defter) - Case insensitive
-            if (!empty($bolge) && mb_strtoupper($tBolge, 'UTF-8') !== mb_strtoupper($bolge, 'UTF-8'))
+            // Filtreleri uygula (Bölge ve Defter) - Türkçe büyük/küçük harf duyarsız
+            if (!empty($bolge) && !puantajIsSameTurkishText($tBolge, $bolge))
                 continue;
-            if (!empty($defterFilter) && mb_strtoupper($tDefter, 'UTF-8') !== mb_strtoupper($defterFilter, 'UTF-8'))
+            if (!empty($defterFilter) && !puantajIsSameTurkishText($tDefter, $defterFilter))
                 continue;
 
             $latest = $tanimList[0]; // En güncel tanım
@@ -3923,7 +3963,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
             $bolgeName = trim($row->bolge ?: 'TANIMSIZ');
             $defter = trim($row->defter ?: '-');
 
-            $key = mb_strtoupper($bolgeName . '|' . $defter, 'UTF-8');
+            $key = puantajTurkishUpper($bolgeName . '|' . $defter);
 
             if (!isset($organized[$key])) {
                 continue;

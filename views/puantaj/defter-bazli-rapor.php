@@ -46,23 +46,41 @@ foreach ($donemListRaw as $d) {
 $ilceTipiOptions = ['' => 'Seçiniz...', 'Uzak İlçeler' => 'Uzak İlçeler', 'Merkez' => 'Merkez', 'Yakın İlçeler' => 'Yakın İlçeler'];
 ?>
 
+<script>try { document.documentElement.classList.toggle('defterrapor-summary-hidden', localStorage.getItem('defterrapor_summary_cards_state') === 'hidden'); } catch (e) {}</script>
+
+<?php
+$maintitle = "Puantaj";
+$title = "Defter Bazlı Rapor";
+include 'layouts/breadcrumb.php';
+?>
+
 <div class="container-fluid">
-    <?php
-    $maintitle = "Puantaj";
-    $title = "Defter Bazlı Rapor";
-    ?>
-    <?php include 'layouts/breadcrumb.php'; ?>
-
-    <!-- ======= KOMPAKT ÜST PANEL (Sekmeler ve Filtreler Birleşik) ======= -->
-
 
     <!-- Flatpickr MonthSelect Plugin Assets -->
     <link rel="stylesheet" href="assets/libs/flatpickr/plugins/monthSelect/style.css">
     <script src="assets/libs/flatpickr/plugins/monthSelect/index.js"></script>
 
     <style>
-        .page-content{
-padding-bottom:  10px !important;
+        .page-content {
+            padding-bottom: 10px !important;
+        }
+        .summary-cards-group {
+            overflow: hidden;
+            max-height: 1100px;
+            opacity: 1;
+            transition: max-height .3s ease, opacity .3s ease, margin .3s ease;
+        }
+        .defterrapor-summary-hidden .summary-cards-group {
+            max-height: 0 !important;
+            opacity: 0;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+            pointer-events: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .summary-cards-group {
+                transition: none;
+            }
         }
         /* MonthSelect premium aesthetic with borders */
         .flatpickr-monthSelect-months {
@@ -180,225 +198,178 @@ padding-bottom:  10px !important;
         }
     </style>
 
-    <!-- ======= FİLTRE ACCORDION ======= -->
-    <div class="row mb-2">
-        <div class="col-12">
-            <div class="accordion shadow-sm" id="filterAccordion" style="border-radius: 12px;">
-                        <div class="accordion-item border-0">
-                            <div class="accordion-header" id="headingFilter">
-                                <div class="card border-0 shadow-sm mb-0" style="border-radius: 12px; overflow: hidden;">
-                                    <div class="card-body p-1">
-                                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                                            
-                                            <!-- SOL: Sekmeler -->
-                                            <ul class="nav nav-pills nav-justified bg-light p-1 rounded-pill" id="defterRaporTabs" role="tablist" style="min-width: 450px;">
-                                                <li class="nav-item" role="presentation">
-                                                    <button class="nav-link active py-2 rounded-pill fw-bold" id="tab-abone-donem" data-bs-toggle="tab" data-bs-target="#pane-abone-donem"
-                                                        type="button" role="tab" style="font-size: 0.75rem;">
-                                                        <i class="bx bx-bar-chart-alt-2 me-1"></i>Abone Dönem
-                                                    </button>
-                                                </li>
-                                                <li class="nav-item" role="presentation">
-                                                    <button class="nav-link py-2 rounded-pill fw-bold" id="tab-okuma-gun" data-bs-toggle="tab" data-bs-target="#pane-okuma-gun"
-                                                        type="button" role="tab" style="font-size: 0.75rem;">
-                                                        <i class="bx bx-calendar-event me-1"></i>Okuma Günleri
-                                                    </button>
-                                                </li>
-                                                <li class="nav-item" role="presentation">
-                                                    <button class="nav-link py-2 rounded-pill fw-bold" id="tab-defter-ozet" data-bs-toggle="tab" data-bs-target="#pane-defter-ozet"
-                                                        type="button" role="tab" style="font-size: 0.75rem;">
-                                                        <i class="bx bx-pie-chart-alt-2 me-1"></i>Defter Özeti
-                                                    </button>
-                                                </li>
-                                            </ul>
+    <!-- ======= ÜST BAŞLIK VE ARAÇ ÇUBUĞU ======= -->
+    <div class="row align-items-center mb-3">
+        <div class="col-md-6 col-12 d-flex align-items-center gap-3">
+            <div class="p-2 bg-primary-subtle text-primary rounded-3 border border-primary-subtle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" style="width: 44px; height: 44px;">
+                <i class="bx bx-book-content fs-4 text-primary"></i>
+            </div>
+            <div>
+                <h4 class="mb-0 fw-bold text-dark font-size-16">Defter Bazlı Rapor</h4>
+                <p class="text-muted mb-0 font-size-12">Dönem bazlı abone karşılaştırma, okuma gün sayıları ve aylık defter özet analizleri</p>
+            </div>
+        </div>
 
-                                            <!-- ORTA: Boşluk ve Tetikleyici (Kullanıcının işaretlediği yer) -->
-                                            <div class="flex-grow-1" style="cursor: pointer; min-height: 40px;" 
-                                                 data-bs-toggle="collapse" data-bs-target="#collapseFilter" 
-                                                 title="Filtreleri Göster/Gizle" role="button">
-                                            </div>
+        <div class="personel-action-toolbar col-md-6 col-12 d-flex align-items-center justify-content-md-end gap-2 mt-2 mt-md-0 flex-wrap">
+            <button type="button" class="btn btn-primary top-action-btn shadow-sm text-white" id="btnRaporGetir">
+                <i class="mdi mdi-file-chart font-size-16"></i> Raporu Getir
+            </button>
+            <button type="button" class="btn btn-outline-secondary bg-white top-action-btn shadow-sm" data-bs-toggle="collapse" data-bs-target="#collapseFilter" aria-expanded="true" aria-controls="collapseFilter">
+                <i class="bx bx-filter-alt font-size-16"></i> Filtreler
+            </button>
+            <?php if (\App\Service\Gate::allows('defter_bazli_rapor_alt_limit')): ?>
+                <button type="button" class="btn btn-outline-secondary bg-white top-icon-btn shadow-sm" data-bs-toggle="modal" data-bs-target="#defterLimitAyarlarModal" title="Rapor Ayarları" aria-label="Rapor Ayarları">
+                    <i class="bx bx-cog"></i>
+                </button>
+            <?php endif; ?>
+            <button type="button" class="btn btn-outline-secondary bg-white top-icon-btn shadow-sm" id="btnToggleSummaryCards" title="Özet Kartları Göster/Gizle" aria-label="Özet kartlarını gizle" aria-expanded="true">
+                <i class="bx bx-chevron-up"></i>
+            </button>
+        </div>
+    </div>
 
-                                            <!-- SAĞ: Filtre Özeti, Ayarlar ve Accordion Tetikleyici -->
-                                            <div class="d-flex align-items-center gap-2 me-2">
-                                                <div id="filterSummary" class="d-none d-md-flex gap-2 flex-nowrap align-items-center">
-                                                    <!-- ARALIK: ... JS ile dolacak -->
-                                                </div>
+    <!-- ======= SEKMELER VE AKTİF FİLTRE ÖZETİ ======= -->
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <ul class="nav nav-pills bg-white p-1 rounded-pill shadow-sm border" id="defterRaporTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active py-2 px-3 rounded-pill fw-bold" id="tab-abone-donem" data-bs-toggle="tab" data-bs-target="#pane-abone-donem"
+                    type="button" role="tab" style="font-size: 0.78rem;">
+                    <i class="bx bx-bar-chart-alt-2 me-1"></i>Abone Dönem
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link py-2 px-3 rounded-pill fw-bold" id="tab-okuma-gun" data-bs-toggle="tab" data-bs-target="#pane-okuma-gun"
+                    type="button" role="tab" style="font-size: 0.78rem;">
+                    <i class="bx bx-calendar-event me-1"></i>Okuma Günleri
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link py-2 px-3 rounded-pill fw-bold" id="tab-defter-ozet" data-bs-toggle="tab" data-bs-target="#pane-defter-ozet"
+                    type="button" role="tab" style="font-size: 0.78rem;">
+                    <i class="bx bx-pie-chart-alt-2 me-1"></i>Defter Özeti
+                </button>
+            </li>
+        </ul>
 
-                                                <?php if (\App\Service\Gate::allows('defter_bazli_rapor_alt_limit')): ?>
-                                                    <div class="vr mx-1" style="height: 20px; align-self: center;"></div>
-                                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-circle d-flex align-items-center justify-content-center" 
-                                                            style="width: 32px; height: 32px;" data-bs-toggle="modal" data-bs-target="#defterLimitAyarlarModal" title="Rapor Ayarları">
-                                                        <i class="bx bx-cog fs-5"></i> 
-                                                    </button>
-                                                <?php endif; ?>
+        <div id="filterSummary" class="d-none d-md-flex gap-2 flex-wrap align-items-center">
+            <!-- ARALIK: ... JS ile dolacak -->
+        </div>
+    </div>
 
-                                                <div class="vr mx-1" style="height: 20px; align-self: center;"></div>
-                                                <button class="btn btn-outline-primary btn-sm rounded-pill d-flex align-items-center px-3 accordion-button p-1 border shadow-sm" 
-                                                        type="button" data-bs-toggle="collapse" data-bs-target="#collapseFilter" style="background: #fff; height: 34px;">
-                                                    <i class="bx bx-filter-alt me-1"></i>
-                                                    <span class="fw-bold" style="font-size: 0.75rem;">Filtreler</span>
-                                                </button>
-                                            </div>
-
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                    <div id="collapseFilter" class="accordion-collapse collapse show" aria-labelledby="headingFilter"
-                        data-bs-parent="#filterAccordion">
-                        <div class="accordion-body pt-3">
-                            <!-- Satır 1: Tarihle İlgili Filtreler (3-3-6) -->
-                            <!-- Satır 1: Tarihle İlgili Filtreler -->
-                            <!-- Satır 1: Tarihle İlgili Filtreler -->
-                            <div class="row g-3 mb-3 align-items-center">
-                                <div class="col-md-4">
-                                    <!-- Araba/Aralık Container -->
-                                    <div id="rangeContainer">
-                                        <div class="row g-2">
-                                            <div class="col-6">
-                                                <?php echo Form::FormFloatInput(
-                                                    type: 'text',
-                                                    name: 'baslangicDonem',
-                                                    value: $baslangicDonem,
-                                                    placeholder: '202601',
-                                                    label: 'Başlangıç',
-                                                    icon: 'calendar',
-                                                    maxlength: 6,
-                                                    class: 'form-control month-picker'
-                                                ); ?>
-                                            </div>
-                                            <div class="col-6">
-                                                <?php echo Form::FormFloatInput(
-                                                    type: 'text',
-                                                    name: 'bitisDonem',
-                                                    value: $bitisDonem,
-                                                    placeholder: '202602',
-                                                    label: 'Bitiş',
-                                                    icon: 'calendar',
-                                                    maxlength: 6,
-                                                    class: 'form-control month-picker'
-                                                ); ?>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Manuel Dönem Selection Container (Başta Gizli) -->
-                                    <div id="manualContainer" style="display: none;">
-                                        <?php echo Form::FormMultipleSelect2(
-                                            name: 'filterDonemler',
-                                            options: $donemOptions,
-                                            selectedValues: [],
-                                            label: 'Karşılaştırılacak Dönemleri Seçin',
-                                            icon: 'bx bx-calendar',
-                                            class: 'form-select select2'
-                                        ); ?>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-8 d-flex align-items-center justify-content-md-end">
-                                    <div class="d-flex align-items-center gap-2 flex-wrap">
-                                        <span class="fw-semibold text-muted small"><i
-                                                class="bx bx-bolt-circle me-1"></i>Hızlı Seçim:</span>
-                                        <div class="btn-group" role="group">
-                                            <button type="button" class="btn btn-sm btn-outline-primary quick-period"
-                                                data-type="manuel">Dönem Seçerek</button>
-                                            <button type="button" class="btn btn-sm btn-outline-primary quick-period"
-                                                data-months="3">Son 3 Ay</button>
-                                            <button type="button" class="btn btn-sm btn-outline-primary quick-period"
-                                                data-months="6">Son 6 Ay</button>
-                                            <button type="button" class="btn btn-sm btn-outline-primary quick-period"
-                                                data-type="bu-yil">Bu Yıl</button>
-                                            <button type="button" class="btn btn-sm btn-outline-primary quick-period"
-                                                data-type="gecen-yil">Geçen Yıl</button>
-                                            <button type="button" class="btn btn-sm btn-outline-primary quick-period"
-                                                data-months="12">Son 12 Ay</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Satır 2: Yerleşim Filtreleri ve Butonlar (3-3-3-3) -->
-                            <div class="row g-3 align-items-center">
-                                <div class="col-md-2">
-                                    <?php echo Form::FormSelect2(
-                                        name: 'filterIlceTipi',
-                                        options: $ilceTipiOptions,
-                                        selectedValue: $ilceTipi,
-                                        label: 'İlçe Tipi',
-                                        icon: 'bx bx-map-pin',
-                                        class: 'form-select select2'
+    <!-- ======= FİLTRE PANELİ ======= -->
+    <div id="collapseFilter" class="collapse show mb-3">
+        <div class="card shadow-sm border-0 mb-0">
+            <div class="card-body py-3">
+                <div class="row g-3 mb-3 align-items-center">
+                    <div class="col-md-4">
+                        <div id="rangeContainer">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <?php echo Form::FormFloatInput(
+                                        type: 'text',
+                                        name: 'baslangicDonem',
+                                        value: $baslangicDonem,
+                                        placeholder: '202601',
+                                        label: 'Başlangıç',
+                                        icon: 'calendar',
+                                        maxlength: 6,
+                                        class: 'form-control month-picker'
                                     ); ?>
                                 </div>
-                                <div class="col-md-2">
-                                    <?php echo Form::FormSelect2(
-                                        name: 'filterBolge',
-                                        options: $bolgeOptions,
-                                        selectedValue: $bolge,
-                                        label: 'Bölge',
-                                        icon: 'bx bx-map',
-                                        class: 'form-select select2'
+                                <div class="col-6">
+                                    <?php echo Form::FormFloatInput(
+                                        type: 'text',
+                                        name: 'bitisDonem',
+                                        value: $bitisDonem,
+                                        placeholder: '202602',
+                                        label: 'Bitiş',
+                                        icon: 'calendar',
+                                        maxlength: 6,
+                                        class: 'form-control month-picker'
                                     ); ?>
-                                </div>
-                                <div class="col-md-2">
-                                    <?php echo Form::FormSelect2(
-                                        name: 'filterDefter',
-                                        options: $defterOptions,
-                                        selectedValue: $defter,
-                                        label: 'Defter',
-                                        icon: 'bx bx-book',
-                                        class: 'form-select select2'
-                                    ); ?>
-                                </div>
-                                <div class="col-md-6 d-flex align-items-center justify-content-end">
-                                    <div class="d-flex align-items-center bg-white border rounded shadow-sm p-1 gap-1">
-
-                                        <button type="button"
-                                            class="btn btn-link btn-sm text-dark text-decoration-none px-2 d-flex align-items-center"
-                                            id="btnTamEkran">
-                                            <i class="mdi mdi-fullscreen fs-5 me-1"></i>
-                                            <span class="d-none d-xl-inline"></span>
-                                        </button>
-                                        <div class="vr mx-1" style="height: 20px; align-self: center;"></div>
-                                        <button type="button"
-                                            class="btn btn-link btn-sm text-secondary text-decoration-none px-2"
-                                            id="btnTemizle" title="Temizle">
-                                            <i class="mdi mdi-filter-remove fs-5"></i>
-                                        </button>
-                                        <div class="vr mx-1" style="height: 20px; align-self: center;"></div>
-                                         <div class="btn-group btn-group-sm rounded-pill overflow-hidden border ms-2 shadow-sm" role="group" style="background: #f8fafc;">
-                                            <button type="button" class="btn btn-primary px-3 view-mode-btn d-flex align-items-center" data-mode="period" title="Dönemlere Göre Grupla">
-                                                <i class="bx bx-calendar me-1"></i> <span>Dönem</span>
-                                            </button>
-                                            <button type="button" class="btn btn-light px-3 view-mode-btn d-flex align-items-center" data-mode="type" title="Türlere Göre Grupla (Örn: Tüm Yüzdeler Yan Yana)">
-                                                <i class="bx bx-list-ul me-1"></i> <span>Tür</span>
-                                            </button>
-                                         </div>
-                                         <div class="vr mx-1" style="height: 20px; align-self: center;"></div>
-                                         <button type="button"
-                                            class="btn btn-link btn-sm text-primary text-decoration-none px-2 d-flex align-items-center"
-                                            id="btnExcelIndir" data-filename="rapor.xls">
-                                            <i class="mdi mdi-file-excel fs-5 me-1"></i>
-                                            <span class="d-none d-xl-inline">Excel</span>
-                                        </button>
-                                        <div class="vr mx-1" style="height: 20px; align-self: center;"></div>
-                                        <button type="button"
-                                            class="btn btn-link btn-sm text-info text-decoration-none px-2 d-flex align-items-center"
-                                            data-bs-toggle="modal" data-bs-target="#modalManageColumns"
-                                            title="Sütun Seçimi">
-                                            <i class="bx bx-columns fs-5 me-1"></i>
-                                            <span class="d-none d-xl-inline">Sütunlar</span>
-                                        </button>
-                                        <div class="vr mx-1" style="height: 20px; align-self: center;"></div>
-
-                                        <button type="button" class="btn d-flex align-items-center" id="btnRaporGetir">
-                                            <i class="mdi mdi-file-chart fs-5 me-1"></i>
-                                            <span class="d-none d-xl-inline">Raporu Getir</span>
-                                        </button>
-                                    </div>
                                 </div>
                             </div>
                         </div>
+
+                        <div id="manualContainer" style="display: none;">
+                            <?php echo Form::FormMultipleSelect2(
+                                name: 'filterDonemler',
+                                options: $donemOptions,
+                                selectedValues: [],
+                                label: 'Karşılaştırılacak Dönemleri Seçin',
+                                icon: 'bx bx-calendar',
+                                class: 'form-select select2'
+                            ); ?>
+                        </div>
+                    </div>
+
+                    <div class="col-md-8 d-flex align-items-center justify-content-md-end">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="fw-semibold text-muted small"><i class="bx bx-bolt-circle me-1"></i>Hızlı Seçim:</span>
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-primary quick-period" data-type="manuel">Dönem Seçerek</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary quick-period" data-months="3">Son 3 Ay</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary quick-period" data-months="6">Son 6 Ay</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary quick-period" data-type="bu-yil">Bu Yıl</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary quick-period" data-type="gecen-yil">Geçen Yıl</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary quick-period" data-months="12">Son 12 Ay</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 align-items-center">
+                    <div class="col-md-2">
+                        <?php echo Form::FormSelect2(
+                            name: 'filterIlceTipi',
+                            options: $ilceTipiOptions,
+                            selectedValue: $ilceTipi,
+                            label: 'İlçe Tipi',
+                            icon: 'bx bx-map-pin',
+                            class: 'form-select select2'
+                        ); ?>
+                    </div>
+                    <div class="col-md-2">
+                        <?php echo Form::FormSelect2(
+                            name: 'filterBolge',
+                            options: $bolgeOptions,
+                            selectedValue: $bolge,
+                            label: 'Bölge',
+                            icon: 'bx bx-map',
+                            class: 'form-select select2'
+                        ); ?>
+                    </div>
+                    <div class="col-md-2">
+                        <?php echo Form::FormSelect2(
+                            name: 'filterDefter',
+                            options: $defterOptions,
+                            selectedValue: $defter,
+                            label: 'Defter',
+                            icon: 'bx bx-book',
+                            class: 'form-select select2'
+                        ); ?>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-center justify-content-md-end flex-wrap gap-2">
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-primary view-mode-btn d-flex align-items-center" data-mode="period" title="Dönemlere Göre Grupla">
+                                <i class="bx bx-calendar me-1"></i><span>Dönem</span>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary bg-white view-mode-btn d-flex align-items-center" data-mode="type" title="Türlere Göre Grupla">
+                                <i class="bx bx-list-ul me-1"></i><span>Tür</span>
+                            </button>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary bg-white shadow-sm" data-bs-toggle="modal" data-bs-target="#modalManageColumns" title="Sütun Seçimi">
+                            <i class="bx bx-columns me-1"></i>Sütunlar
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-success bg-white shadow-sm" id="btnExcelIndir" data-filename="rapor.xls">
+                            <i class="mdi mdi-file-excel me-1"></i>Excel
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary bg-white shadow-sm" id="btnTemizle" title="Filtreleri Temizle">
+                            <i class="mdi mdi-filter-remove me-1"></i>Temizle
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary bg-white shadow-sm" id="btnTamEkran" title="Tam Ekran">
+                            <i class="mdi mdi-fullscreen"></i>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -409,97 +380,122 @@ padding-bottom:  10px !important;
     <div class="tab-content" id="defterRaporTabContent">
         <div class="tab-pane fade show active" id="pane-abone-donem" role="tabpanel" aria-labelledby="tab-abone-donem">
 
-            <!-- ======= ÖZET KARTLARI (MİNİMAL) ======= -->
-            <div class="row g-2 mb-4 px-4" id="summaryCards" style="display: none;">
-                <!-- Defter Bilgileri -->
-                <div class="col-xl-4">
-                    <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 3px solid #50a5f1 !important;">
-                        <div class="card-body p-3">
-                            <div class="d-flex align-items-center justify-content-between mb-2">
-                                <span class="text-primary fw-bold small" style="letter-spacing: 0.5px;">DEFTER BİLGİLERİ</span>
-                                <span class="badge bg-primary-subtle text-primary" style="font-size: 0.65rem;">SON DÖNEM</span>
+            <!-- ======= ÖZET KPI KARTLARI ======= -->
+            <div class="row g-3 mb-3 summary-cards-group" id="summaryCards" style="display: none;">
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="drill-down-card" data-type="toplam_defter" style="cursor: pointer;">
+                                    <span class="summary-kpi-label">TOPLAM DEFTER</span>
+                                    <h3 class="summary-kpi-value my-1" id="totalDefter">0</h3>
+                                </div>
+                                <div class="summary-kpi-icon bg-primary-subtle text-primary border border-primary-subtle"><i class="bx bx-book-open"></i></div>
                             </div>
-                            <div class="row g-0 text-center">
-                                <div class="col-4 drill-down-card" data-type="toplam_defter" style="cursor: pointer;">
-                                    <p class="text-muted mb-0 small opacity-75">TOPLAM</p>
-                                    <h4 class="mb-0 fw-bold text-dark" id="totalDefter">0</h4>
-                                </div>
-                                <div class="col-4 border-start drill-down-card" data-type="okunan_defter" style="cursor: pointer;">
-                                    <p class="text-success mb-0 small opacity-75">OKUNAN</p>
-                                    <h4 class="mb-0 fw-bold text-success" id="okunanDefter">0</h4>
-                                </div>
-                                <div class="col-4 border-start drill-down-card" data-type="kalan_defter" style="cursor: pointer;">
-                                    <p class="text-warning mb-0 small opacity-75">KALAN</p>
-                                    <h4 class="mb-0 fw-bold text-warning" id="kalanDefter">0</h4>
-                                </div>
+                            <div class="d-flex justify-content-between align-items-center gap-1 flex-wrap">
+                                <span class="summary-kpi-subtext drill-down-card" data-type="okunan_defter" style="cursor: pointer;">Okunan: <strong class="text-success" id="okunanDefter">0</strong></span>
+                                <button type="button" class="btn btn-sm btn-subtle-warning rounded-pill px-2 py-0 d-flex align-items-center gap-1 summary-pill-btn drill-down-card" data-type="kalan_defter">
+                                    <i class="bx bx-time-five"></i> Kalan: <span id="kalanDefter">0</span>
+                                </button>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Abone Bilgileri -->
-                <div class="col-xl-8">
-                    <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 3px solid #34c38f !important;">
-                        <div class="card-body p-3">
-                            <div class="d-flex align-items-center justify-content-between mb-2">
-                                <span class="text-success fw-bold small" style="letter-spacing: 0.5px;">ABONE BİLGİLERİ</span>
-                                <span class="badge bg-success-subtle text-success" style="font-size: 0.65rem;">OPERASYONEL</span>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="drill-down-card" data-type="toplam" style="cursor: pointer;">
+                                    <span class="summary-kpi-label">TOPLAM ABONE</span>
+                                    <h3 class="summary-kpi-value my-1" id="totalAbone">0</h3>
+                                </div>
+                                <div class="summary-kpi-icon bg-info-subtle text-info border border-info-subtle"><i class="bx bx-group"></i></div>
                             </div>
-                            <div class="row g-0 text-center">
-                                <div class="col-3 drill-down-card" data-type="toplam" style="cursor: pointer;">
-                                    <p class="text-muted mb-0 small opacity-75">TOPLAM</p>
-                                    <h4 class="mb-0 fw-bold text-dark" id="totalAbone">0</h4>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="summary-kpi-subtext">Son dönem abone havuzu</span>
+                                <button type="button" class="btn btn-sm btn-subtle-info rounded-pill px-2 py-0 d-flex align-items-center gap-1 summary-pill-btn drill-down-card" data-type="gidilen">
+                                    <i class="bx bx-walk"></i> Gidilen: <span id="gidilenAbone">0</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="drill-down-card" data-type="okunan" style="cursor: pointer;">
+                                    <span class="summary-kpi-label">OKUNAN ABONE</span>
+                                    <h3 class="summary-kpi-value my-1 text-success" id="okunanAbone">0</h3>
                                 </div>
-                                <div class="col-3 border-start drill-down-card" data-type="gidilen" style="cursor: pointer;">
-                                    <p class="text-info mb-0 small opacity-75">GİDİLEN</p>
-                                    <h4 class="mb-0 fw-bold text-info" id="gidilenAbone">0</h4>
+                                <div class="summary-kpi-icon bg-success-subtle text-success border border-success-subtle"><i class="bx bx-check-circle"></i></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="summary-kpi-subtext text-success fw-semibold">Başarılı okuma sayısı</span>
+                                <button type="button" class="btn btn-sm btn-subtle-success rounded-pill px-2 py-0 d-flex align-items-center gap-1 summary-pill-btn drill-down-card" data-type="okunan">
+                                    <i class="bx bx-list-check"></i> Detay
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="drill-down-card" data-type="kalan" style="cursor: pointer;">
+                                    <span class="summary-kpi-label">KALAN ABONE</span>
+                                    <h3 class="summary-kpi-value my-1 text-danger" id="kalanAbone">0</h3>
                                 </div>
-                                <div class="col-3 border-start drill-down-card" data-type="okunan" style="cursor: pointer;">
-                                    <p class="text-success mb-0 small opacity-75">OKUNAN</p>
-                                    <h4 class="mb-0 fw-bold text-success" id="okunanAbone">0</h4>
-                                </div>
-                                <div class="col-3 border-start drill-down-card" data-type="kalan" style="cursor: pointer;">
-                                    <p class="text-danger mb-0 small opacity-75">KALAN</p>
-                                    <h4 class="mb-0 fw-bold text-danger" id="kalanAbone">0</h4>
-                                </div>
+                                <div class="summary-kpi-icon bg-danger-subtle text-danger border border-danger-subtle"><i class="bx bx-error-circle"></i></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="summary-kpi-subtext text-danger fw-semibold">Okunmamış bakiye</span>
+                                <button type="button" class="btn btn-sm btn-subtle-danger rounded-pill px-2 py-0 d-flex align-items-center gap-1 summary-pill-btn drill-down-card" data-type="kalan">
+                                    <i class="bx bx-show"></i> İncele
+                                </button>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Tab 1 Actions -->
-            <div class="row mb-3 px-4" id="reportActions" style="display: none;">
-                <div class="col-12 d-flex justify-content-between align-items-center gap-2">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="chkMahalleBirlestir" style="cursor:pointer;">
-                            <label class="form-check-label fw-semibold" for="chkMahalleBirlestir" style="cursor:pointer; font-size: 0.8rem;">
-                                <i class="bx bx-merge text-primary me-1"></i>Mahalle bazlı birleştir
-                                <span class="text-muted" style="font-size: 0.7rem;">(Aynı mahalledeki farklı defter kodları tek satırda)</span>
-                            </label>
+            <!-- Liste Kartı -->
+            <div id="reportSection" style="display: none;">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="bg-primary-subtle text-primary rounded-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                <i class="bx bx-list-ul font-size-18"></i>
+                            </div>
+                            <div>
+                                <h5 class="card-title font-size-14 fw-bold mb-0 text-dark">Abone Dönem Karşılaştırma Listesi</h5>
+                                <p class="text-muted font-size-11 mb-0">Bölge, mahalle ve defter bazlı dönem okuma oranları</p>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 flex-wrap" id="reportActions" style="display: none;">
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="chkMahalleBirlestir" style="cursor:pointer;">
+                                <label class="form-check-label fw-semibold font-size-12" for="chkMahalleBirlestir" style="cursor:pointer;">
+                                    <i class="bx bx-merge text-primary me-1"></i>Mahalle bazlı birleştir
+                                </label>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary bg-white shadow-sm btn-tab-fullscreen" data-target="reportSection" title="Tam Ekran">
+                                    <i class="mdi mdi-fullscreen me-1"></i>Tam Ekran
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success bg-white shadow-sm btn-tab-excel" data-table="comparisonTable" data-filename="abone_donem_karsilastirma.xls">
+                                    <i class="mdi mdi-file-excel me-1"></i>Excel'e Aktar
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-info btn-tab-fullscreen"
-                            data-target="reportSection">
-                            <i class="mdi mdi-fullscreen me-1"></i>Tam Ekran
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-success btn-tab-excel"
-                            data-table="comparisonTable" data-filename="abone_donem_karsilastirma.xls">
-                            <i class="mdi mdi-file-excel me-1"></i>Excel'e Aktar
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <div class="row px-4" id="reportSection" style="display: none;">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body p-0">
-                            <div class="table-responsive" id="reportTableWrapper"
-                                style="overflow: auto;">
-                                <!-- AJAX ile doldurulacak -->
-                            </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive" id="reportTableWrapper" style="overflow: auto;">
+                            <!-- AJAX ile doldurulacak -->
                         </div>
                     </div>
                 </div>
@@ -580,117 +576,123 @@ padding-bottom:  10px !important;
         <!-- ======= TAB 2: Okuma Gün Sayıları ======= -->
         <div class="tab-pane fade" id="pane-okuma-gun" role="tabpanel" aria-labelledby="tab-okuma-gun">
 
-            <!-- Özet Kartları -->
-                <div class="row g-3 mb-4 px-4" id="okumaGunSummaryCards" style="display: none;">
-                <div class="col-xl col-md-4 col-sm-6">
-                    <div class="card border-0 shadow-sm h-100 bordro-summary-card"
-                        style="--card-color: var(--bs-primary, #556ee6); border-bottom: 3px solid var(--card-color) !important;">
-                        <div class="card-body p-2 px-3">
-                            <div class="icon-label-container mb-2">
-                                <div class="icon-box"
-                                    style="width: 32px; height: 32px; border-radius: 8px; background: rgba(var(--bs-primary-rgb, 85, 110, 230), 0.1);">
-                                    <i class="bx bx-book-open fs-5" style="color: var(--bs-primary, #556ee6);"></i>
+            <!-- Özet KPI Kartları -->
+            <div class="row g-3 mb-3 summary-cards-group" id="okumaGunSummaryCards" style="display: none;">
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="summary-kpi-label">TOPLAM DEFTER</span>
+                                    <h3 class="summary-kpi-value my-1" id="okumaGunTotalDefter">0</h3>
                                 </div>
-                                <span class="text-muted small fw-bold" style="font-size: 0.6rem;">DEFTER</span>
+                                <div class="summary-kpi-icon bg-primary-subtle text-primary border border-primary-subtle"><i class="bx bx-book-open"></i></div>
                             </div>
-                            <p class="text-muted mb-0 small fw-bold"
-                                style="letter-spacing: 0.5px; opacity: 0.7; font-size: 0.65rem;">TOPLAM DEFTER</p>
-                            <h4 class="mb-0 fw-bold bordro-text-heading" id="okumaGunTotalDefter"
-                                style="font-size: 1.25rem;">0</h4>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="summary-kpi-subtext">Takip edilen defter sayısı</span>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="col-xl col-md-4 col-sm-6">
-                    <div class="card border-0 shadow-sm h-100 bordro-summary-card"
-                        style="--card-color: #34c38f; border-bottom: 3px solid var(--card-color) !important;">
-                        <div class="card-body p-2 px-3">
-                            <div class="icon-label-container mb-2">
-                                <div class="icon-box"
-                                    style="width: 32px; height: 32px; border-radius: 8px; background: rgba(52, 195, 143, 0.1);">
-                                    <i class="bx bx-map-alt fs-5 text-success"></i>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="summary-kpi-label">TOPLAM BÖLGE</span>
+                                    <h3 class="summary-kpi-value my-1 text-success" id="okumaGunTotalBolge">0</h3>
                                 </div>
-                                <span class="text-muted small fw-bold" style="font-size: 0.6rem;">BÖLGE</span>
+                                <div class="summary-kpi-icon bg-success-subtle text-success border border-success-subtle"><i class="bx bx-map-alt"></i></div>
                             </div>
-                            <p class="text-muted mb-0 small fw-bold"
-                                style="letter-spacing: 0.5px; opacity: 0.7; font-size: 0.65rem;">TOPLAM BÖLGE</p>
-                            <h4 class="mb-0 fw-bold bordro-text-heading" id="okumaGunTotalBolge"
-                                style="font-size: 1.25rem;">0</h4>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="summary-kpi-subtext text-success fw-semibold">Aktif hizmet bölgesi</span>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="col-xl col-md-4 col-sm-6">
-                    <div class="card border-0 shadow-sm h-100 bordro-summary-card"
-                        style="--card-color: #f1b44c; border-bottom: 3px solid var(--card-color) !important;">
-                        <div class="card-body p-2 px-3">
-                            <div class="icon-label-container mb-2">
-                                <div class="icon-box"
-                                    style="width: 32px; height: 32px; border-radius: 8px; background: rgba(241, 180, 76, 0.1);">
-                                    <i class="bx bx-calendar fs-5 text-warning"></i>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="summary-kpi-label">DÖNEM SAYISI</span>
+                                    <h3 class="summary-kpi-value my-1 text-warning" id="okumaGunTotalDonem">0</h3>
                                 </div>
-                                <span class="text-muted small fw-bold" style="font-size: 0.6rem;">DÖNEM</span>
+                                <div class="summary-kpi-icon bg-warning-subtle text-warning border border-warning-subtle"><i class="bx bx-calendar"></i></div>
                             </div>
-                            <p class="text-muted mb-0 small fw-bold"
-                                style="letter-spacing: 0.5px; opacity: 0.7; font-size: 0.65rem;">DÖNEM SAYISI</p>
-                            <h4 class="mb-0 fw-bold bordro-text-heading" id="okumaGunTotalDonem"
-                                style="font-size: 1.25rem;">0</h4>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="summary-kpi-subtext">Karşılaştırılan dönem</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="summary-kpi-label">GÜN FARKI KONTROLÜ</span>
+                                    <h3 class="summary-kpi-value my-1 text-danger" style="font-size: 1.05rem;">35+ Gün Eşiği</h3>
+                                </div>
+                                <div class="summary-kpi-icon bg-danger-subtle text-danger border border-danger-subtle"><i class="bx bx-time-five"></i></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="summary-kpi-subtext">Tablo üstünden hızlı filtreleyin</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 35+ Gün Filtresi -->
-                <div class="row mb-3 px-4" id="okumaGunFilterRow" style="display: none;">
-                <div class="col-12">
-                    <div class="d-flex align-items-center justify-content-between gap-3 w-100">
-                            <div class="d-flex align-items-center gap-4">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="chkOkumaGunMahalleBirlestir" style="cursor:pointer;">
-                                    <label class="form-check-label fw-semibold" for="chkOkumaGunMahalleBirlestir" style="cursor:pointer; font-size: 0.8rem;">
-                                        <i class="bx bx-merge text-primary me-1"></i>Mahalle bazlı birleştir
-                                    </label>
-                                </div>
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="chk35Plus" style="cursor:pointer;">
-                                    <label class="form-check-label fw-semibold" for="chk35Plus" style="cursor:pointer;">
-                                        <i class="bx bx-error-circle text-danger me-1"></i>Sadece 35 ve üzeri gün farkı
-                                        olanları göster
-                                    </label>
-                                </div>
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="chk35PlusNoRead"
-                                        style="cursor:pointer;">
-                                    <label class="form-check-label fw-semibold" for="chk35PlusNoRead"
-                                        style="cursor:pointer;">
-                                        <i class="bx bx-time text-warning me-1"></i>35 gündür okuma yapılmayanlar
-                                    </label>
-                                </div>
+            <!-- Liste Kartı -->
+            <div id="okumaGunReportSection" style="display: none;">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="bg-primary-subtle text-primary rounded-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                <i class="bx bx-calendar-event font-size-18"></i>
                             </div>
-                        <div id="okumaGunFilterBadges" class="d-flex flex-wrap gap-2 flex-grow-1 ms-3">
-                            <!-- JS ile dolacak -->
+                            <div>
+                                <h5 class="card-title font-size-14 fw-bold mb-0 text-dark">Okuma Gün Sayıları Listesi</h5>
+                                <p class="text-muted font-size-11 mb-0">Ardışık dönemler arası okuma tarihleri ve gün farkı takibi</p>
+                            </div>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-info btn-tab-fullscreen"
-                                data-target="okumaGunReportSection">
+                            <button type="button" class="btn btn-sm btn-outline-secondary bg-white shadow-sm btn-tab-fullscreen" data-target="okumaGunReportSection">
                                 <i class="mdi mdi-fullscreen me-1"></i>Tam Ekran
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-success btn-tab-excel"
-                                data-table="okumaGunTable" data-filename="okuma_gun_sayilari.xls">
+                            <button type="button" class="btn btn-sm btn-outline-success bg-white shadow-sm btn-tab-excel" data-table="okumaGunTable" data-filename="okuma_gun_sayilari.xls">
                                 <i class="mdi mdi-file-excel me-1"></i>Excel’e Aktar
                             </button>
                         </div>
                     </div>
-                </div>
-            </div>
-
-                <!-- Rapor Tablosu -->
-                <div class="row px-4" id="okumaGunReportSection" style="display: none;">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body p-0">
-                            <div class="table-responsive" id="okumaGunTableWrapper"
-                                style="overflow: auto;">
+                    <div class="px-3 py-2 border-bottom bg-light-subtle" id="okumaGunFilterRow" style="display: none;">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                            <div class="d-flex align-items-center gap-4 flex-wrap">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="chkOkumaGunMahalleBirlestir" style="cursor:pointer;">
+                                    <label class="form-check-label fw-semibold font-size-12" for="chkOkumaGunMahalleBirlestir" style="cursor:pointer;">
+                                        <i class="bx bx-merge text-primary me-1"></i>Mahalle bazlı birleştir
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="chk35Plus" style="cursor:pointer;">
+                                    <label class="form-check-label fw-semibold font-size-12" for="chk35Plus" style="cursor:pointer;">
+                                        <i class="bx bx-error-circle text-danger me-1"></i>Sadece 35 ve üzeri gün farkı olanları göster
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="chk35PlusNoRead" style="cursor:pointer;">
+                                    <label class="form-check-label fw-semibold font-size-12" for="chk35PlusNoRead" style="cursor:pointer;">
+                                        <i class="bx bx-time text-warning me-1"></i>35 gündür okuma yapılmayanlar
+                                    </label>
+                                </div>
                             </div>
+                            <div id="okumaGunFilterBadges" class="d-flex flex-wrap gap-2"></div>
                         </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive" id="okumaGunTableWrapper" style="overflow: auto;"></div>
                     </div>
                 </div>
             </div>
@@ -712,85 +714,129 @@ padding-bottom:  10px !important;
         <!-- ======= TAB 3: Aylık Defter Özeti ======= -->
         <div class="tab-pane fade" id="pane-defter-ozet" role="tabpanel" aria-labelledby="tab-defter-ozet">
 
-            <!-- Özet Kartları (MİNİMAL) -->
-            <div class="row g-2 mb-4 px-4" id="defterOzetSummaryCards" style="display: none;">
-                <div class="col-xl-4 col-md-4">
-                    <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 3px solid #556ee6 !important;">
-                        <div class="card-body p-3">
-                            <p class="text-muted mb-1 small fw-bold opacity-75" style="letter-spacing: 0.5px;">TOPLAM DEFTER</p>
-                            <h4 class="mb-0 fw-bold text-dark" id="defterOzetTotalDefter">0</h4>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-xl-4 col-md-4">
-                    <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 3px solid #34c38f !important;">
-                        <div class="card-body p-3">
-                            <p class="text-muted mb-1 small fw-bold opacity-75" style="letter-spacing: 0.5px;">TOPLAM BÖLGE</p>
-                            <h4 class="mb-0 fw-bold text-dark" id="defterOzetTotalBolge">0</h4>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-xl-4 col-md-4">
-                    <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 3px solid #f1b44c !important;">
-                        <div class="card-body p-3">
-                            <p class="text-muted mb-1 small fw-bold opacity-75" style="letter-spacing: 0.5px;">DÖNEM SAYISI</p>
-                            <h4 class="mb-0 fw-bold text-dark" id="defterOzetTotalDonem">0</h4>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!-- Aksiyon Butonları -->
-                <div class="row mb-3 px-4" id="defterOzetActions" style="display: none;">
-                <div class="col-12 d-flex justify-content-end align-items-center gap-2">
-                    <div class="btn-group btn-group-sm me-auto" role="group" aria-label="Görünüm Seçimi">
-                        <input type="radio" class="btn-check view-toggle" name="vOzetView" id="vOzetList" checked data-view="list" data-tab="ozet">
-                        <label class="btn btn-outline-primary px-3" for="vOzetList"><i class="bx bx-list-ul me-1"></i> Liste</label>
-
-                        <input type="radio" class="btn-check view-toggle" name="vOzetView" id="vOzetChart" data-view="chart" data-tab="ozet">
-                        <label class="btn btn-outline-primary px-3" for="vOzetChart"><i class="bx bx-bar-chart-alt-2 me-1"></i> Grafik</label>
-                    </div>
-
-                    <button type="button" class="btn btn-sm btn-outline-info btn-tab-fullscreen"
-                        data-target="defterOzetReportSection">
-                        <i class="mdi mdi-fullscreen me-1"></i>Tam Ekran
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-success btn-tab-excel"
-                        data-table="defterOzetTable" data-filename="aylik_defter_ozeti.xls">
-                        <i class="mdi mdi-file-excel me-1"></i>Excel'e Aktar
-                    </button>
-                </div>
-            </div>
-
-                <!-- Grafik Bölümü -->
-                <div class="row px-4" id="defterOzetChartSection" style="display: none;">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm mb-3">
-                        <div class="card-body">
-                            <div class="d-flex align-items-center justify-content-between mb-4">
-                                <h5 class="card-title mb-0 fw-bold"><i class="bx bx-bar-chart-alt-2 me-2 text-primary"></i>Dönem Bazlı Bölge Dağılımı</h5>
-                                <div class="btn-group btn-group-sm">
-                                    <button type="button" class="btn btn-outline-secondary active do-chart-type" data-type="percent">Oran (%)</button>
-                                    <button type="button" class="btn btn-outline-secondary do-chart-type" data-type="compare">Karşılaştırmalı (Sayı)</button>
-                                    <button type="button" class="btn btn-outline-secondary do-chart-type" data-type="toplam">Toplam</button>
-                                    <button type="button" class="btn btn-outline-secondary do-chart-type" data-type="okunan">Okunan</button>
-                                    <button type="button" class="btn btn-outline-secondary do-chart-type" data-type="okunmayan">Okunmayan</button>
+            <!-- Özet KPI Kartları -->
+            <div class="row g-3 mb-3 summary-cards-group" id="defterOzetSummaryCards" style="display: none;">
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="summary-kpi-label">TOPLAM DEFTER</span>
+                                    <h3 class="summary-kpi-value my-1" id="defterOzetTotalDefter">0</h3>
                                 </div>
+                                <div class="summary-kpi-icon bg-primary-subtle text-primary border border-primary-subtle"><i class="bx bx-book-open"></i></div>
                             </div>
-                            <div id="defterOzetChart" style="min-height: 450px; width: 100%;"></div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="summary-kpi-subtext">Özetlenen toplam defter</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="summary-kpi-label">TOPLAM BÖLGE</span>
+                                    <h3 class="summary-kpi-value my-1 text-success" id="defterOzetTotalBolge">0</h3>
+                                </div>
+                                <div class="summary-kpi-icon bg-success-subtle text-success border border-success-subtle"><i class="bx bx-map-alt"></i></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="summary-kpi-subtext text-success fw-semibold">Aktif hizmet bölgesi</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="summary-kpi-label">DÖNEM SAYISI</span>
+                                    <h3 class="summary-kpi-value my-1 text-warning" id="defterOzetTotalDonem">0</h3>
+                                </div>
+                                <div class="summary-kpi-icon bg-warning-subtle text-warning border border-warning-subtle"><i class="bx bx-calendar"></i></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="summary-kpi-subtext">Analiz edilen dönem</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card summary-kpi-card h-100 mb-0">
+                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="summary-kpi-label">RAPOR GÖRÜNÜMÜ</span>
+                                    <h3 class="summary-kpi-value my-1 text-info" style="font-size: 1.05rem;">Liste & Grafik</h3>
+                                </div>
+                                <div class="summary-kpi-icon bg-info-subtle text-info border border-info-subtle"><i class="bx bx-pie-chart-alt-2"></i></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="summary-kpi-subtext">Tablo üstünden görünüm seçin</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-                <!-- Rapor Tablosu -->
-                <div class="row px-4" id="defterOzetReportSection" style="display: none;">
-                <div class="col-12">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body p-0">
-                            <div class="table-responsive" id="defterOzetTableWrapper"
-                                style="overflow: auto;">
+            <!-- Aksiyon Barı -->
+            <div class="card shadow-sm border-0 mb-3" id="defterOzetActions" style="display: none;">
+                <div class="card-header bg-white py-3 border-bottom-0 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="bg-primary-subtle text-primary rounded-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                            <i class="bx bx-pie-chart-alt-2 font-size-18"></i>
+                        </div>
+                        <div>
+                            <h5 class="card-title font-size-14 fw-bold mb-0 text-dark">Aylık Defter Özeti</h5>
+                            <p class="text-muted font-size-11 mb-0">Bölge ve dönem bazlı okunan/okunmayan defter dağılımı</p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Görünüm Seçimi">
+                            <input type="radio" class="btn-check view-toggle" name="vOzetView" id="vOzetList" checked data-view="list" data-tab="ozet">
+                            <label class="btn btn-outline-primary px-3" for="vOzetList"><i class="bx bx-list-ul me-1"></i> Liste</label>
+
+                            <input type="radio" class="btn-check view-toggle" name="vOzetView" id="vOzetChart" data-view="chart" data-tab="ozet">
+                            <label class="btn btn-outline-primary px-3" for="vOzetChart"><i class="bx bx-bar-chart-alt-2 me-1"></i> Grafik</label>
+                        </div>
+
+                        <button type="button" class="btn btn-sm btn-outline-secondary bg-white shadow-sm btn-tab-fullscreen" data-target="defterOzetReportSection">
+                            <i class="mdi mdi-fullscreen me-1"></i>Tam Ekran
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-success bg-white shadow-sm btn-tab-excel" data-table="defterOzetTable" data-filename="aylik_defter_ozeti.xls">
+                            <i class="mdi mdi-file-excel me-1"></i>Excel'e Aktar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grafik Bölümü -->
+            <div id="defterOzetChartSection" style="display: none;">
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+                            <h5 class="card-title mb-0 fw-bold"><i class="bx bx-bar-chart-alt-2 me-2 text-primary"></i>Dönem Bazlı Bölge Dağılımı</h5>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-secondary active do-chart-type" data-type="percent">Oran (%)</button>
+                                <button type="button" class="btn btn-outline-secondary do-chart-type" data-type="compare">Karşılaştırmalı (Sayı)</button>
+                                <button type="button" class="btn btn-outline-secondary do-chart-type" data-type="toplam">Toplam</button>
+                                <button type="button" class="btn btn-outline-secondary do-chart-type" data-type="okunan">Okunan</button>
+                                <button type="button" class="btn btn-outline-secondary do-chart-type" data-type="okunmayan">Okunmayan</button>
                             </div>
                         </div>
+                        <div id="defterOzetChart" style="min-height: 450px; width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rapor Tablosu -->
+            <div id="defterOzetReportSection" style="display: none;">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-0">
+                        <div class="table-responsive" id="defterOzetTableWrapper" style="overflow: auto;"></div>
                     </div>
                 </div>
             </div>
@@ -1641,32 +1687,6 @@ padding-bottom:  10px !important;
         background-color: #3b4258 !important;
     }
 
-    /* Rapor Getir Button Style (Maaş Hesaplama Style) */
-    #btnRaporGetir {
-        background-color: #2a3042 !important;
-        color: #ffffff !important;
-        border: none !important;
-        border-radius: 6px !important;
-        padding: 8px 16px !important;
-        font-weight: 600 !important;
-        transition: all 0.3s ease !important;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
-    }
-
-    #btnRaporGetir:hover {
-        background-color: #32394e !important;
-        transform: translateY(-1px) !important;
-        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15) !important;
-    }
-
-    #btnRaporGetir i {
-        color: #ffffff !important;
-    }
-
-    #btnRaporGetir span {
-        font-size: 13px !important;
-    }
-
     /* Fullscreen Mode */
     .fullscreen-mode {
         background: var(--bs-card-bg, #f4f5f8) !important;
@@ -2206,11 +2226,29 @@ padding-bottom:  10px !important;
 
 <script>
     $(document).ready(function () {
+        // Özet Kartları Aç/Kapa (Sıçramasız + LocalStorage)
+        function syncSummaryToggleUi() {
+            const isHidden = document.documentElement.classList.contains('defterrapor-summary-hidden');
+            const $btn = $('#btnToggleSummaryCards');
+            $btn.attr('aria-expanded', isHidden ? 'false' : 'true');
+            $btn.attr('aria-label', isHidden ? 'Özet kartlarını göster' : 'Özet kartlarını gizle');
+            $btn.attr('title', isHidden ? 'Özet Kartları Göster' : 'Özet Kartları Gizle');
+            $btn.find('i').toggleClass('bx-chevron-up', !isHidden).toggleClass('bx-chevron-down', isHidden);
+        }
+        syncSummaryToggleUi();
+        $(document).on('click', '#btnToggleSummaryCards', function () {
+            const isHidden = document.documentElement.classList.toggle('defterrapor-summary-hidden');
+            try {
+                localStorage.setItem('defterrapor_summary_cards_state', isHidden ? 'hidden' : 'visible');
+            } catch (e) {}
+            syncSummaryToggleUi();
+        });
+
         // View Mode Switcher
         $(document).on('click', '.view-mode-btn', function() {
             const mode = $(this).data('mode');
-            $('.view-mode-btn').removeClass('active btn-primary').addClass('btn-light');
-            $(this).addClass('active btn-primary').removeClass('btn-light');
+            $('.view-mode-btn').removeClass('active btn-primary').addClass('btn-outline-secondary bg-white');
+            $(this).addClass('active btn-primary').removeClass('btn-outline-secondary bg-white');
             _viewMode = mode;
             
             if ($('#tab-abone-donem').hasClass('active')) renderTable(_tableData, _tableDonemler, true);
