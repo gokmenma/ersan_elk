@@ -9,6 +9,8 @@ use App\Model\HakedisSozlesmeModel;
 use App\Model\HakedisDonemModel;
 use App\Model\HakedisKalemModel;
 use App\Model\HakedisMiktarModel;
+use App\Model\HakedisOtomatikMiktarModel;
+use App\Model\SystemLogModel;
 use App\Helper\Helper;
 use App\Service\EInvoiceService;
 use App\Model\EInvoiceModel;
@@ -915,6 +917,20 @@ try {
                 $stmt = $db->prepare($sql);
                 $stmt->execute($data);
                 $resultId = $db->lastInsertId();
+
+                if ($data['durum'] === 'taslak') {
+                    try {
+                        $ozet = (new HakedisOtomatikMiktarModel())->doldur((int) $resultId, (int) $firma_id);
+                        (new SystemLogModel())->logAction(
+                            $_SESSION['id'],
+                            'Hakediş Otomatik Miktar',
+                            "Yeni hakediş #{$resultId}: {$ozet['dolan']} kalem sistemden dolduruldu, {$ozet['sinirlanan']} sözleşme miktarıyla sınırlandı.",
+                            SystemLogModel::LEVEL_IMPORTANT
+                        );
+                    } catch (\Throwable $eOto) {
+                        error_log('saveHakedis otomatik miktar: ' . $eOto->getMessage());
+                    }
+                }
             }
 
             // Hakediş onaylandığında (durum='tamamlandi') toplam tutarı hesapla ve kaydet
@@ -1248,27 +1264,65 @@ try {
             break;
 
         case 'updateMiktar':
-            $db = (new HakedisMiktarModel())->getDb();
-            $hakedis_id = $_POST['hakedis_id'] ?? 0;
-            $kalem_id = $_POST['kalem_id'] ?? 0;
+            $hakedis_id = (int) ($_POST['hakedis_id'] ?? 0);
+            $kalem_id = (int) ($_POST['kalem_id'] ?? 0);
             $miktar = isset($_POST['miktar']) ? floatval($_POST['miktar']) : null;
             $onceki_miktar = isset($_POST['onceki_miktar']) ? floatval($_POST['onceki_miktar']) : null;
             $bolge = $_POST['bolge'] ?? 'Genel';
 
-            $stmt = $db->prepare("SELECT id, miktar, onceki_miktar FROM hakedis_miktarlari WHERE hakedis_donem_id = ? AND kalem_id = ? AND bolge_adi = ?");
-            $stmt->execute([$hakedis_id, $kalem_id, $bolge]);
-
-            if ($row = $stmt->fetch()) {
-                $m = $miktar !== null ? $miktar : $row['miktar'];
-                $om = $onceki_miktar !== null ? $onceki_miktar : $row['onceki_miktar'];
-
-                $stmt2 = $db->prepare("UPDATE hakedis_miktarlari SET miktar = ?, onceki_miktar = ? WHERE id = ?");
-                $stmt2->execute([$m, $om, $row['id']]);
-            } else {
-                $stmt2 = $db->prepare("INSERT INTO hakedis_miktarlari (hakedis_donem_id, kalem_id, bolge_adi, miktar, onceki_miktar) VALUES (?, ?, ?, ?, ?)");
-                $stmt2->execute([$hakedis_id, $kalem_id, $bolge, $miktar ?? 0, $onceki_miktar ?? 0]);
-            }
+            (new HakedisOtomatikMiktarModel())->elleKaydet($hakedis_id, (int) $firma_id, $kalem_id, $miktar, $onceki_miktar, $bolge);
+            (new SystemLogModel())->logAction(
+                $_SESSION['id'],
+                'Hakediş Miktar Güncelleme',
+                "Hakediş #{$hakedis_id}, kalem #{$kalem_id}: " . ($miktar !== null ? "bu ayki miktar {$miktar}" : "önceki miktar {$onceki_miktar}") . " olarak elle kaydedildi.",
+                SystemLogModel::LEVEL_IMPORTANT
+            );
             echo json_encode(['status' => 'success']);
+            break;
+
+        case 'otomatikMiktarDoldur':
+            $hakedis_id = (int) ($_POST['hakedis_id'] ?? 0);
+            $kalem_id = (int) ($_POST['kalem_id'] ?? 0) ?: null;
+
+            $ozet = (new HakedisOtomatikMiktarModel())->doldur($hakedis_id, (int) $firma_id, $kalem_id);
+            (new SystemLogModel())->logAction(
+                $_SESSION['id'],
+                'Hakediş Otomatik Miktar',
+                "Hakediş #{$hakedis_id}" . ($kalem_id ? ", kalem #{$kalem_id}" : '') . ": {$ozet['dolan']} kalem sistemden dolduruldu, {$ozet['korunan']} elle girilen korundu, {$ozet['sinirlanan']} sözleşme miktarıyla sınırlandı.",
+                SystemLogModel::LEVEL_IMPORTANT
+            );
+            echo json_encode(['status' => 'success'] + $ozet);
+            break;
+
+        case 'getKalemKaynak':
+            $model = new HakedisOtomatikMiktarModel();
+            $kalem = $model->kalemBilgisi((int) ($_POST['kalem_id'] ?? 0), (int) $firma_id);
+            if (!$kalem) {
+                throw new InvalidArgumentException('Kalem bulunamadı.');
+            }
+            echo json_encode([
+                'status' => 'success',
+                'kalem' => $kalem,
+                'satirlar' => $model->sozlesmeKaynaklari((int) $kalem['sozlesme_id'])[(int) $kalem['id']] ?? [],
+                'degerler' => $model->degerListeleri((int) $firma_id),
+            ]);
+            break;
+
+        case 'saveKalemKaynak':
+            $kalem_id = (int) ($_POST['kalem_id'] ?? 0);
+            $satirlar = json_decode($_POST['satirlar'] ?? '[]', true);
+            if (!is_array($satirlar)) {
+                throw new InvalidArgumentException('Veri kaynağı bilgisi okunamadı.');
+            }
+
+            $uyarilar = (new HakedisOtomatikMiktarModel())->kaydet($kalem_id, (int) $firma_id, $satirlar);
+            (new SystemLogModel())->logAction(
+                $_SESSION['id'],
+                'Hakediş Veri Kaynağı',
+                "Kalem #{$kalem_id} veri kaynağı güncellendi: " . json_encode($satirlar, JSON_UNESCAPED_UNICODE),
+                SystemLogModel::LEVEL_IMPORTANT
+            );
+            echo json_encode(['status' => 'success', 'uyarilar' => $uyarilar]);
             break;
 
         case 'getHakedisKalemler':
@@ -1276,20 +1330,13 @@ try {
             $sozlesme_id = $_POST['sozlesme_id'] ?? 0;
             $hakedis_id = $_POST['hakedis_id'] ?? 0;
 
-            // 1. Mevcut hakediş bilgisini al
-            $stmtHakedis = $db->prepare("SELECT hakedis_no FROM hakedis_donemleri WHERE id = ?");
-            $stmtHakedis->execute([$hakedis_id]);
-            $hNo = $stmtHakedis->fetchColumn();
+            $hakedisBilgisi = (new HakedisOtomatikMiktarModel())->hakedisBilgisi((int) $hakedis_id, (int) $firma_id);
 
-            if (!$hNo) {
+            if (!$hakedisBilgisi || (int) $hakedisBilgisi['sozlesme_id'] !== (int) $sozlesme_id) {
                 echo json_encode(['status' => 'error', 'message' => 'Hakediş Dönemi hatalı.']);
                 exit;
             }
-
-            // 2. Bir önceki hakedişi bul (Varsa)
-            $stmtPrev = $db->prepare("SELECT id FROM hakedis_donemleri WHERE sozlesme_id = ? AND hakedis_no < ? AND silinme_tarihi IS NULL ORDER BY hakedis_no DESC LIMIT 1");
-            $stmtPrev->execute([$sozlesme_id, $hNo]);
-            $prevHakedisId = $stmtPrev->fetchColumn();
+            $hNo = $hakedisBilgisi['hakedis_no'];
 
             // 3. Sözleşmeye ait tüm kalemleri çek
             $stmtKalem = $db->prepare("SELECT * FROM hakedis_kalemleri WHERE sozlesme_id = :sid");
@@ -1304,32 +1351,8 @@ try {
                 $miktarlarMap[$m['kalem_id']] = $m;
             }
 
-            // 5. Tüm önceki miktarları kalem bazlı topla (Kümülatif doğruluk için)
-            $prevMiktarlarSum = [];
-            $stmtPrevSum = $db->prepare("
-                SELECT m.kalem_id, SUM(m.miktar) as toplam_prev
-                FROM hakedis_miktarlari m
-                JOIN hakedis_donemleri d ON m.hakedis_donem_id = d.id
-                WHERE d.sozlesme_id = ? AND d.hakedis_no < ? AND d.silinme_tarihi IS NULL
-                GROUP BY m.kalem_id
-            ");
-            $stmtPrevSum->execute([$sozlesme_id, $hNo]);
-            while ($row = $stmtPrevSum->fetch(PDO::FETCH_ASSOC)) {
-                $prevMiktarlarSum[$row['kalem_id']] = floatval($row['toplam_prev']);
-            }
-
-            // 6. İlk hakedişteki (hno=1) başlangıç 'onceki_miktar' değerlerini al
-            $baslangicMiktarlari = [];
-            $stmtBaslangic = $db->prepare("
-                SELECT m.kalem_id, m.onceki_miktar
-                FROM hakedis_miktarlari m
-                JOIN hakedis_donemleri d ON m.hakedis_donem_id = d.id
-                WHERE d.sozlesme_id = ? AND d.hakedis_no = 1 AND d.silinme_tarihi IS NULL
-            ");
-            $stmtBaslangic->execute([$sozlesme_id]);
-            while ($row = $stmtBaslangic->fetch(PDO::FETCH_ASSOC)) {
-                $baslangicMiktarlari[$row['kalem_id']] = floatval($row['onceki_miktar']);
-            }
+            $oncekiToplamlar = (new HakedisDonemModel())->oncekiMiktarlar((int) $sozlesme_id, (int) $hNo);
+            $kaynaklar = (new HakedisOtomatikMiktarModel())->sozlesmeKaynaklari((int) $sozlesme_id);
 
             // 7. Sonuçları oluştur
             $sonuc = [];
@@ -1345,13 +1368,14 @@ try {
                 if ($curMiktarRow && isset($curMiktarRow['onceki_miktar']) && $curMiktarRow['onceki_miktar'] != 0) {
                     $onceki_toplam = floatval($curMiktarRow['onceki_miktar']);
                 } else {
-                    $prevSum = $prevMiktarlarSum[$kalem_id] ?? 0;
-                    $baslangic = $baslangicMiktarlari[$kalem_id] ?? 0;
-                    $onceki_toplam = $prevSum + $baslangic;
+                    $onceki_toplam = $oncekiToplamlar[$kalem_id] ?? 0;
                 }
 
                 $k['onceki_miktar'] = $onceki_toplam;
                 $k['bu_ay_miktar'] = $buay_toplam;
+                $k['otomatik_miktar'] = $curMiktarRow['otomatik_miktar'] ?? null;
+                $k['elle_duzenlendi'] = (int) ($curMiktarRow['elle_duzenlendi'] ?? 0);
+                $k['kaynak_var'] = isset($kaynaklar[(int) $kalem_id]);
                 $sonuc[] = $k;
             }
 

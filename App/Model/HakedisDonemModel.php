@@ -55,32 +55,7 @@ class HakedisDonemModel extends Model
             }
         }
 
-        // 4. Tüm önceki miktarları kalem bazlı topla (Kümülatif doğruluk için)
-        $prevMiktarlarSum = [];
-        $stmtPrevSum = $db->prepare("
-            SELECT m.kalem_id, SUM(m.miktar) as toplam_prev
-            FROM hakedis_miktarlari m
-            JOIN hakedis_donemleri d ON m.hakedis_donem_id = d.id
-            WHERE d.sozlesme_id = ? AND d.hakedis_no < ? AND d.silinme_tarihi IS NULL
-            GROUP BY m.kalem_id
-        ");
-        $stmtPrevSum->execute([$sozlesmeId, $hNo]);
-        while ($row = $stmtPrevSum->fetch(\PDO::FETCH_ASSOC)) {
-            $prevMiktarlarSum[$row['kalem_id']] = floatval($row['toplam_prev']);
-        }
-
-        // 5. İlk hakedişteki (hno=1) başlangıç 'onceki_miktar' değerlerini al
-        $baslangicMiktarlari = [];
-        $stmtBaslangic = $db->prepare("
-            SELECT m.kalem_id, m.onceki_miktar
-            FROM hakedis_miktarlari m
-            JOIN hakedis_donemleri d ON m.hakedis_donem_id = d.id
-            WHERE d.sozlesme_id = ? AND d.hakedis_no = 1 AND d.silinme_tarihi IS NULL
-        ");
-        $stmtBaslangic->execute([$sozlesmeId]);
-        while ($row = $stmtBaslangic->fetch(\PDO::FETCH_ASSOC)) {
-            $baslangicMiktarlari[$row['kalem_id']] = floatval($row['onceki_miktar']);
-        }
+        $oncekiToplamlar = $this->oncekiMiktarlar((int) $sozlesmeId, (int) $hNo);
 
         $totalCumulativeImalat = 0;
         $totalPeriodImalat = 0;
@@ -96,10 +71,7 @@ class HakedisDonemModel extends Model
                 // Eğer bu dönem için manuel bir önceki miktar girildiyse onu kullan
                 $oncekiMiktar = floatval($curM['onceki_miktar']);
             } else {
-                // Değilse; (tüm önceki dönemlerin toplamı) + (en baştaki başlangıç miktarı)
-                $prevSum = $prevMiktarlarSum[$kalemId] ?? 0;
-                $baslangic = $baslangicMiktarlari[$kalemId] ?? 0;
-                $oncekiMiktar = $prevSum + $baslangic;
+                $oncekiMiktar = $oncekiToplamlar[$kalemId] ?? 0;
             }
             
             $totalCumulativeImalat += round(($oncekiMiktar + $buAyMiktar) * $birimFiyat, 2);
@@ -145,6 +117,40 @@ class HakedisDonemModel extends Model
             'kdv_dahil_toplam' => round($genelToplam, 2),
             'kdv_orani' => $kdvRate
         ];
+    }
+
+    public function oncekiMiktarlar(int $sozlesmeId, int $hakedisNo): array
+    {
+        $db = $this->getDb();
+        $stmt = $db->prepare("
+            SELECT m.kalem_id, SUM(m.miktar) as toplam_prev
+            FROM hakedis_miktarlari m
+            JOIN hakedis_donemleri d ON m.hakedis_donem_id = d.id
+            WHERE d.sozlesme_id = ? AND d.hakedis_no < ? AND d.silinme_tarihi IS NULL
+            GROUP BY m.kalem_id
+        ");
+        $stmt->execute([$sozlesmeId, $hakedisNo]);
+        $sonuc = [];
+        while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+            $sonuc[$row['kalem_id']] = floatval($row['toplam_prev']);
+        }
+
+        $stmt = $db->prepare("
+            SELECT m.kalem_id, m.onceki_miktar
+            FROM hakedis_miktarlari m
+            JOIN hakedis_donemleri d ON m.hakedis_donem_id = d.id
+            WHERE d.sozlesme_id = ? AND d.hakedis_no = 1 AND d.silinme_tarihi IS NULL
+        ");
+        $stmt->execute([$sozlesmeId]);
+        $baslangic = [];
+        while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+            $baslangic[$row['kalem_id']] = floatval($row['onceki_miktar']);
+        }
+        foreach ($baslangic as $kalemId => $miktar) {
+            $sonuc[$kalemId] = ($sonuc[$kalemId] ?? 0) + $miktar;
+        }
+
+        return $sonuc;
     }
 
     public function getFaturaBilgisi(int $hakedisId, int $firmaId): ?array

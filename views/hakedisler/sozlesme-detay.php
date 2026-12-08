@@ -373,7 +373,9 @@ $aylar = [
             <input type="hidden" name="guncel_endeks_ayi" id="guncel_endeks_ayi_hidden" value="">
             <div class="modal-body">
                 <div class="alert alert-info">
-                    <strong>Bilgi:</strong> Hakedişin ana parametrelerini girdikten sonra detay (endeksler, fiyat
+                    <strong>Bilgi:</strong> Yeni hakediş <strong>Taslak</strong> olarak kaydedildiğinde, "Bu Ayki Miktar"
+                    alanları seçilen ayın saha kayıtlarından otomatik dolar; elle değiştirebilirsiniz.
+                    Hakedişin ana parametrelerini girdikten sonra detay (endeksler, fiyat
                     farkları ve miktarlar) girişlerini yapabileceksiniz.
                 </div>
                 <div class="row">

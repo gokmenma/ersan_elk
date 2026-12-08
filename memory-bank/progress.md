@@ -2528,3 +2528,4 @@
 - 2026-12-08: E-Fatura UBL'e tek sayfa tasarım XSLT'si gömme eklendi (yerelde render/doğrulama testleri geçti; EDM tarafı doğrulaması bekliyor).
 - [2026-12-08] Mobil SPA sözleşme detayında taslak hakediş "Tamamlandı Yap" + isteğe bağlı e-fatura taslağı (web akışıyla aynı; `HakedisFaturaService`, dist derlendi; servis ve mobil ekran yerelde Chrome ile doğrulandı).
 - 2026-12-08: Fatura–cari bağı `efatura_cariler` üzerinde birleştirildi; hakediş taslağında il/ilçe eksiği ve fatura tahsilatının yanlış cariye yazılması giderildi.
+- [2026-12-08] Hakedişte "Bu Ayki Miktar" otomatik doldurma + kalem veri kaynağı ekranı (yerelde model ve Chrome testleri geçti; canlıda SQL çalıştırılmalı).

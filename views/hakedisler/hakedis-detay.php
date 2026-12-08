@@ -1,4 +1,6 @@
 <?php
+use App\Helper\Form;
+use App\Model\HakedisOtomatikMiktarModel;
 use App\Model\HakedisDonemModel;
 use App\Model\HakedisKalemModel;
 use App\Model\HakedisMiktarModel;
@@ -80,6 +82,8 @@ $aylar = [
     12 => 'Aralık'
 ];
 $donemBaslik = $aylar[$hakedis->hakedis_tarihi_ay] . " " . $hakedis->hakedis_tarihi_yil;
+[$sayimBaslangic, $sayimBitis] = (new HakedisOtomatikMiktarModel())->donemAraligi((array) $hakedis);
+$sayimAraligi = date('d.m.Y', strtotime($sayimBaslangic)) . ' – ' . date('d.m.Y', strtotime($sayimBitis));
 ?>
 <div class="container-fluid">
     <div class="row">
@@ -365,6 +369,13 @@ $donemBaslik = $aylar[$hakedis->hakedis_tarihi_ay] . " " . $hakedis->hakedis_tar
 
                         <!-- Excel Çıktısı -->
                         <div class="d-flex align-items-center gap-1">
+                            <?php if ($hakedis->durum === 'taslak'): ?>
+                                <button type="button" class="btn btn-primary btn-sm px-3" id="btnSistemdenCek"
+                                    title="Hakediş ayının saha kayıtlarını sayıp miktarlara yazar">
+                                    <i class="bx bx-data me-1"></i> Verileri Sistemden Çek
+                                </button>
+                                <div class="vr mx-1" style="height: 20px; align-self: center;"></div>
+                            <?php endif; ?>
                             <button type="button" class="btn btn-success waves-effect waves-light shadow-success btn-sm px-3"
                                 onclick="exportHakedisToExcel(<?= $hakedis->id ?>)">
                                 <i class="bx bx-file me-1"></i> Excel Çıktısı Al
@@ -379,6 +390,31 @@ $donemBaslik = $aylar[$hakedis->hakedis_tarihi_ay] . " " . $hakedis->hakedis_tar
                          </div>
                     </div>
                 </div>
+
+                <div class="alert alert-info py-2 px-3 mb-3" role="note">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <i class="bx bx-info-circle font-size-18"></i>
+                        <?php if ($hakedis->durum === 'taslak'): ?>
+                            <span>"Bu Ayki Miktar" alanları <strong><?= htmlspecialchars($sayimAraligi, ENT_QUOTES, 'UTF-8') ?></strong> tarihli saha kayıtlarından otomatik dolar; elle değiştirebilirsiniz.</span>
+                        <?php else: ?>
+                            <span>Bu hakediş taslak olmadığı için miktarlar kilitlidir ve sistemden yeniden çekilmez.</span>
+                        <?php endif; ?>
+                        <button type="button" class="btn btn-link btn-sm p-0 ms-auto fw-semibold text-reset text-decoration-underline" data-bs-toggle="collapse"
+                            data-bs-target="#miktarYardim" aria-expanded="false" aria-controls="miktarYardim">
+                            Nasıl çalışır? <i class="bx bx-chevron-down"></i>
+                        </button>
+                    </div>
+                    <div class="collapse" id="miktarYardim">
+                        <ul class="mb-0 mt-2 ps-3">
+                            <li>Yeni hakediş taslak olarak oluşturulduğunda miktarlar kendiliğinden dolar.</li>
+                            <li>Sonradan saha kaydı eklendiyse, hakediş ayı veya veri kaynağı değiştiyse <strong>Verileri Sistemden Çek</strong> butonunu kullanın.</li>
+                            <li><strong>Otomatik:</strong> sistemin saydığı miktar. <strong>Elle:</strong> sizin girdiğiniz miktar; yeniden çekmede korunur, <i class="bx bx-revision"></i> simgesiyle sistem sayısına döner.</li>
+                            <li>Sözleşme miktarı dolduysa yalnızca kalan kadar yazılır, aşan adet satırda gösterilir.</li>
+                            <li>Hangi kayıtların hangi kaleme sayılacağını İşlemler sütunundaki <i class="bx bx-data"></i> <strong>Veri Kaynağı</strong> butonundan belirlersiniz. Tanım sözleşmenin sonraki hakedişlerinde de geçerlidir.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="alert alert-warning py-2 px-3 mb-3 d-none" role="alert" id="miktarUyarisi"></div>
 
                 <!-- Main dynamic table for Kalemler & Miktarlar (İcmal structure) -->
                 <div class="table-responsive">
@@ -435,8 +471,60 @@ $donemBaslik = $aylar[$hakedis->hakedis_tarihi_ay] . " " . $hakedis->hakedis_tar
 </div>
 </div> <!-- end container-fluid -->
 
+<style>
+    #kaynakModal .kaynak-satiri .select2-selection--multiple .select2-selection__rendered {
+        padding-top: 22px !important;
+    }
+</style>
+
+<div class="modal fade" id="kaynakModal" tabindex="-1" aria-labelledby="kaynakModalBaslik" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="kaynakModalBaslik">Veri Kaynağı</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="fw-semibold mb-1" id="kaynakModalKalem"></div>
+                <p class="text-muted font-size-12">Bu kaleme yazılacak saha kayıtlarını seçin. Her satır kendi oranıyla toplanır. Satır yoksa miktar yalnızca elle girilir.</p>
+                <div id="kaynakSatirlari"></div>
+                <button type="button" class="btn btn-sm btn-soft-secondary" id="btnKaynakSatirEkle">
+                    <i class="bx bx-plus"></i> Satır Ekle
+                </button>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="button" class="btn btn-primary" id="btnKaynakKaydet"><i class="bx bx-save me-1"></i> Kaydet</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<template id="kaynakSatirSablonu">
+    <div class="kaynak-satiri border rounded-3 p-3 mb-3">
+        <div class="row g-2">
+            <div class="col-md-7">
+                <?= Form::FormSelect2('kaynak___NO__', HakedisOtomatikMiktarModel::KAYNAKLAR, 'endeks_okuma', 'Veri Kaynağı', 'database', 'key', '', 'form-select select2 kaynak-turu') ?>
+            </div>
+            <div class="col-md-5">
+                <?= Form::FormSelect2('mod___NO__', HakedisOtomatikMiktarModel::SECIM_MODLARI, 'secilenler', 'Seçim Şekli', 'filter', 'key', '', 'form-select select2 kaynak-modu') ?>
+            </div>
+            <div class="col-12">
+                <?= Form::FormSelect2('degerler___NO__', [], null, 'Sonuçlar / Durumlar', 'list', 'key', '', 'form-select select2 kaynak-degerleri', false, 'width:100%', 'multiple') ?>
+            </div>
+            <div class="col-md-4">
+                <?= Form::FormFloatInput('number', 'oran___NO__', '100', 'Oran (%)', 'Oran (%)', 'percent', 'form-control kaynak-orani', false, null, 'off', false, 'min="0.01" max="100" step="0.01"') ?>
+            </div>
+            <div class="col-md-8 d-flex align-items-center justify-content-end">
+                <button type="button" class="btn btn-sm btn-outline-danger kaynak-satir-sil"><i class="bx bx-trash me-1"></i> Satırı Kaldır</button>
+            </div>
+        </div>
+    </div>
+</template>
+
 <script>
     var currentHakedisId = <?= $hakedis->id ?>;
+    var hakedisTaslak = <?= $hakedis->durum === 'taslak' ? 'true' : 'false' ?>;
     var currentSozlesmeId = <?= $hakedis->sozlesme_id ?>;
     var currentHakedisAy = <?= $hakedis->hakedis_tarihi_ay ?>;
     var currentHakedisYil = <?= $hakedis->hakedis_tarihi_yil ?>;

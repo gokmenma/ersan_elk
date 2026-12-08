@@ -21,6 +21,24 @@ $(document).ready(function () {
     updateMiktar(kalemId, miktarValue, "onceki_miktar");
   });
 
+  $("#btnSistemdenCek").on("click", function () {
+    sistemdenCek();
+  });
+
+  $("#btnKaynakSatirEkle").on("click", function () {
+    kaynakSatiriEkle();
+  });
+
+  $("#btnKaynakKaydet").on("click", kaynakKaydet);
+
+  $("#kaynakSatirlari")
+    .on("click", ".kaynak-satir-sil", function () {
+      $(this).closest(".kaynak-satiri").remove();
+    })
+    .on("change", "select.kaynak-turu", function () {
+      kaynakDegerleriniDoldur($(this).closest(".kaynak-satiri"), []);
+    });
+
   // Auto-save and recalculate when the asgari farkı dahil checkbox is toggled
   $("#asgari_farki_dahil").on("change", function () {
     $("#hakedisParametreForm").submit();
@@ -54,6 +72,9 @@ function loadKalemler() {
 
             totalImalat += rowTotal;
 
+            const kilit = hakedisTaslak ? "" : "disabled";
+            const miktarDurumu = miktarDurumuHtml(kalem, buAyMiktar);
+
             html += `
                         <tr id="kalem_row_${kalem.id}">
                             <td class="text-center fw-bold">${index + 1}</td>
@@ -66,10 +87,11 @@ function loadKalemler() {
                             </td>
                             <td class="text-end td-fiyat">${birimFiyat.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ₺</td>
                             <td class="text-center" style="width:100px;">
-                                <input type="number" step="0.01" class="form-control form-control-sm onceki-miktar-input text-center px-1" data-kalem-id="${kalem.id}" value="${oncekiMiktar}" placeholder="0">
+                                <input type="number" step="0.01" class="form-control form-control-sm onceki-miktar-input text-center px-1" data-kalem-id="${kalem.id}" value="${oncekiMiktar}" placeholder="0" ${kilit}>
                             </td>
                             <td class="text-center" style="width:100px;">
-                                <input type="number" step="0.01" class="form-control form-control-sm miktar-input text-center px-1" data-kalem-id="${kalem.id}" value="${buAyMiktar}" placeholder="0">
+                                <input type="number" step="0.01" class="form-control form-control-sm miktar-input text-center px-1" data-kalem-id="${kalem.id}" value="${buAyMiktar}" placeholder="0" ${kilit}>
+                                ${miktarDurumu}
                             </td>
                             <td class="text-center table-warning fw-bold">${toplamMiktar.toLocaleString("tr-TR")}</td>
                             <td class="text-center" style="width: 100px;">
@@ -82,6 +104,7 @@ function loadKalemler() {
                             <td class="text-center actions-container">
                                 <div class="d-flex gap-1 justify-content-center">
                                     <button class="btn btn-sm btn-info" onclick="editKalemRow(this, ${kalem.id})" title="Düzenle"><i class="bx bx-edit"></i></button>
+                                    <button type="button" class="btn btn-sm ${kalem.kaynak_var ? "btn-primary" : "btn-outline-secondary"}" onclick="kaynakModalAc(${kalem.id})" title="Veri Kaynağı" aria-label="Veri Kaynağı"><i class="bx bx-data"></i></button>
                                 </div>
                             </td>
                         </tr>
@@ -90,6 +113,7 @@ function loadKalemler() {
         }
 
         $("#kalemlerBody").html(html);
+        miktarUyarisiniGoster(res.data);
 
         // Toplam Gerçekleşme Yüzdesi (Kümülatif İmalat / Sözleşme Bedeli)
         const genelYuzde = sozlesmeBedeli > 0 ? (totalImalat / sozlesmeBedeli) * 100 : 0;
@@ -288,6 +312,7 @@ function updateMiktar(kalemId, miktar, field = "miktar") {
         loadKalemler(); // refresh sums
       } else {
         Swal.fire("Hata", "Miktar güncellenemedi: " + res.message, "error");
+        loadKalemler();
       }
     },
     "json",
@@ -431,4 +456,172 @@ function fetchGuncelEndeksler() {
     }, "json").fail(function() {
         Swal.fire("Hata", "Sunucu ile iletişim kurulamadı.", "error");
     });
+}
+
+function miktarDurumuHtml(kalem, buAyMiktar) {
+  if (!kalem.kaynak_var || kalem.otomatik_miktar === null) {
+    return "";
+  }
+
+  const sistem = parseFloat(kalem.otomatik_miktar);
+  const sistemMetni = sistem.toLocaleString("tr-TR");
+
+  if (Number(kalem.elle_duzenlendi) === 1) {
+    const don = hakedisTaslak
+      ? `<button type="button" class="btn btn-link btn-sm p-0 align-baseline" onclick="sistemdenCek(${kalem.id})" title="Sistem sayısına dön" aria-label="Sistem sayısına dön"><i class="bx bx-revision"></i></button>`
+      : "";
+    return `<div class="mt-1 font-size-11"><span class="badge bg-warning-subtle text-warning border border-warning-subtle">Elle</span>
+              <span class="text-muted">Sistemde: ${sistemMetni}</span> ${don}</div>`;
+  }
+
+  let html = `<div class="mt-1 font-size-11"><span class="badge bg-success-subtle text-success border border-success-subtle">Otomatik</span>`;
+  if (sistem > buAyMiktar) {
+    html += `<div class="text-danger fw-semibold">Sistemde: ${sistemMetni}, aşan: ${(sistem - buAyMiktar).toLocaleString("tr-TR")}</div>`;
+  }
+  return html + "</div>";
+}
+
+function sistemdenCek(kalemId) {
+  $.post(
+    "views/hakedisler/online-api.php",
+    { type: "otomatikMiktarDoldur", hakedis_id: currentHakedisId, kalem_id: kalemId || 0 },
+    function (res) {
+      if (res.status !== "success") {
+        Swal.fire("Hata", res.message, "error");
+        return;
+      }
+      let metin = `${res.dolan} kalem sistemden dolduruldu.`;
+      if (res.korunan > 0) metin += ` ${res.korunan} elle girilen kalem korundu.`;
+      if (res.sinirlanan > 0) metin += ` ${res.sinirlanan} kalem sözleşme miktarıyla sınırlandı.`;
+      Swal.fire({ toast: true, position: "top-end", showConfirmButton: false, timer: 4000, icon: "success", title: metin });
+      loadKalemler();
+    },
+    "json",
+  ).fail(function () {
+    Swal.fire("Hata", "Sunucu ile iletişim kurulamadı.", "error");
+  });
+}
+
+let kaynakKalemId = 0;
+let kaynakDegerListeleri = {};
+let kaynakSatirNo = 0;
+
+function kaynakModalAc(kalemId) {
+  $.post(
+    "views/hakedisler/online-api.php",
+    { type: "getKalemKaynak", kalem_id: kalemId },
+    function (res) {
+      if (res.status !== "success") {
+        Swal.fire("Hata", res.message, "error");
+        return;
+      }
+      kaynakKalemId = kalemId;
+      kaynakDegerListeleri = res.degerler;
+      $("#kaynakModalKalem").text(`${res.kalem.poz_no || ""} ${res.kalem.kalem_adi}`);
+      $("#kaynakSatirlari").empty();
+      res.satirlar.forEach((satir) => kaynakSatiriEkle(satir));
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("kaynakModal")).show();
+    },
+    "json",
+  );
+}
+
+function kaynakSatiriEkle(satir) {
+  kaynakSatirNo += 1;
+  const sablon = document.getElementById("kaynakSatirSablonu").innerHTML.replaceAll("__NO__", kaynakSatirNo);
+  const $satir = $(sablon.trim());
+  $("#kaynakSatirlari").append($satir);
+
+  if (satir) {
+    $satir.find("select.kaynak-turu").val(satir.kaynak);
+    $satir.find("select.kaynak-modu").val(satir.secim_modu);
+    $satir.find("input.kaynak-orani").val(satir.oran);
+  }
+
+  $satir.find("select.kaynak-turu, select.kaynak-modu").select2({ dropdownParent: $("#kaynakModal"), width: "100%" });
+  kaynakDegerleriniDoldur($satir, satir ? satir.degerler : []);
+
+  if (window.feather) {
+    feather.replace();
+  }
+}
+
+function kaynakDegerleriniDoldur($satir, seciliDegerler) {
+  const $select = $satir.find("select.kaynak-degerleri");
+  const anahtar = (deger) => deger.replace(/\s+/g, " ").trim().toLocaleUpperCase("tr-TR");
+  const liste = (kaynakDegerListeleri[$satir.find("select.kaynak-turu").val()] || []).slice();
+  const secili = [];
+
+  seciliDegerler.forEach((deger) => {
+    const eslesen = liste.find((aday) => anahtar(aday) === anahtar(deger));
+    if (eslesen) {
+      secili.push(eslesen);
+    } else {
+      liste.push(deger);
+      secili.push(deger);
+    }
+  });
+
+  if ($select.hasClass("select2-hidden-accessible")) {
+    $select.select2("destroy");
+  }
+  $select.empty();
+  liste.forEach((deger) => $select.append(new Option(deger, deger, false, secili.includes(deger))));
+  $select.select2({ dropdownParent: $("#kaynakModal"), width: "100%", closeOnSelect: false });
+}
+
+function kaynakKaydet() {
+  const satirlar = $("#kaynakSatirlari .kaynak-satiri")
+    .map(function () {
+      const $satir = $(this);
+      return {
+        kaynak: $satir.find("select.kaynak-turu").val(),
+        secim_modu: $satir.find("select.kaynak-modu").val(),
+        degerler: $satir.find("select.kaynak-degerleri").val() || [],
+        oran: $satir.find("input.kaynak-orani").val(),
+      };
+    })
+    .get();
+
+  $.post(
+    "views/hakedisler/online-api.php",
+    { type: "saveKalemKaynak", kalem_id: kaynakKalemId, satirlar: JSON.stringify(satirlar) },
+    function (res) {
+      if (res.status !== "success") {
+        Swal.fire("Hata", res.message, "error");
+        return;
+      }
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("kaynakModal")).hide();
+      if (res.uyarilar.length) {
+        const liste = $("<div>").text(res.uyarilar.join("\n")).html().replaceAll("\n", "<br>");
+        Swal.fire({
+          icon: "warning",
+          title: "Kaydedildi, çift sayım uyarısı",
+          html: `Aşağıdaki kayıtlar toplamda %100'den fazla sayılıyor:<br><br>${liste}`,
+        });
+      } else {
+        const ek = hakedisTaslak ? " Miktarlara yansıtmak için \"Verileri Sistemden Çek\" butonunu kullanın." : "";
+        Swal.fire({ toast: true, position: "top-end", showConfirmButton: false, timer: 4000, icon: "success", title: "Veri kaynağı kaydedildi." + ek });
+      }
+      loadKalemler();
+    },
+    "json",
+  );
+}
+
+function miktarUyarisiniGoster(kalemler) {
+  const tanimli = kalemler.filter((kalem) => kalem.kaynak_var);
+  let mesaj = "";
+
+  if (hakedisTaslak && kalemler.length) {
+    if (!tanimli.length) {
+      mesaj = "Bu sözleşmenin hiçbir kaleminde veri kaynağı tanımlı değil; miktarlar otomatik dolmaz.";
+    } else if (tanimli.every((kalem) => kalem.otomatik_miktar === null)) {
+      mesaj = "Bu hakedişte henüz sistemden veri çekilmedi. \"Verileri Sistemden Çek\" butonunu kullanın.";
+    } else if (tanimli.every((kalem) => !parseFloat(kalem.otomatik_miktar))) {
+      mesaj = "Bu tarih aralığında sayılacak saha kaydı bulunamadı. Verileri yükledikten sonra yeniden çekin.";
+    }
+  }
+
+  $("#miktarUyarisi").text(mesaj).toggleClass("d-none", !mesaj);
 }

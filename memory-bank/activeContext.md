@@ -1,5 +1,12 @@
 # Active Context
 
+## Hakediş — Bu Ayki Miktarların Otomatik Dolması (2026-12-08)
+- Yeni taslak hakediş oluşturulunca miktarlar saha verisinden dolar; detay ekranında "Verileri Sistemden Çek" ve kalem bazında "Veri Kaynağı" penceresi var.
+- Eşleştirme `hakedis_kalem_kaynaklari` (kaynak, seçilenler / hariç, oran); hesap `HakedisOtomatikMiktarModel`. KASKİ varsayılanı: 01 = EVDE YOK dışı, 02 = EVDE YOK, 05 = ÖY/AKY/SKA/Mühür Conta %100 + Aparat Kırma %80, 06 elle.
+- Elle girilen miktar (`elle_duzenlendi`) korunur; sözleşme miktarının kalanıyla sınırlanır; miktar değişikliği artık yalnız taslakta ve firma kontrollü.
+- Önceki toplam hesabı `HakedisDonemModel::oncekiMiktarlar()` içinde birleştirildi (yerelde tüm dönem toplamları değişmedi).
+- SQL: `sql/2026_12_08_hakedis_otomatik_miktar.sql` (yerelde uygulandı, canlıda çalıştırılmalı). Müşteri sunumundaki üç karar (Poz 01 kapsamı, Poz 06, yeni okuma kuralının başlangıcı) teyit edilmedi.
+
 ## İş Operasyonları — Normal / Kıyas Okuma Ayrımı (2026-12-08)
 - Ana sayfa ve mobil SPA operasyon kartlarında `Endeks Okuma` yerine `Normal Okuma` (`reading`) ve `Kıyas Okuma` (`reading_kiyas`) kartları var.
 - Tanım: kıyas = `sayac_durum = 'EVDE YOK'`; normal = diğer tüm okumalar (`EndeksOkumaModel::getOkumaTurStats()`), toplam değişmez.
