@@ -3,6 +3,7 @@
 ## 2026-12-08 — İş Operasyonları: Normal / Kıyas Okuma Ayrımı
 - [x] Ana sayfa kartları, istatistik API'si ve sözleşme dönemi ayrıldı
 - [x] Mobil SPA ayrıldı ve `dist` yeniden derlendi; yerelde iki ekran tarayıcıda kontrol edildi
+- [x] Endeks Karşılaştırması kartları web ve mobilde Normal + Kıyas = Toplam olarak ayrıldı
 
 ## 2026-12-05 — Bordro: Karışık Maaş Geçmişinde Puantaj Çift Sayımı
 - [x] `hesaplaMaas()` puantajı karışık (sabit → prim usulü) maaşa dahil yardımlı personelde tek kez sayıyor

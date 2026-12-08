@@ -660,9 +660,10 @@ function endeksTrend(current, previous) {
 
 function endeksRow(name, sub, periodMap, periods) {
   const values = periods.map((period) => Number(periodMap?.[period.label]?.toplam) || 0)
+  const kiyas = periods.map((period) => Number(periodMap?.[period.label]?.kiyas) || 0)
   const last = values[values.length - 1] || 0
   const prev = values.length > 1 ? values[values.length - 2] : 0
-  return { name, sub, values, last, diff: last - prev, trend: endeksTrend(last, prev) }
+  return { name, sub, values, kiyas, last, diff: last - prev, trend: endeksTrend(last, prev) }
 }
 
 const endeksPeriods = computed(() => endeksData.value?.periods || [])
@@ -704,15 +705,28 @@ const endeksOverview = computed(() => {
   const total = rows.reduce((sum, row) => sum + row.last, 0)
   const previous = rows.reduce((sum, row) => sum + (row.values[row.values.length - 2] || 0), 0)
   const day = Math.max(1, Number(endeksData.value?.gun) || 1)
-  return { total, diff: total - previous, trend: endeksTrend(total, previous), average: Math.round(total / day), day }
+  const kiyas = rows.reduce((sum, row) => sum + (row.kiyas[row.kiyas.length - 1] || 0), 0)
+  const previousKiyas = rows.reduce((sum, row) => sum + (row.kiyas[row.kiyas.length - 2] || 0), 0)
+  return {
+    total,
+    kiyas,
+    normal: total - kiyas,
+    normalTrend: endeksTrend(total - kiyas, previous - previousKiyas),
+    kiyasTrend: endeksTrend(kiyas, previousKiyas),
+    diff: total - previous,
+    trend: endeksTrend(total, previous),
+    average: Math.round(total / day),
+    day,
+  }
 })
 
 const endeksTotals = computed(() => {
   const count = endeksPeriods.value.length
   const values = Array.from({ length: count }, (_, index) => endeksRows.value.reduce((sum, row) => sum + (row.values[index] || 0), 0))
+  const kiyas = Array.from({ length: count }, (_, index) => endeksRows.value.reduce((sum, row) => sum + (row.kiyas[index] || 0), 0))
   const last = values[count - 1] || 0
   const prev = count > 1 ? values[count - 2] : 0
-  return { values, diff: last - prev, trend: endeksTrend(last, prev) }
+  return { values, kiyas, diff: last - prev, trend: endeksTrend(last, prev) }
 })
 
 const endeksWorst = computed(() => endeksRows.value.filter((row) => row.trend.pct < 0).slice(0, 3))
@@ -1847,12 +1861,27 @@ onMounted(() => {
               <p v-else-if="!endeksRows.length" class="endeks-note">Karşılaştırılacak okuma verisi bulunamadı.</p>
 
               <template v-else>
-                <div class="endeks-kpis">
-                  <div class="endeks-kpi">
-                    <span>Bu dönem</span>
+                <div class="endeks-equation">
+                  <div class="endeks-equation-item">
+                    <span>Normal</span>
+                    <strong>{{ endeksFmt(endeksOverview.normal) }}</strong>
+                    <small :class="`endeks-tone--${endeksOverview.normalTrend.tone}`">{{ endeksOverview.normalTrend.text }}</small>
+                  </div>
+                  <i aria-hidden="true">+</i>
+                  <div class="endeks-equation-item is-kiyas">
+                    <span>Kıyas</span>
+                    <strong>{{ endeksFmt(endeksOverview.kiyas) }}</strong>
+                    <small :class="`endeks-tone--${endeksOverview.kiyasTrend.tone}`">{{ endeksOverview.kiyasTrend.text }}</small>
+                  </div>
+                  <i aria-hidden="true">=</i>
+                  <div class="endeks-equation-item">
+                    <span>Toplam</span>
                     <strong>{{ endeksFmt(endeksOverview.total) }}</strong>
                     <small>İlk {{ endeksOverview.day }} gün</small>
                   </div>
+                </div>
+
+                <div class="endeks-kpis endeks-kpis--two">
                   <div class="endeks-kpi" :class="`endeks-tone--${endeksOverview.trend.tone}`">
                     <span>Önceki aya göre</span>
                     <strong>{{ endeksOverview.trend.text }}</strong>
@@ -1914,6 +1943,8 @@ onMounted(() => {
                       <div v-for="(period, index) in endeksPeriods" :key="period.label" class="endeks-period" :class="{ 'is-current': period.is_current }">
                         <span>{{ period.short_label }}</span>
                         <strong>{{ endeksFmt(row.values[index]) }}</strong>
+                        <small class="endeks-split">Normal {{ endeksFmt(row.values[index] - row.kiyas[index]) }}</small>
+                        <small class="endeks-split is-kiyas">Kıyas {{ endeksFmt(row.kiyas[index]) }}</small>
                         <i class="endeks-bar"><b :style="{ width: `${Math.max(row.values[index] ? 4 : 0, (row.values[index] / endeksMax) * 100)}%` }"></b></i>
                       </div>
                     </div>
@@ -1925,7 +1956,10 @@ onMounted(() => {
                           <strong>{{ person.name }}</strong>
                           <small>{{ person.sub }}</small>
                         </span>
-                        <span class="endeks-person-values">{{ person.values.map(endeksFmt).join(' · ') }}</span>
+                        <span class="endeks-person-values">
+                          {{ person.values.map(endeksFmt).join(' · ') }}
+                          <small>Kıyas {{ person.kiyas.map(endeksFmt).join(' · ') }}</small>
+                        </span>
                         <span class="endeks-badge">{{ person.trend.text }}</span>
                       </div>
                     </div>
@@ -1945,6 +1979,8 @@ onMounted(() => {
                       <div v-for="(period, index) in endeksPeriods" :key="period.label" class="endeks-period" :class="{ 'is-current': period.is_current }">
                         <span>{{ period.short_label }}</span>
                         <strong>{{ endeksFmt(endeksTotals.values[index]) }}</strong>
+                        <small class="endeks-split">Normal {{ endeksFmt(endeksTotals.values[index] - endeksTotals.kiyas[index]) }}</small>
+                        <small class="endeks-split is-kiyas">Kıyas {{ endeksFmt(endeksTotals.kiyas[index]) }}</small>
                       </div>
                     </div>
                   </article>

@@ -550,6 +550,7 @@ class EndeksOkumaModel extends Model
                         def.tur_adi as ekip_adi,
                         def.ekip_bolge as bolge,
                         SUM(t.okunan_abone_sayisi) as toplam,
+                        SUM(CASE WHEN UPPER(TRIM(t.sayac_durum)) = ? THEN t.okunan_abone_sayisi ELSE 0 END) as kiyas,
                         COUNT(DISTINCT t.tarih) as gun_sayisi
                     FROM {$this->table} t
                     LEFT JOIN personel p ON t.personel_id = p.id
@@ -558,7 +559,7 @@ class EndeksOkumaModel extends Model
                     GROUP BY t.personel_id, t.ekip_kodu_id, p.adi_soyadi, def.tur_adi, def.ekip_bolge";
 
             $stmt = $this->db->prepare($sql);
-            $stmt->execute([$firmaId, $period['start'], $period['end']]);
+            $stmt->execute(['EVDE YOK', $firmaId, $period['start'], $period['end']]);
             $rows = $stmt->fetchAll(PDO::FETCH_OBJ);
 
             $periodLabel = $period['label'];
@@ -570,9 +571,10 @@ class EndeksOkumaModel extends Model
                     $result['bolge'][$bolge] = ['periods' => [], 'personeller' => []];
                 }
                 if (!isset($result['bolge'][$bolge]['periods'][$periodLabel])) {
-                    $result['bolge'][$bolge]['periods'][$periodLabel] = ['toplam' => 0, 'personel_sayisi' => 0, 'gun_sayisi' => 0];
+                    $result['bolge'][$bolge]['periods'][$periodLabel] = ['toplam' => 0, 'kiyas' => 0, 'personel_sayisi' => 0, 'gun_sayisi' => 0];
                 }
                 $result['bolge'][$bolge]['periods'][$periodLabel]['toplam'] += (int) $row->toplam;
+                $result['bolge'][$bolge]['periods'][$periodLabel]['kiyas'] += (int) $row->kiyas;
                 $result['bolge'][$bolge]['periods'][$periodLabel]['personel_sayisi']++;
                 $result['bolge'][$bolge]['periods'][$periodLabel]['gun_sayisi'] = max(
                     $result['bolge'][$bolge]['periods'][$periodLabel]['gun_sayisi'],
@@ -590,6 +592,7 @@ class EndeksOkumaModel extends Model
                 }
                 $result['bolge'][$bolge]['personeller'][$pKey]['periods'][$periodLabel] = [
                     'toplam' => (int) $row->toplam,
+                    'kiyas' => (int) $row->kiyas,
                     'gun_sayisi' => (int) $row->gun_sayisi
                 ];
 
@@ -604,6 +607,7 @@ class EndeksOkumaModel extends Model
                 }
                 $result['personel'][$pKey]['periods'][$periodLabel] = [
                     'toplam' => (int) $row->toplam,
+                    'kiyas' => (int) $row->kiyas,
                     'gun_sayisi' => (int) $row->gun_sayisi
                 ];
             }
