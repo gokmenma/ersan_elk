@@ -510,6 +510,23 @@ class EndeksOkumaModel extends Model
         return $result->toplam ?? 0;
     }
 
+    public function getOkumaTurStats(?string $baslangic = null, ?string $bitis = null): array
+    {
+        $stmt = $this->db->prepare("SELECT
+                    COALESCE(SUM(okunan_abone_sayisi), 0) AS toplam,
+                    COALESCE(SUM(CASE WHEN UPPER(TRIM(sayac_durum)) = ? THEN okunan_abone_sayisi ELSE 0 END), 0) AS kiyas
+                FROM $this->table
+                WHERE firma_id = ?
+                AND tarih >= ? AND tarih <= ?
+                AND silinme_tarihi IS NULL");
+        $stmt->execute(['EVDE YOK', $_SESSION['firma_id'] ?? 0, $baslangic ?? date('Y-m-01'), $bitis ?? date('Y-m-t')]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        $toplam = (int) round((float) ($row['toplam'] ?? 0));
+        $kiyas = (int) round((float) ($row['kiyas'] ?? 0));
+
+        return ['toplam' => $toplam, 'normal' => $toplam - $kiyas, 'kiyas' => $kiyas];
+    }
+
     /**
      * Dashboard kartı için aylık karşılaştırma (ayın günü bazlı)
      * Bugün ayın kaçıysa, önceki 2 ayda da o güne kadar olan veriyi karşılaştırır

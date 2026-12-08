@@ -29,6 +29,7 @@ import {
   GitCompare,
   Power,
   GripVertical,
+  House,
   Info,
   Layers,
   Link2,
@@ -494,11 +495,12 @@ function isBdayToday(day) {
 const announcements = computed(() => dashboard.value.announcements || [])
 const opSortOrder = {
   reading: 1,
-  cut_open: 2,
-  meter_change: 3,
-  sealing: 4,
-  illegal: 5,
-  notice: 6,
+  reading_kiyas: 2,
+  cut_open: 3,
+  meter_change: 4,
+  sealing: 5,
+  illegal: 6,
+  notice: 7,
 }
 
 const operations = computed(() => {
@@ -508,6 +510,7 @@ const operations = computed(() => {
 
 const operationLinks = {
   reading: '/raporlar?tab=okuma',
+  reading_kiyas: '/raporlar?tab=okuma',
   cut_open: '/raporlar?tab=kesme',
   meter_change: '/raporlar?tab=sokme_takma',
   sealing: '/raporlar?tab=muhurleme',
@@ -604,6 +607,7 @@ const vehicleSegments = computed(() => {
 
 const operationIcons = {
   reading: Gauge,
+  reading_kiyas: House,
   cut_open: Zap,
   meter_change: Wrench,
   sealing: ShieldCheck,

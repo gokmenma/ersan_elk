@@ -31,8 +31,8 @@ if (Gate::allows("ana_sayfa")) {
 
     $dailyWorkStats = $puantajModel->getDailyStats();
     $monthlyWorkStats = $puantajModel->getMonthlyStats();
-    $dailyReadingTotal = $endeksModel->getDailyStats();
-    $monthlyReadingTotal = $endeksModel->getMonthlyStats();
+    $dailyReadingTur = $endeksModel->getOkumaTurStats(date('Y-m-d'), date('Y-m-d'));
+    $monthlyReadingTur = $endeksModel->getOkumaTurStats();
     $sayacDailyStats = $sayacService->getDailyStats();
     $sayacMonthlyStats = $sayacService->getMonthlyStats();
     $kacakDailyTotal = $puantajModel->getKacakDailyStats();
@@ -465,7 +465,8 @@ if (Gate::allows("ana_sayfa")) {
     $canOpsIhbar = Gate::allows('ihbar/list');
     $opsTiles = [];
     if ($canOpsReports) {
-        $opsTiles[] = ['key' => 'reading', 'stat' => 'endeks_okuma', 'label' => 'Endeks Okuma', 'icon' => 'bx-tachometer', 'href' => 'index.php?p=puantaj/raporlar&tab=okuma', 'daily' => (int) ($dailyReadingTotal ?? 0), 'monthly' => (int) ($monthlyReadingTotal ?? 0), 'last' => $fmtLastUpdate($last_update_endeks), 'last_user' => $last_user_endeks ?: '-', 'update_key' => 'endeks'];
+        $opsTiles[] = ['key' => 'reading', 'stat' => 'endeks_normal', 'label' => 'Normal Okuma', 'icon' => 'bx-tachometer', 'href' => 'index.php?p=puantaj/raporlar&tab=okuma', 'daily' => $dailyReadingTur['normal'], 'monthly' => $monthlyReadingTur['normal'], 'last' => $fmtLastUpdate($last_update_endeks), 'last_user' => $last_user_endeks ?: '-', 'update_key' => 'endeks'];
+        $opsTiles[] = ['key' => 'reading_kiyas', 'stat' => 'endeks_kiyas', 'label' => 'Kıyas Okuma', 'icon' => 'bx-home-circle', 'href' => 'index.php?p=puantaj/raporlar&tab=okuma', 'daily' => $dailyReadingTur['kiyas'], 'monthly' => $monthlyReadingTur['kiyas'], 'last' => $fmtLastUpdate($last_update_endeks), 'last_user' => $last_user_endeks ?: '-', 'update_key' => 'endeks'];
         $opsTiles[] = ['key' => 'cut_open', 'stat' => 'kesme_acma', 'label' => 'Kesme / Açma', 'icon' => 'bx-cut', 'href' => 'index.php?p=puantaj/raporlar&tab=kesme', 'daily' => (int) ($dailyWorkStats->kesme_acma ?? 0), 'monthly' => (int) ($monthlyWorkStats->kesme_acma ?? 0), 'last' => $fmtLastUpdate($last_update_isler), 'last_user' => $last_user_isler ?: '-', 'update_key' => 'isler'];
         $opsTiles[] = ['key' => 'meter_change', 'stat' => 'sayac_degisimi', 'label' => 'Sayaç Değişimi', 'icon' => 'bx-refresh', 'href' => 'index.php?p=puantaj/raporlar&tab=sokme_takma', 'daily' => (int) round((float) ($sayacDailyStats->sayac_degisimi ?? 0)), 'monthly' => (int) round((float) ($sayacMonthlyStats->sayac_degisimi ?? 0)), 'last' => $fmtLastUpdate($last_update_sayac), 'last_user' => $last_user_sayac ?: '-', 'update_key' => 'sayac'];
         $opsTiles[] = ['key' => 'sealing', 'stat' => 'muhurleme', 'label' => 'Mühürleme', 'icon' => 'bx-shield', 'href' => 'index.php?p=puantaj/raporlar&tab=muhurleme', 'daily' => (int) ($dailyWorkStats->muhurleme ?? 0), 'monthly' => (int) ($monthlyWorkStats->muhurleme ?? 0), 'last' => $fmtLastUpdate($last_update_isler), 'last_user' => $last_user_isler ?: '-', 'update_key' => 'isler'];
@@ -1454,6 +1455,7 @@ foreach ($pinGroups as $pinMin => $pinNames) {
                 #widget-is-operasyonlari .ops-bar:not(:has(.ops-bar-seg:not([style*="width: 0%"]):not(.d-none))):not(:has(.ops-bar-track:not(.d-none))) { display:none; }
 
                 #widget-is-operasyonlari .ops-c--reading { --ops-color:#0891b2; --ops-soft:#ecfeff; }
+                #widget-is-operasyonlari .ops-c--reading_kiyas { --ops-color:#4f46e5; --ops-soft:#eef2ff; }
                 #widget-is-operasyonlari .ops-c--cut_open { --ops-color:#e11d48; --ops-soft:#fff1f2; }
                 #widget-is-operasyonlari .ops-c--meter_change { --ops-color:#059669; --ops-soft:#ecfdf5; }
                 #widget-is-operasyonlari .ops-c--sealing { --ops-color:#475569; --ops-soft:#f1f5f9; }
@@ -1481,12 +1483,12 @@ foreach ($pinGroups as $pinMin => $pinNames) {
                 #widget-is-operasyonlari .ops-bar-contract { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#10b981,#059669); transition:width .5s ease; }
                 #widget-is-operasyonlari .ops-bar-track { flex:1 1 100%; width:100%; display:flex; height:100%; background:#f1f5f9; border-radius:999px; overflow:hidden; }
                 #widget-is-operasyonlari .ops-items { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:14px; }
-                #widget-is-operasyonlari .ops-item { display:flex; flex-direction:column; padding:16px 18px; background:#fff; border:1px solid #e2e8f0; border-radius:12px; color:inherit; text-decoration:none !important; box-shadow:0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.02); transition:transform .25s cubic-bezier(.4,0,.2,1), box-shadow .25s cubic-bezier(.4,0,.2,1), border-color .25s ease; min-width:0; }
+                #widget-is-operasyonlari .ops-item { display:flex; flex-direction:column; padding:16px 14px; background:#fff; border:1px solid #e2e8f0; border-radius:12px; color:inherit; text-decoration:none !important; box-shadow:0 1px 3px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.02); transition:transform .25s cubic-bezier(.4,0,.2,1), box-shadow .25s cubic-bezier(.4,0,.2,1), border-color .25s ease; min-width:0; }
                 #widget-is-operasyonlari .ops-item:hover { transform:translateY(-3px); border-color:#cbd5e1; box-shadow:0 10px 20px -5px rgba(15,23,42,.08), 0 4px 6px -2px rgba(15,23,42,.03); }
                 #widget-is-operasyonlari .ops-item .dash-kpi-header { margin-bottom:8px; }
-                #widget-is-operasyonlari .ops-item .dash-kpi-label { font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-                #widget-is-operasyonlari .ops-item .dash-kpi-value { font-size:24px; }
-                #widget-is-operasyonlari .ops-item .dash-kpi-icon { width:40px; height:40px; flex-basis:40px; font-size:19px; background:var(--ops-soft); color:var(--ops-color); }
+                #widget-is-operasyonlari .ops-item .dash-kpi-label { font-size:11.5px; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+                #widget-is-operasyonlari .ops-item .dash-kpi-value { font-size:22px; white-space:nowrap; }
+                #widget-is-operasyonlari .ops-item .dash-kpi-icon { width:32px; height:32px; flex-basis:32px; font-size:16px; background:var(--ops-soft); color:var(--ops-color); }
                 #widget-is-operasyonlari .ops-item:hover .dash-kpi-icon { transform:scale(1.08); }
                 #widget-is-operasyonlari .ops-contract { display:block; margin:-2px 0 0; }
                 #widget-is-operasyonlari .ops-contract.d-none { display:none !important; }

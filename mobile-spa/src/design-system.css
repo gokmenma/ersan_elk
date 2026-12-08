@@ -937,6 +937,10 @@
   gap: 10px;
 }
 
+.operations-grid > .operation-tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .operation-tile {
   display: flex;
   flex-direction: column;
@@ -3179,6 +3183,12 @@ body.is-card-dragging {
   box-shadow: 0 2px 8px rgba(2, 132, 199, 0.04);
 }
 
+.op-tile--reading_kiyas {
+  background: var(--ds-surface, var(--dsx-bg-ffffff));
+  border: 1.5px solid rgba(79, 70, 229, 0.42);
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.04);
+}
+
 .op-tile--cut_open {
   background: var(--ds-surface, var(--dsx-bg-ffffff));
   border: 1.5px solid rgba(249, 115, 22, 0.42);
@@ -3213,6 +3223,11 @@ body.is-card-dragging {
 .op-bubble--reading {
   background: rgba(2, 132, 199, 0.12) !important;
   color: var(--dsx-fg-0284c7) !important;
+}
+
+.op-bubble--reading_kiyas {
+  background: rgba(79, 70, 229, 0.12) !important;
+  color: #4f46e5 !important;
 }
 
 .op-bubble--cut_open {
@@ -3261,6 +3276,11 @@ body.is-card-dragging {
 .op-git--reading {
   background: rgba(2, 132, 199, 0.12);
   color: var(--dsx-fg-0284c7);
+}
+
+.op-git--reading_kiyas {
+  background: rgba(79, 70, 229, 0.12);
+  color: #4f46e5;
 }
 
 .op-git--cut_open {

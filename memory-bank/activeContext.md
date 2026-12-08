@@ -1,5 +1,10 @@
 # Active Context
 
+## İş Operasyonları — Normal / Kıyas Okuma Ayrımı (2026-12-08)
+- Ana sayfa ve mobil SPA operasyon kartlarında `Endeks Okuma` yerine `Normal Okuma` (`reading`) ve `Kıyas Okuma` (`reading_kiyas`) kartları var.
+- Tanım: kıyas = `sayac_durum = 'EVDE YOK'`; normal = diğer tüm okumalar (`EndeksOkumaModel::getOkumaTurStats()`), toplam değişmez.
+- Dönem görünümünde normal `KASKİ-01`, kıyas `KASKİ-02` sözleşme kalemiyle karşılaştırılır.
+
 ## Bordro — Karışık Maaş Geçmişinde Puantaj Çift Sayımı (2026-12-05)
 - Sorun: Dönem içinde Net/sabit maaştan Prim Usulü'ne geçen ve yemek yardımı maaşa dahil olan personelde (ör. ALİ AKKURT, Kasım 2026) `hesaplaMaas()` puantajı hem `$primUsuluPuantajHedefToplami` hem `$netMaasPuantajHakedisi` içine ekliyordu; toplam hakediş `sabit parça + 2 × puantaj` çıkıyor, fazlası elden ödemeye yansıyordu (84.560 = 8.800 + 37.880 + 37.880).
 - Düzeltme: `$isPrimUsulu && $karisikMaasOzeti !== null` iken puantaj `$netMaasPuantajHakedisi`'ne eklenmez (zaten prim usulü hedef toplamında sayılıyor).

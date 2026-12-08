@@ -251,7 +251,7 @@ function homeWidgetAllowed(string $widgetId): bool {
 
 function homeStatsFilterByPermission(array $stats): array {
     $groups = [
-        'puantaj/raporlar' => ['muhurleme', 'kesme_acma', 'endeks_okuma', 'sayac_degisimi'],
+        'puantaj/raporlar' => ['muhurleme', 'kesme_acma', 'endeks_okuma', 'endeks_normal', 'endeks_kiyas', 'sayac_degisimi'],
         'kacak_islemleri' => ['kacak', 'kacak_onaylanan'],
         'ihbar/list' => ['ihbar', 'ihbar_olumlu'],
     ];

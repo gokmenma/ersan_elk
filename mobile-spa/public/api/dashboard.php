@@ -85,7 +85,7 @@ if (($_GET['section'] ?? '') === 'kesme_comparison') {
 if (($_GET['section'] ?? '') === 'contract_progress') {
     $allowedKeys = [];
     if ($permissions['reports']) {
-        $allowedKeys = ['reading', 'cut_open', 'meter_change', 'sealing'];
+        $allowedKeys = ['reading', 'reading_kiyas', 'cut_open', 'meter_change', 'sealing'];
     }
     if ($permissions['illegal']) {
         $allowedKeys[] = 'illegal';
@@ -154,7 +154,7 @@ try {
 
     $operations = [];
     if ($permissions['reports']) {
-        $operations = [$model->readings(), ...$model->workOperations()];
+        $operations = [...$model->readings(), ...$model->workOperations()];
     }
     if ($permissions['illegal']) {
         $operations[] = $model->illegalUse();

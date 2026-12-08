@@ -360,20 +360,30 @@ class MobileDashboardModel
     {
         $model = new EndeksOkumaModel();
         $times = $this->operationalTimestamps();
-        return [
-            'key' => 'reading',
-            'label' => 'Endeks Okuma',
-            'daily' => (int) $this->safely(fn() => $model->getDailyStats(), 0),
-            'monthly' => (int) $this->safely(fn() => $model->getMonthlyStats(), 0),
-            'last_update' => $times['reading'] ?? null,
-            'api_action' => 'online-icmal-sorgula',
-            'api_tab' => '',
-            'link' => '/raporlar?tab=okuma',
-        ];
+        $empty = ['normal' => 0, 'kiyas' => 0];
+        $today = date('Y-m-d');
+        $daily = $this->safely(fn() => $model->getOkumaTurStats($today, $today), $empty);
+        $monthly = $this->safely(fn() => $model->getOkumaTurStats(), $empty);
+
+        $items = [];
+        foreach (['reading' => ['normal', 'Normal Okuma'], 'reading_kiyas' => ['kiyas', 'Kıyas Okuma']] as $key => [$tur, $label]) {
+            $items[] = [
+                'key' => $key,
+                'label' => $label,
+                'daily' => (int) $daily[$tur],
+                'monthly' => (int) $monthly[$tur],
+                'last_update' => $times['reading'] ?? null,
+                'api_action' => 'online-icmal-sorgula',
+                'api_tab' => '',
+                'link' => '/raporlar?tab=okuma',
+            ];
+        }
+        return $items;
     }
 
     private const CONTRACT_ITEM_POZ = [
         'reading' => 'KASKİ-01',
+        'reading_kiyas' => 'KASKİ-02',
         'sealing' => 'KASKİ-03',
         'meter_change' => 'KASKİ-04',
         'cut_open' => 'KASKİ-05',
@@ -396,11 +406,13 @@ class MobileDashboardModel
             $baslangic = $sonHakedis
                 ? date('Y-m-d', strtotime($sonHakedis . ' +1 day'))
                 : ($sozlesme['yer_teslim_tarihi'] ?: $sozlesme['sozlesme_tarihi'] ?: $today);
-            $guncel = ['reading' => 0, 'sealing' => 0, 'meter_change' => 0, 'cut_open' => 0, 'illegal' => 0];
+            $guncel = ['reading' => 0, 'reading_kiyas' => 0, 'sealing' => 0, 'meter_change' => 0, 'cut_open' => 0, 'illegal' => 0];
 
             if ($baslangic <= $today) {
-                if (array_intersect($keys, ['reading'])) {
-                    $guncel['reading'] = (int) round((float) (new EndeksOkumaModel())->getMonthlyStats($baslangic, $today));
+                if (array_intersect($keys, ['reading', 'reading_kiyas'])) {
+                    $okuma = (new EndeksOkumaModel())->getOkumaTurStats($baslangic, $today);
+                    $guncel['reading'] = $okuma['normal'];
+                    $guncel['reading_kiyas'] = $okuma['kiyas'];
                 }
                 if (array_intersect($keys, ['sealing', 'cut_open'])) {
                     $puantaj = (new PuantajModel())->getMonthlyStats($baslangic, $today);
