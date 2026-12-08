@@ -156,6 +156,139 @@ async function submitHakedis() {
   }
 }
 
+const completingId = ref(null)
+const completeModal = ref({
+  open: false,
+  hakedis: null,
+  cariler: [],
+  cariId: '',
+  search: '',
+  submitting: false,
+  error: '',
+})
+
+const filteredCariler = computed(() => {
+  const term = completeModal.value.search.trim().toLocaleLowerCase('tr-TR')
+  const list = completeModal.value.cariler
+  if (!term) return list
+  return list.filter((c) => c.text.toLocaleLowerCase('tr-TR').includes(term))
+})
+
+function closeCompleteModal() {
+  if (completeModal.value.submitting) return
+  completeModal.value.open = false
+}
+
+async function completeHakedis(d, event) {
+  event?.stopPropagation?.()
+  if (completingId.value) return
+
+  completingId.value = d.id
+  let options
+  try {
+    options = await sozlesmeApi.getHakedisCompleteOptions(d.id)
+  } catch (err) {
+    completingId.value = null
+    Swal.fire({
+      icon: 'error',
+      title: 'Hata!',
+      text: err.message || 'İşlem gerçekleştirilemedi.',
+      confirmButtonText: 'Tamam',
+      confirmButtonColor: '#ef4444',
+    })
+    return
+  }
+  completingId.value = null
+
+  const mevcutTaslak = !!options.mevcut_taslak
+  const result = await Swal.fire({
+    title: mevcutTaslak ? 'Fatura Taslağı Güncellensin mi?' : 'E-Fatura Kesmek İstiyor Musunuz?',
+    html: mevcutTaslak
+      ? `Hakediş durumu <b>'Tamamlandı'</b> olarak kaydedilecek.<br><br>Bu hakedişe ait mevcut <b>e-fatura taslağı</b> güncel tutarlarla güncellensin mi?`
+      : `Hakediş durumu <b>'Tamamlandı'</b> olarak kaydedilecek.<br><br><b>#${d.hakedis_no} nolu hakediş</b> için otomatik e-fatura taslağı oluşturulsun mu?`,
+    icon: 'question',
+    showCancelButton: true,
+    showDenyButton: true,
+    confirmButtonText: mevcutTaslak ? 'Evet, Taslağı Güncelle' : 'Evet, Fatura Taslağı Oluştur',
+    denyButtonText: 'Hayır, Sadece Kaydet',
+    cancelButtonText: 'Vazgeç',
+    confirmButtonColor: '#059669',
+    denyButtonColor: '#475569',
+    cancelButtonColor: '#64748b',
+    allowOutsideClick: false,
+  })
+
+  if (result.isDismissed) return
+
+  if (result.isDenied) {
+    await submitComplete(d, { id: d.id, create_invoice_draft: 0 })
+    return
+  }
+
+  completeModal.value = {
+    open: true,
+    hakedis: d,
+    cariler: options.cariler || [],
+    cariId: options.varsayilan_cari_id ? String(options.varsayilan_cari_id) : '',
+    search: '',
+    submitting: false,
+    error: '',
+  }
+}
+
+async function submitCompleteWithInvoice() {
+  const m = completeModal.value
+  if (!m.cariId) {
+    m.error = "Fatura taslağı için lütfen 'Fatura Alıcısı (İdare Carisi)' alanından cari seçin."
+    return
+  }
+  m.submitting = true
+  m.error = ''
+  const ok = await submitComplete(m.hakedis, {
+    id: m.hakedis.id,
+    create_invoice_draft: 1,
+    cari_id: Number(m.cariId),
+  }, (message) => { m.error = message }, () => { m.open = false })
+  m.submitting = false
+  return ok
+}
+
+async function submitComplete(d, payload, onError, onSuccess) {
+  completingId.value = d.id
+  try {
+    const res = await sozlesmeApi.completeHakedis(payload, auth.state.csrfToken)
+    if (onSuccess) onSuccess()
+    const faturaBasarili = res.invoice_created || res.invoice_updated
+    const faturaHata = payload.create_invoice_draft && !faturaBasarili
+    await Swal.fire({
+      icon: faturaHata ? 'warning' : 'success',
+      title: 'Tamamlandı',
+      text: [res.message, res.invoice_message].filter(Boolean).join(' '),
+      timer: faturaHata ? undefined : 2000,
+      showConfirmButton: !!faturaHata,
+      confirmButtonText: 'Tamam',
+    })
+    await loadDetail()
+    return true
+  } catch (err) {
+    const message = err.message || 'İşlem gerçekleştirilemedi.'
+    if (onError) {
+      onError(message)
+    } else {
+      Swal.fire({
+        icon: 'error',
+        title: 'Hata!',
+        text: message,
+        confirmButtonText: 'Tamam',
+        confirmButtonColor: '#ef4444',
+      })
+    }
+    return false
+  } finally {
+    completingId.value = null
+  }
+}
+
 async function deleteHakedis(d, event) {
   event?.stopPropagation?.()
 
@@ -506,6 +639,17 @@ function getHakedisBadgeLabel(durum) {
 
               <div class="h-actions" @click.stop>
                 <button
+                  v-if="d.durum === 'taslak'"
+                  type="button"
+                  class="action-icon-btn text-success"
+                  title="Tamamlandı Yap"
+                  aria-label="Hakedişi tamamlandı yap"
+                  :disabled="completingId === d.id"
+                  @click="completeHakedis(d, $event)"
+                >
+                  <CheckCircle2 :size="14" />
+                </button>
+                <button
                   type="button"
                   class="action-icon-btn"
                   :class="d.durum === 'tamamlandi' ? 'action-icon-btn--disabled' : 'text-danger'"
@@ -726,6 +870,60 @@ function getHakedisBadgeLabel(durum) {
               <button type="submit" class="btn-submit" :disabled="hakedisModalSubmitting">
                 <span v-if="hakedisModalSubmitting">Oluşturuluyor...</span>
                 <span v-else>Hakedişi Oluştur</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Transition>
+
+    <!-- Modal: Fatura Alıcısı Seç (Tamamlandı Yap) -->
+    <Transition name="ds-modal">
+      <div v-if="completeModal.open" class="ds-modal-layer" @click.self="closeCompleteModal">
+        <div class="ds-bottom-sheet" role="dialog" aria-modal="true">
+          <div class="sheet-header">
+            <div class="sheet-title">
+              <div class="sheet-icon-box bg-emerald-soft text-emerald">
+                <FileText :size="18" />
+              </div>
+              <div>
+                <h3>Fatura Alıcısı</h3>
+                <small>Hakediş #{{ completeModal.hakedis?.hakedis_no }} için e-Arşiv taslağı</small>
+              </div>
+            </div>
+            <button type="button" class="sheet-close-btn" @click="closeCompleteModal">
+              <X :size="18" />
+            </button>
+          </div>
+
+          <form class="sheet-form" @submit.prevent="submitCompleteWithInvoice">
+            <div v-if="completeModal.error" class="modal-alert-error">
+              <AlertTriangle :size="16" />
+              <span>{{ completeModal.error }}</span>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-field full-width">
+                <label>Cari Ara</label>
+                <input v-model="completeModal.search" type="search" placeholder="Unvan veya VKN" />
+              </div>
+              <div class="form-field full-width">
+                <label>Fatura Alıcısı (İdare Carisi) <span class="req">*</span></label>
+                <select v-model="completeModal.cariId" required>
+                  <option value="">Cari seçiniz</option>
+                  <option v-for="c in filteredCariler" :key="c.id" :value="String(c.id)">{{ c.text }}</option>
+                </select>
+              </div>
+            </div>
+            <p class="section-desc">
+              Alıcı bilgileri seçilen carinin kartından alınır; seçim sözleşmeye kaydedilir.
+            </p>
+
+            <div class="sheet-actions">
+              <button type="button" class="btn-cancel" @click="closeCompleteModal">Vazgeç</button>
+              <button type="submit" class="btn-submit" :disabled="completeModal.submitting">
+                <span v-if="completeModal.submitting">Kaydediliyor...</span>
+                <span v-else>Tamamla ve Taslak Oluştur</span>
               </button>
             </div>
           </form>
@@ -1201,6 +1399,15 @@ function getHakedisBadgeLabel(durum) {
 
 .action-icon-btn.text-danger {
   color: #ef4444;
+}
+
+.action-icon-btn.text-success {
+  color: #059669;
+}
+
+.action-icon-btn.text-success:hover:not(:disabled) {
+  background: rgba(5, 150, 105, 0.1);
+  border-color: rgba(5, 150, 105, 0.25);
 }
 
 .action-icon-btn.text-danger:hover:not(:disabled) {

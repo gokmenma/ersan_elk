@@ -6,7 +6,7 @@ use DOMElement;
 
 class UblGeneratorService
 {
-    public function generateInvoiceXml(array $invoice, array $supplier, array $lines): string
+    public function generateInvoiceXml(array $invoice, array $supplier, array $lines, ?string $designXslt = null): string
     {
         $dom = new DOMDocument('1.0', 'UTF-8'); $dom->formatOutput = true;
         $root = $dom->createElementNS('urn:oasis:names:specification:ubl:schema:xsd:Invoice-2', 'Invoice'); $dom->appendChild($root);
@@ -58,6 +58,15 @@ class UblGeneratorService
         if (($invoice['belge_turu'] ?? '') === 'EARSIV') {
             $ref = $add($root, 'cac:AdditionalDocumentReference');
             $add($ref, 'cbc:ID', 'ELEKTRONIK'); $add($ref, 'cbc:IssueDate', $invoice['fatura_tarihi']); $add($ref, 'cbc:DocumentTypeCode', 'EREPSENDT');
+        }
+        if ($designXslt !== null && trim($designXslt) !== '') {
+            $ref = $add($root, 'cac:AdditionalDocumentReference');
+            $add($ref, 'cbc:ID', $invoice['ettn'] ?? '');
+            $add($ref, 'cbc:IssueDate', $invoice['fatura_tarihi']);
+            $add($ref, 'cbc:DocumentType', 'XSLT');
+            $add($add($ref, 'cac:Attachment'), 'cbc:EmbeddedDocumentBinaryObject', base64_encode($designXslt), [
+                'characterSetCode' => 'UTF-8', 'encodingCode' => 'Base64', 'filename' => ($invoice['fatura_no'] ?? 'fatura') . '.xslt', 'mimeCode' => 'application/xml',
+            ]);
         }
         $signature = $add($root, 'cac:Signature');
         $add($signature, 'cbc:ID', $supplier['vkn_tckn'], ['schemeID' => 'VKN_TCKN']);

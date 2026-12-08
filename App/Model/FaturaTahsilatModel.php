@@ -67,9 +67,9 @@ class FaturaTahsilatModel extends Model
             $stmt = $this->db->prepare("
                 SELECT f.id, f.ettn, f.fatura_no, f.fatura_tarihi, f.alici_unvan, f.alici_vkn_tckn,
                        f.odenecek_tutar, f.para_birimi, f.cari_id, f.belge_turu, f.entegrator_durum_kodu,
-                       c.CariAdi
+                       c.unvan AS CariAdi
                 FROM faturalar f
-                LEFT JOIN cari c ON c.id = f.cari_id
+                LEFT JOIN efatura_cariler c ON c.id = f.cari_id AND c.firm_id = f.firm_id
                 WHERE f.id = :id AND f.firm_id = :firm_id AND f.deleted_at IS NULL
                 LIMIT 1
             ");
@@ -158,7 +158,7 @@ class FaturaTahsilatModel extends Model
         try {
             // 1. Faturayı Doğrula
             $invStmt = $this->db->prepare("
-                SELECT id, cari_id, fatura_no, alici_unvan, odenecek_tutar, para_birimi, firm_id
+                SELECT id, yon, fatura_no, alici_unvan, alici_vkn_tckn, odenecek_tutar, para_birimi, firm_id
                 FROM faturalar
                 WHERE id = :id AND firm_id = :firm_id AND deleted_at IS NULL
                 LIMIT 1
@@ -196,6 +196,14 @@ class FaturaTahsilatModel extends Model
             $faturaNo = !empty($invoice['fatura_no']) ? $invoice['fatura_no'] : 'Taslak Fatura';
             $aciklama = !empty($data['aciklama']) ? trim($data['aciklama']) : ($faturaNo . ' tahsilatı (' . $invoice['alici_unvan'] . ')');
 
+            $hrkStmt = $this->db->prepare("SELECT cari_id FROM cari_hareketleri WHERE fatura_id = :fatura_id AND silinme_tarihi IS NULL LIMIT 1");
+            $hrkStmt->execute(['fatura_id' => $invoiceId]);
+            $cariId = (int)$hrkStmt->fetchColumn();
+            if ($cariId <= 0) {
+                $cariId = (int)((new CariModel())->findMatchingCari($invoice['alici_vkn_tckn'], $invoice['alici_unvan'])->id ?? 0);
+            }
+            $invYon = strtoupper(trim((string)$invoice['yon']));
+
             // 4. Kasa Hareketi Ekle
             $kasaHareketId = null;
             $kasaHrkStmt = $this->db->prepare("
@@ -203,17 +211,18 @@ class FaturaTahsilatModel extends Model
                     hareket_tipi, kasa_id, aciklama, tutar, para_birimi, islem_tarihi,
                     kayit_tarihi, cari_id, kullanici_id, referans_no, aktif
                 ) VALUES (
-                    'gelir', :kasa_id, :aciklama, :tutar, :para_birimi, :islem_tarihi,
+                    :hareket_tipi, :kasa_id, :aciklama, :tutar, :para_birimi, :islem_tarihi,
                     NOW(), :cari_id, :kullanici_id, :referans_no, 1
                 )
             ");
             $kasaHrkStmt->execute([
+                'hareket_tipi' => $invYon === 'GELEN' ? 'gider' : 'gelir',
                 'kasa_id' => $kasaId,
                 'aciklama' => $aciklama,
                 'tutar' => $tutar,
                 'para_birimi' => $paraBirimi,
                 'islem_tarihi' => $islemTarihi,
-                'cari_id' => !empty($invoice['cari_id']) ? (int)$invoice['cari_id'] : null,
+                'cari_id' => $cariId ?: null,
                 'kullanici_id' => $userId,
                 'referans_no' => $faturaNo
             ]);
@@ -221,8 +230,7 @@ class FaturaTahsilatModel extends Model
 
             // 5. Cari Hareketi Ekle (Eğer faturaya bağlı cari varsa)
             $cariHareketId = null;
-            if (!empty($invoice['cari_id'])) {
-                $invYon = strtoupper(trim((string)($invoice['yon'] ?? 'GIDEN')));
+            if ($cariId > 0) {
                 // Giden fatura tahsilatı (bize ödeme yapıldı): Aldım / Borç (carinin alacağımızı kapatması)
                 // Gelen fatura ödemesi (tedarikçiye ödeme yaptık): Verdim / Alacak (tedarikçiye olan borcumuzu kapatmamız)
                 $cariBorc = ($invYon === 'GIDEN') ? $tutar : 0.00;
@@ -230,20 +238,19 @@ class FaturaTahsilatModel extends Model
 
                 $cariHrkStmt = $this->db->prepare("
                     INSERT INTO cari_hareketleri (
-                        cari_id, islem_tarihi, belge_no, aciklama, borc, alacak, ekleyen_kullanici, fatura_id, kayit_tarihi
+                        cari_id, islem_tarihi, belge_no, aciklama, borc, alacak, ekleyen_kullanici, kayit_tarihi
                     ) VALUES (
-                        :cari_id, :islem_tarihi, :belge_no, :aciklama, :borc, :alacak, :ekleyen_kullanici, :fatura_id, NOW()
+                        :cari_id, :islem_tarihi, :belge_no, :aciklama, :borc, :alacak, :ekleyen_kullanici, NOW()
                     )
                 ");
                 $cariHrkStmt->execute([
-                    'cari_id' => (int)$invoice['cari_id'],
+                    'cari_id' => $cariId,
                     'islem_tarihi' => $islemTarihi . ' ' . date('H:i:s'),
                     'belge_no' => $faturaNo,
                     'aciklama' => $aciklama,
                     'borc' => $cariBorc,
                     'alacak' => $cariAlacak,
-                    'ekleyen_kullanici' => $kullaniciId,
-                    'fatura_id' => $faturaId
+                    'ekleyen_kullanici' => $userId
                 ]);
                 $cariHareketId = (int)$this->db->lastInsertId();
             }
@@ -265,7 +272,7 @@ class FaturaTahsilatModel extends Model
             $ftStmt->execute([
                 'firm_id' => $firmId,
                 'fatura_id' => $invoiceId,
-                'cari_id' => !empty($invoice['cari_id']) ? (int)$invoice['cari_id'] : null,
+                'cari_id' => $cariId ?: null,
                 'kasa_id' => $kasaId,
                 'tahsilat_tipi' => $tahsilatTipi,
                 'islem_tarihi' => $islemTarihi,

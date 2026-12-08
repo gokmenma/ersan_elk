@@ -441,7 +441,7 @@ try {
             } else {
                 $supplier = $invoiceService->supplier($firmId);
                 $ublService = new \App\Service\UblGeneratorService();
-                $xmlContent = $ublService->generateInvoiceXml($inv, $supplier, $inv['satirlar'] ?? []);
+                $xmlContent = $ublService->generateInvoiceXml($inv, $supplier, $inv['satirlar'] ?? [], \App\Service\EInvoiceService::loadDesignXslt($firmId, (string)($inv['belge_turu'] ?? '')));
             }
             header('Content-Type: application/xml; charset=utf-8');
             $fileName = preg_replace('/[^A-Za-z0-9_-]/', '', $inv['fatura_no'] ?: $inv['ettn']) . '.xml';

@@ -97,6 +97,30 @@ class EInvoiceService
         ];
     }
 
+    public static function loadDesignXslt(int $firmId, string $belgeTuru): ?string
+    {
+        $name = strtoupper($belgeTuru) === 'EARSIV' ? 'earsiv' : 'efatura';
+        $path = dirname(__DIR__) . '/Resources/efatura/xslt/firma_' . $firmId . '/' . $name . '.xslt';
+        if (!is_file($path)) {
+            return null;
+        }
+        $content = @file_get_contents($path);
+        if ($content === false || !str_contains($content, '<xsl:stylesheet')) {
+            error_log('E-Fatura tasarım XSLT okunamadı: ' . $path);
+            return null;
+        }
+        $prev = libxml_use_internal_errors(true);
+        $doc = new \DOMDocument();
+        $valid = $doc->loadXML($content);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+        if (!$valid) {
+            error_log('E-Fatura tasarım XSLT geçersiz XML: ' . $path);
+            return null;
+        }
+        return $content;
+    }
+
     private function storeXml(int $firmId, string $uuid, string $xml): string
     {
         if (!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iD', $uuid)) throw new \InvalidArgumentException('ETTN biçimi geçersiz.');
@@ -124,6 +148,7 @@ class EInvoiceService
         try {
             $invoice = $this->invoiceModel->getInvoiceById($invoiceId, $firmId);
             if (!$invoice || $invoice['yon'] !== 'GIDEN' || !in_array($invoice['entegrator_durum_kodu'], ['TASLAK','HATALI'], true) || !empty($invoice['islem_belirsiz'])) throw new \InvalidArgumentException('Fatura gönderilemez. Önce mevcut işlem durumunu sorgulayın.');
+            $this->invoiceModel->taslakAlicisiniTamamla($invoiceId, $firmId);
             if (!$this->invoiceModel->reserveSend($invoiceId, $firmId)) throw new \RuntimeException('Fatura gönderime ayrılamadı.');
             $reserved = true;
             $invoice = $this->invoiceModel->getInvoiceById($invoiceId, $firmId);
@@ -226,7 +251,7 @@ class EInvoiceService
                 $reserved = false;
                 return ['success' => true, 'message' => 'Fatura EDM’de zaten kayıtlı. Durumu güncellendi; yeniden gönderilmedi.', 'fatura_no' => $invoice['fatura_no']];
             }
-            $xml = $this->ublService->generateInvoiceXml($invoice, $supplier, $invoice['satirlar']);
+            $xml = $this->ublService->generateInvoiceXml($invoice, $supplier, $invoice['satirlar'], self::loadDesignXslt($firmId, (string)($invoice['belge_turu'] ?? '')));
             (new InvoiceValidationService())->validateXml($xml, $invoice, $invoice['satirlar']);
             $path = $this->storeXml($firmId, $invoice['ettn'], $xml);
             $this->saveState($invoiceId, $firmId, ['ubl_xml_path' => $path, 'islem_belirsiz' => 'GONDERIM']);

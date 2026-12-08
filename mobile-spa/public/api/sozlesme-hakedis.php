@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Helper\Date;
 use App\Helper\Helper;
 use App\Helper\Security;
+use App\Model\EFaturaCariModel;
 use App\Model\HakedisDonemModel;
 use App\Model\HakedisKalemModel;
 use App\Model\HakedisMiktarModel;
 use App\Model\HakedisSozlesmeModel;
+use App\Model\SystemLogModel;
 use App\Service\Gate;
+use App\Service\HakedisFaturaService;
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -1015,6 +1018,96 @@ try {
         $delStmt->execute([$rawId]);
 
         contractsApiResponse(['success' => true, 'message' => 'Hakediş dönemi başarıyla silindi.']);
+    }
+
+    // 9.0. TAMAMLANDI YAP SEÇENEKLERİ (CARİ LİSTESİ, MEVCUT FATURA TASLAĞI)
+    if ($method === 'GET' && $action === 'hakedis_complete_options') {
+        $hakedisId = parseId($_GET['id'] ?? 0);
+        if ($hakedisId <= 0) {
+            contractsApiResponse(['success' => false, 'message' => 'Geçersiz Hakediş ID.'], 400);
+        }
+
+        $bilgi = $donemModel->getFaturaBilgisi($hakedisId, $firmId);
+        if (!$bilgi) {
+            contractsApiResponse(['success' => false, 'message' => 'Hakediş bulunamadı.'], 404);
+        }
+
+        $cariler = [];
+        foreach ((new EFaturaCariModel())->getAllActive($firmId) as $row) {
+            $vkn = trim((string) $row['vkn_tckn']);
+            $cariler[] = [
+                'id' => (int) $row['id'],
+                'text' => trim((string) $row['unvan']) . ($vkn !== '' ? ' — ' . $vkn : ' — VKN eksik'),
+            ];
+        }
+
+        contractsApiResponse([
+            'success' => true,
+            'cariler' => $cariler,
+            'varsayilan_cari_id' => (int) ($bilgi['sozlesme_cari_id'] ?? 0),
+            'mevcut_taslak' => !empty($bilgi['fatura_id']) && ($bilgi['fatura_durum_kodu'] ?? '') === 'TASLAK',
+        ]);
+    }
+
+    // 9.1. TASLAK HAKEDİŞİ TAMAMLANDI YAP (İSTEĞE BAĞLI FATURA TASLAĞI)
+    if ($method === 'POST' && $action === 'complete_hakedis') {
+        verifyCsrfToken();
+
+        $input = json_decode((string) file_get_contents('php://input'), true) ?? $_POST;
+        $rawId = parseId($input['id'] ?? 0);
+        $faturaIstendi = !empty($input['create_invoice_draft']);
+
+        if ($rawId <= 0) {
+            contractsApiResponse(['success' => false, 'message' => 'Geçersiz Hakediş ID.'], 400);
+        }
+
+        $faturaService = new HakedisFaturaService();
+        $faturaCari = null;
+        if ($faturaIstendi) {
+            $alici = $faturaService->aliciDogrula((int) ($input['cari_id'] ?? 0), $firmId);
+            if (empty($alici['success'])) {
+                contractsApiResponse(['success' => false, 'message' => $alici['message']], 422);
+            }
+            $faturaCari = $alici['cari'];
+        }
+
+        $result = $donemModel->tamamla($rawId, $firmId);
+        if (empty($result['success'])) {
+            contractsApiResponse(['success' => false, 'message' => $result['message']], (int) $result['status']);
+        }
+
+        $log = new SystemLogModel();
+        $log->logAction(
+            $currentUserId,
+            'Hakediş Tamamlandı (Mobil)',
+            "#{$result['hakedis_no']} nolu hakediş (ID: {$rawId}) Taslak durumundan Tamamlandı durumuna alındı.",
+            SystemLogModel::LEVEL_IMPORTANT
+        );
+
+        $fatura = [
+            'invoice_created' => false,
+            'invoice_updated' => false,
+            'invoice_id' => null,
+            'invoice_message' => null,
+        ];
+        if ($faturaCari !== null) {
+            $fatura = $faturaService->taslakOlustur($rawId, $firmId, $faturaCari, $currentUserId);
+            $log->logAction(
+                $currentUserId,
+                'Hakediş Fatura Taslağı (Mobil)',
+                "#{$result['hakedis_no']} nolu hakediş (ID: {$rawId}) için fatura taslağı işlemi: " . (string) ($fatura['invoice_message'] ?? ''),
+                SystemLogModel::LEVEL_IMPORTANT
+            );
+        }
+
+        contractsApiResponse([
+            'success' => true,
+            'message' => "Hakediş #{$result['hakedis_no']} tamamlandı olarak işaretlendi.",
+            'invoice_created' => $fatura['invoice_created'],
+            'invoice_updated' => $fatura['invoice_updated'],
+            'invoice_id' => $fatura['invoice_id'],
+            'invoice_message' => $fatura['invoice_message'],
+        ]);
     }
 
     // 10. HAKEDİŞ PARAMETRELERİ GÜNCELLE

@@ -73,6 +73,12 @@ export const sozlesmeApi = {
   deleteHakedis(id, csrfToken) {
     return request('delete_hakedis', { method: 'POST', body: { id }, csrfToken })
   },
+  getHakedisCompleteOptions(id) {
+    return request('hakedis_complete_options', { params: { id } })
+  },
+  completeHakedis(data, csrfToken) {
+    return request('complete_hakedis', { method: 'POST', body: data, csrfToken })
+  },
   updateHakedisParametreler(data, csrfToken) {
     return request('update_hakedis_parametreler', { method: 'POST', body: data, csrfToken })
   },

@@ -205,7 +205,7 @@ class CariHareketleriModel extends Model
             return 'Reddedilen fatura cariye işlenemez.';
         }
 
-        $chk = $this->db->prepare("SELECT COUNT(*) FROM $this->table ch WHERE (ch.fatura_id = :fid OR (ch.belge_no = :bno AND ch.belge_no IS NOT NULL AND ch.belge_no != '')) AND ch.silinme_tarihi IS NULL");
+        $chk = $this->db->prepare("SELECT COUNT(*) FROM $this->table ch WHERE (ch.fatura_id = :fid OR (ch.belge_no = :bno AND ch.belge_no IS NOT NULL AND ch.belge_no != '')) AND ch.silinme_tarihi IS NULL AND ch.id NOT IN (SELECT cari_hareket_id FROM fatura_tahsilatlari WHERE cari_hareket_id IS NOT NULL)");
         $chk->execute(['fid' => $faturaId, 'bno' => (string)($fatura->fatura_no ?? '')]);
         if ((int)$chk->fetchColumn() > 0) {
             return 'Bu fatura zaten cariye işlenmiş.';
@@ -298,6 +298,7 @@ class CariHareketleriModel extends Model
                 $checkBelgeStmt = $this->db->prepare("
                     SELECT id FROM $this->table 
                     WHERE cari_id = :cari_id AND belge_no = :belge_no AND silinme_tarihi IS NULL 
+                      AND id NOT IN (SELECT cari_hareket_id FROM fatura_tahsilatlari WHERE cari_hareket_id IS NOT NULL)
                     LIMIT 1
                 ");
                 $checkBelgeStmt->execute([
@@ -662,7 +663,7 @@ class CariHareketleriModel extends Model
 
         $this->db->beginTransaction();
         try {
-            $sel = $this->db->prepare("SELECT id, fatura_id FROM $this->table WHERE cari_id = ? AND silinme_tarihi IS NULL AND id IN ($in)");
+            $sel = $this->db->prepare("SELECT id FROM $this->table WHERE cari_id = ? AND silinme_tarihi IS NULL AND id IN ($in)");
             $sel->execute(array_merge([$kaynakId], $hareketIds));
             $rows = $sel->fetchAll(PDO::FETCH_OBJ);
             if (count($rows) !== count($hareketIds)) {
@@ -672,13 +673,6 @@ class CariHareketleriModel extends Model
             $up = $this->db->prepare("UPDATE $this->table SET cari_id = ? WHERE cari_id = ? AND silinme_tarihi IS NULL AND id IN ($in)");
             $up->execute(array_merge([$hedefId, $kaynakId], $hareketIds));
             $adet = $up->rowCount();
-
-            $faturaIds = array_values(array_filter(array_map(fn($r) => (int)$r->fatura_id, $rows)));
-            if ($faturaIds) {
-                $fin = implode(',', array_fill(0, count($faturaIds), '?'));
-                $fat = $this->db->prepare("UPDATE faturalar SET cari_id = ? WHERE cari_id = ? AND id IN ($fin)");
-                $fat->execute(array_merge([$hedefId, $kaynakId], $faturaIds));
-            }
 
             $this->db->commit();
             return $adet;

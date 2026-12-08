@@ -33,6 +33,7 @@ final class InvoiceMemoryModel extends EInvoiceModel
     public function acquireInvoiceLock(int $id, int $firm): bool { if ($this->locked) return false; $this->locked = true; return true; }
     public function releaseInvoiceLock(int $id, int $firm): void { $this->locked = false; }
     public function getInvoiceById(int $id, int $firm): ?array { return $id === 1 && $firm === 2 ? $this->invoice : null; }
+    public function taslakAlicisiniTamamla(int $invoiceId, int $firmId): void {}
     public function reserveSend(int $id, int $firm): bool { $this->invoice['entegrator_durum_kodu'] = 'GONDERILIYOR'; return true; }
     public function updateInvoiceStatus(int $id, int $firm, array $data): bool { if ($firm !== 2) return false; $this->invoice = array_replace($this->invoice, $data); return true; }
     public function recordEvent(int $id, int $firm, string $action, string $result, string $description, ?string $date = null): void { $this->events[] = [$action, $result]; }

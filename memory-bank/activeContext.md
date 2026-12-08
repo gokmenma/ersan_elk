@@ -4296,3 +4296,22 @@ Talep oluşunca (PWA createAvansTalebi/createIzinTalebi/createTalepBildirimi, ap
 - QR ayrı satır butonu (İş İlanları, `.btn-ilan-qr`) + `ikilanQrModal`; paylaş modalından QR kaldırıldı. Site: `api/external/kariyer-qr.php` + `site-next/app/api/kariyer/qr/route.ts` + ilan sayfasında "QR ile Paylaş" kartı.
 - Evrak formu tarihçesi: `PersonelKarsilamaModel::basvuruOlay` → `ik_basvuru_olaylari` (gönderildi / açıldı / evrak yüklendi / IBAN girildi). Başvurular listesine "Evrak Formu Gönder" butonu eklendi.
 - Başvuru formu alanları (ilan başına): `App\Service\IkBasvuruFormu` kataloğu (kişisel, adres, eğitim/iş/kurs tabloları, bilgisayar, dil, hobi, referans); ilan editöründe 3. adım "Başvuru Formu" (Göster/Zorunlu, kişisel varsayılan zorunlu); `ik_ilanlar.form_alanlari`, `ik_basvurular.form_verisi`; SQL `sql/2026_11_30_ik_basvuru_form_alanlari.sql`. Aday formları (basvuru.php, site-next BasvuruEkAlanlar) ve başvuru detayı bu kataloğa göre çizilir.
+
+## 2026-12-08 — E-Fatura gerçek PDF tek sayfa (XSLT gömme)
+- Neden: önizleme `fitXsltHtmlToPage` ile kırpılıyordu ama EDM'nin kendi PDF'i şablonu 20 satıra tamamlıyor (2 sayfa).
+- Çözüm: `UblGeneratorService::generateInvoiceXml(..., ?string $designXslt)` UBL'e XSLT gömer; şablonlar `App/Resources/efatura/xslt/firma_1/{earsiv,efatura}.xslt` (eşik 20→5, @page kuralları); `EInvoiceService::loadDesignXslt()`. Test: `tests/Unit/EInvoiceDesignXsltTest.php`.
+- Bekleyen: EDM TEST/canlıda yeni faturanın PDF'inin tek sayfa geldiği doğrulanmalı (EDM gömülü XSLT'yi koruyor mu).
+
+## 2026-12-08 — Hakediş fatura taslağı: "Alıcı bilgisi eksik: alici_il" hatası
+- Neden: `views/hakedisler/online-api.php` hakedişten e-Arşiv taslağı üretirken `alici_il`, `alici_ilce` ve `alici_vergi_dairesi` alanlarını başlığa yazmıyordu (il/ilçe yalnız `alici_adres` metnine gömülüyordu); `EInvoiceService::sendInvoice` bu alanları zorunlu tuttuğu için mobilde gönderim reddediliyordu.
+- Düzeltme: taslak başlığına cari kartındaki il/ilçe/vergi dairesi eklendi. Mevcut taslaklar için `sql/fix_hakedis_taslak_alici_il_ilce.sql` (yerelde etkilenen satır yok; canlıya elle uygulanacak). Alternatif: hakediş kaydı yeniden kaydedilince taslak güncellenir.
+
+## 2026-12-08 — Mobil (yönetici) sözleşme sayfasında taslak hakedişi "Tamamlandı Yap" (web akışıyla aynı)
+- Akış (web `saveHakedis` ile aynı): kart butonu → `hakedis_complete_options` (cari listesi, sözleşme varsayılan carisi, mevcut TASLAK fatura var mı) → SweetAlert "E-Fatura Kesmek İstiyor Musunuz?" (Evet taslak oluştur/güncelle · Hayır sadece kaydet · Vazgeç) → Evet ise cari seçim bottom-sheet'i → `complete_hakedis` (`create_invoice_draft`, `cari_id`).
+- `HakedisDonemModel::tamamla()` (yalnız taslak→tamamlandi, firma doğrulaması, GİB'e iletilmiş fatura varsa engel, `hakedi_tutari`=kümülatif imalat) + `getFaturaBilgisi()` / `faturaBagla()`. Fatura taslağı mantığı yeni `App\Service\HakedisFaturaService` (aliciDogrula, taslakOlustur: yeni/mevcut TASLAK güncelle, sözleşme carisini günceller). Cari doğrulama durum değişmeden ÖNCE yapılır; taslak hatası durumu geri almaz, `invoice_message` döner (web ile aynı).
+- DUPLIKASYON: `views/hakedisler/online-api.php` `saveHakedis` içindeki taslak bloğu hâlâ kendi kopyasını kullanıyor (dokunulmadı); iki yer birlikte güncellenmeli ya da web servise taşınmalı.
+- Yerelde servis/model: taslak→tamamlandı, yeni taslak, mevcut taslak güncelleme, cari eksik, yanlış firma doğrulandı (test faturaları soft-delete, kayıtlar geri alındı). Tarayıcıda (Chrome, 390px) uçtan uca denendi: Evet+cari seçimi (taslak oluştu), Hayır (sadece kaydet); test verisi geri alındı.
+- Kural: `faturalar.cari_id` her zaman `efatura_cariler.id`'dir. Muhasebe carisi (`cari`) bu alandan okunmaz; faturanın mevcut cari hareketinden, yoksa VKN/unvan eşleşmesinden (`findMatchingCari`) bulunur.
+- `sendInvoice`, taslakta boş kalan alıcı adres/il/ilçe/vergi dairesini gönderim öncesi e-Fatura carisinden tamamlayıp kaydeder (`taslakAlicisiniTamamla`).
+- Fatura tahsilatı: doğru cari, gelen faturada `gider`/alacak; tahsilat cari satırına `fatura_id` yazılmaz ve "cariye işle" bu satırları fatura hareketi saymaz.
+- SQL: `sql/2026_12_08_faturalar_cari_id_efatura_cariler.sql` (eski değerler `faturalar_cari_id_yedek` tablosunda; yerelde uygulandı, canlıya elle verilecek).

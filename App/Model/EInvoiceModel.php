@@ -330,9 +330,9 @@ class EInvoiceModel extends Model
     {
         try {
             $stmt = $this->db->prepare("
-                SELECT f.*, c.CariAdi, c.Telefon as cari_telefon, c.Email as cari_email
+                SELECT f.*, c.unvan AS CariAdi, c.telefon AS cari_telefon, c.eposta AS cari_email
                 FROM faturalar f
-                LEFT JOIN cari c ON c.id = f.cari_id
+                LEFT JOIN efatura_cariler c ON c.id = f.cari_id AND c.firm_id = f.firm_id
                 WHERE f.id = :id AND f.firm_id = :firm_id AND f.deleted_at IS NULL
                 LIMIT 1
             ");
@@ -402,18 +402,6 @@ class EInvoiceModel extends Model
                     $matchedCariId = $cRow['id'];
                     if (empty($invoice['alici_posta_kutusu']) && !empty($cRow['posta_kutusu'])) {
                         $invoice['alici_posta_kutusu'] = $cRow['posta_kutusu'];
-                    }
-                } else {
-                    // cari tablosuna bak
-                    $cStmt2 = $this->db->prepare("
-                        SELECT id FROM cari 
-                        WHERE vkn_tckn = :vkn AND Aktif = 1 AND silinme_tarihi IS NULL 
-                        LIMIT 1
-                    ");
-                    $cStmt2->execute(['vkn' => $vkn]);
-                    $cRow2 = $cStmt2->fetch(PDO::FETCH_ASSOC);
-                    if ($cRow2) {
-                        $matchedCariId = $cRow2['id'];
                     }
                 }
             }
@@ -1846,6 +1834,36 @@ class EInvoiceModel extends Model
     {
         $stmt = $this->db->prepare('INSERT INTO efatura_senkronizasyon (firm_id, yon, baslangic, bitis, tamamlandi, sonuc, created_at) VALUES (:firm, :direction, :start, :end, :complete, :result, NOW())');
         $stmt->execute(['firm' => $firmId, 'direction' => $direction, 'start' => $start, 'end' => $end, 'complete' => (int)$result['complete'], 'result' => json_encode($result, JSON_UNESCAPED_UNICODE)]);
+    }
+
+    public function taslakAlicisiniTamamla(int $invoiceId, int $firmId): void
+    {
+        $stmt = $this->db->prepare("SELECT cari_id, alici_vkn_tckn, alici_adres, alici_il, alici_ilce, alici_vergi_dairesi FROM faturalar WHERE id = :id AND firm_id = :firm_id AND yon = 'GIDEN' AND entegrator_durum_kodu IN ('TASLAK','HATALI') AND deleted_at IS NULL");
+        $stmt->execute(['id' => $invoiceId, 'firm_id' => $firmId]);
+        $invoice = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$invoice) return;
+
+        $alanlar = ['alici_adres' => 'adres', 'alici_il' => 'il', 'alici_ilce' => 'ilce', 'alici_vergi_dairesi' => 'vergi_dairesi'];
+        $eksikler = array_filter(array_keys($alanlar), static fn($alan) => trim((string)$invoice[$alan]) === '');
+        $vkn = trim((string)$invoice['alici_vkn_tckn']);
+        if (!$eksikler || $vkn === '') return;
+
+        $stmt = $this->db->prepare("SELECT id, adres, il, ilce, vergi_dairesi FROM efatura_cariler WHERE firm_id = :firm_id AND vkn_tckn = :vkn AND is_active = 1 AND deleted_at IS NULL ORDER BY CASE WHEN id = :cari_id THEN 0 ELSE 1 END, id LIMIT 1");
+        $stmt->execute(['firm_id' => $firmId, 'vkn' => $vkn, 'cari_id' => (int)$invoice['cari_id']]);
+        $cari = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$cari) return;
+
+        $veri = [];
+        foreach ($eksikler as $alan) {
+            $deger = trim((string)$cari[$alanlar[$alan]]);
+            if ($deger !== '') $veri[$alan] = $deger;
+        }
+        if (!$veri) return;
+
+        $sets = implode(', ', array_map(static fn($alan) => "$alan = :$alan", array_keys($veri)));
+        $stmt = $this->db->prepare("UPDATE faturalar SET $sets, updated_at = NOW() WHERE id = :id AND firm_id = :firm_id");
+        $stmt->execute($veri + ['id' => $invoiceId, 'firm_id' => $firmId]);
+        error_log(sprintf('[efatura] taslak alıcı bilgisi cariden tamamlandı fatura=%d cari=%d alanlar=%s', $invoiceId, $cari['id'], implode(',', array_keys($veri))));
     }
 
     public function invoiceCustomers(int $firmId): array

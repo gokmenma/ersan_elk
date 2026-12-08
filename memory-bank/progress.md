@@ -2520,3 +2520,7 @@
 - [x] Profil sayfası tasarım iyileştirmesi (2026-11-29): hero kart, iki kolonlu profil/şifre düzeni, şifre güç göstergesi.
 - [x] Mobil SPA Aparat Takip sekmeleri ikincil nav + yetkiye bağlı sekme içerikleri (2026-11-29); dist yeniden derlendi.
 - [2026-11-30] İlan logolu QR indirme + başvuru detayında karşılama/evrak formu akışı tamamlandı (tarayıcıda doğrulanmadı).
+
+- 2026-12-08: E-Fatura UBL'e tek sayfa tasarım XSLT'si gömme eklendi (yerelde render/doğrulama testleri geçti; EDM tarafı doğrulaması bekliyor).
+- [2026-12-08] Mobil SPA sözleşme detayında taslak hakediş "Tamamlandı Yap" + isteğe bağlı e-fatura taslağı (web akışıyla aynı; `HakedisFaturaService`, dist derlendi; servis ve mobil ekran yerelde Chrome ile doğrulandı).
+- 2026-12-08: Fatura–cari bağı `efatura_cariler` üzerinde birleştirildi; hakediş taslağında il/ilçe eksiği ve fatura tahsilatının yanlış cariye yazılması giderildi.

@@ -147,6 +147,73 @@ class HakedisDonemModel extends Model
         ];
     }
 
+    public function getFaturaBilgisi(int $hakedisId, int $firmaId): ?array
+    {
+        $stmt = $this->getDb()->prepare("
+            SELECT d.id, d.sozlesme_id, d.durum, d.hakedis_no, d.tutanak_tasdik_tarihi, d.onceki_hakedis_tutari,
+                   d.fatura_id, f.entegrator_durum_kodu AS fatura_durum_kodu, f.fatura_no AS fatura_fatura_no,
+                   s.cari_id AS sozlesme_cari_id, s.isin_adi
+            FROM hakedis_donemleri d
+            JOIN hakedis_sozlesmeler s ON d.sozlesme_id = s.id
+            LEFT JOIN faturalar f ON d.fatura_id = f.id AND f.deleted_at IS NULL
+            WHERE d.id = ? AND s.firma_id = ? AND d.silinme_tarihi IS NULL AND s.silinme_tarihi IS NULL
+        ");
+        $stmt->execute([$hakedisId, $firmaId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    public function faturaBagla(int $hakedisId, int $faturaId): bool
+    {
+        $stmt = $this->getDb()->prepare("UPDATE hakedis_donemleri SET fatura_id = ? WHERE id = ?");
+        return $stmt->execute([$faturaId, $hakedisId]);
+    }
+
+    public function tamamla(int $hakedisId, int $firmaId): array
+    {
+        $db = $this->getDb();
+
+        $hakedis = $this->getFaturaBilgisi($hakedisId, $firmaId);
+
+        if (!$hakedis) {
+            return ['success' => false, 'status' => 404, 'message' => 'Hakediş bulunamadı.'];
+        }
+
+        if (($hakedis['durum'] ?? '') !== 'taslak') {
+            return ['success' => false, 'status' => 422, 'message' => "Yalnızca 'Taslak' durumundaki hakedişler tamamlandı yapılabilir."];
+        }
+
+        if (!empty($hakedis['fatura_id']) && !empty($hakedis['fatura_durum_kodu']) && $hakedis['fatura_durum_kodu'] !== 'TASLAK') {
+            return ['success' => false, 'status' => 422, 'message' => "Bu hakedişe ait resmi fatura GİB / EDM sistemine iletilmiştir (Durum: {$hakedis['fatura_durum_kodu']}). Hakediş durumu değiştirilemez."];
+        }
+
+        $db->beginTransaction();
+        try {
+            $upd = $db->prepare("UPDATE hakedis_donemleri SET durum = 'tamamlandi' WHERE id = ? AND durum = 'taslak'");
+            $upd->execute([$hakedisId]);
+
+            if ($upd->rowCount() !== 1) {
+                $db->rollBack();
+                return ['success' => false, 'status' => 409, 'message' => 'Hakediş durumu başka bir işlemle değiştirilmiş. Lütfen yenileyin.'];
+            }
+
+            $totals = $this->calculateTotals($hakedisId);
+            if ($totals) {
+                $tutarStmt = $db->prepare("UPDATE hakedis_donemleri SET hakedi_tutari = ? WHERE id = ?");
+                $tutarStmt->execute([$totals['imalat_kumulatif'] ?? 0, $hakedisId]);
+            }
+
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
+
+        return ['success' => true, 'status' => 200, 'hakedis_no' => (int) $hakedis['hakedis_no']];
+    }
+
     public function ozet(int $sozlesmeId): array
     {
         $db = $this->getDb();

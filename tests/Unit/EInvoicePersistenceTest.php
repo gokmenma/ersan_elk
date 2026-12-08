@@ -31,7 +31,7 @@ final class EInvoicePersistenceTest extends TestCase
         $this->db = new InvoiceSqlitePdo('sqlite::memory:');
         $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->db->sqliteCreateFunction('NOW', fn() => '2026-10-02 12:00:00');
-        $this->db->exec('CREATE TABLE cari(id INTEGER PRIMARY KEY, CariAdi TEXT, Telefon TEXT, Email TEXT)');
+        $this->db->exec('CREATE TABLE efatura_cariler(id INTEGER PRIMARY KEY, firm_id INT, unvan TEXT, vkn_tckn TEXT, vergi_dairesi TEXT, il TEXT, ilce TEXT, adres TEXT, telefon TEXT, eposta TEXT, is_active INT DEFAULT 1, deleted_at TEXT)');
         $this->db->exec('CREATE TABLE cari_hareketleri(id INTEGER PRIMARY KEY, fatura_id INT, belge_no TEXT, silinme_tarihi TEXT)');
         $columns = ['id INTEGER PRIMARY KEY AUTOINCREMENT','firm_id INT','cari_id INT','olusturan_user_id INT','is_active INT DEFAULT 1','deleted_at TEXT','created_at TEXT','updated_at TEXT'];
         foreach (['yon','belge_turu','fatura_profili','fatura_tipi','ettn','fatura_no','seri_no','fatura_tarihi','duzenleme_saati','vade_tarihi','alici_vkn_tckn','alici_unvan','alici_vergi_dairesi','alici_adres','alici_il','alici_ilce','alici_ulke','alici_eposta','alici_telefon','alici_posta_kutusu','para_birimi','doviz_kuru','satir_toplami','iskonto_toplami','kdv_matrahi','hesaplanan_kdv','tevkifat_tutari','odenecek_tutar','notlar','siparis_no','siparis_tarihi','irsaliye_no','irsaliye_tarihi','iade_fatura_no','iade_fatura_tarihi','ubl_xml_path','pdf_path','kaynak_xml','entegrator_durum_kodu','edm_durum','zarf_id','earsiv_rapor_durum','earsiv_rapor_aciklama','earsiv_iptal_rapor_durum','earsiv_iptal_rapor_aciklama','islem_belirsiz','gib_durum_kodu','gib_durum_aciklamasi','edm_referans_no','ticari_yanit','kaynak','stopaj_orani','stopaj_tutari'] as $name) $columns[] = "$name TEXT";
@@ -39,7 +39,7 @@ final class EInvoicePersistenceTest extends TestCase
         $columns = ['id INTEGER PRIMARY KEY AUTOINCREMENT','fatura_id INT','sira_no INT','is_active INT DEFAULT 1','deleted_at TEXT'];
         foreach (['urun_hizmet_adi','urun_kodu','miktar','birim','birim_fiyat','iskonto_orani','iskonto_tutari','kdv_orani','kdv_tutari','tevkifat_kodu','tevkifat_orani','tevkifat_tutari','istisna_kodu','istisna_aciklama','satir_toplami'] as $name) $columns[] = "$name TEXT";
         $this->db->exec('CREATE TABLE fatura_satirlari(' . implode(',', $columns) . ')');
-        $this->db->exec('CREATE TABLE IF NOT EXISTS fatura_tahsilatlari(id INTEGER PRIMARY KEY AUTOINCREMENT, firm_id INT, fatura_id INT, kasa_id INT, tutar REAL, islem_tarihi TEXT, tahsilat_tipi TEXT, aciklama TEXT, para_birimi TEXT, is_active INT DEFAULT 1, deleted_at TEXT, created_by INT, created_at TEXT)');
+        $this->db->exec('CREATE TABLE IF NOT EXISTS fatura_tahsilatlari(id INTEGER PRIMARY KEY AUTOINCREMENT, firm_id INT, fatura_id INT, kasa_id INT, tutar REAL, islem_tarihi TEXT, tahsilat_tipi TEXT, aciklama TEXT, para_birimi TEXT, is_active INT DEFAULT 1, deleted_at TEXT, created_by INT, created_at TEXT, cari_hareket_id INT)');
         $this->model = new InvoiceSqliteModel($this->db);
     }
     private function header(): array
@@ -47,6 +47,17 @@ final class EInvoicePersistenceTest extends TestCase
         return ['ettn'=>'12345678-1234-4234-8234-123456789012','yon'=>'GIDEN','belge_turu'=>'EFATURA','fatura_profili'=>'TICARIFATURA','fatura_tipi'=>'SATIS','fatura_no'=>'ERS2026000000001','fatura_tarihi'=>'2026-10-02','duzenleme_saati'=>'12:00:00','alici_vkn_tckn'=>'9876543210','alici_unvan'=>'Alıcı','alici_adres'=>'Adres','alici_il'=>'İstanbul','alici_ilce'=>'Şişli','alici_ulke'=>'Türkiye','para_birimi'=>'TRY','doviz_kuru'=>'1'];
     }
     private function lines(): array { return [['urun_hizmet_adi'=>'Gerçek kalem','miktar'=>'2','birim_fiyat'=>'100','birim'=>'C62','kdv_orani'=>'20','iskonto_orani'=>'10']]; }
+    public function testMissingRecipientFieldsAreCompletedFromLinkedInvoiceCustomer(): void
+    {
+        $this->db->exec("INSERT INTO efatura_cariler(id,firm_id,unvan,vkn_tckn,vergi_dairesi,il,ilce,adres) VALUES (7,2,'Alıcı','9876543210','Daire','Hatay','Antakya','Cari Adres'), (8,9,'Başka','9876543210','X','Y','Z','W')");
+        $header = ['alici_il' => '', 'alici_ilce' => null, 'cari_id' => 7] + $this->header();
+        $id = $this->model->createInvoice(2, $header, $this->lines(), 3);
+        $this->model->taslakAlicisiniTamamla($id, 2);
+        $invoice = $this->model->getInvoiceById($id, 2);
+        self::assertSame(['Hatay', 'Antakya', 'Adres', 'Daire'], [$invoice['alici_il'], $invoice['alici_ilce'], $invoice['alici_adres'], $invoice['alici_vergi_dairesi']]);
+        self::assertSame('Alıcı', $invoice['CariAdi']);
+    }
+
     public function testDraftCreateEditAndSoftDeleteKeepArithmeticConsistent(): void
     {
         $id=$this->model->createInvoice(2,$this->header(),$this->lines(),3);
