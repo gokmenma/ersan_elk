@@ -1,5 +1,16 @@
 # Active Context
 
+## Bordro — Fiili Gün Bazlı Kesinti (2026-12-09)
+- Kesinti parametresine yeni hesaplama tipi: `aylik_fiili_gun_kesinti` (Aylık - Fiili Çalışılan Gün Kesinti). Ek ödemedeki `aylik_fiili_gun_net` (Araç Kirası) mantığının kesinti karşılığı.
+- Personel kesintisinde girilen tutar günlük birimdir; `hesaplaMaas()` kesinti döngüsünde `hesaplaFiiliGunBazliKesinti()` ile kesinti aralığı × dönem kesişimindeki fiili gün (`getFiiliCalismaGunuSayisi`) ile çarpılır, dönem kaydına toplam tutar ve `(N Fiili Gün x T ₺)` açıklaması yazılır.
+- `getDonemKesintileriListe()` artık ana kayıttan tarih aralığı ve günlük tutarı (`ana_tutar`) okur. Kesintiler sekmesinde "Fiili Gün Bazlı" etiketi ve sürekli kayıtta "/ gün" gösterimi var.
+- SQL: `sql/2026_12_09_kesinti_aylik_fiili_gun.sql` (yerelde uygulandı, canlıda çalıştırılmalı).
+
+## Hakediş — Negatif Fiyat Farkı (2026-12-09)
+- Sorun: `Pn > 1` koşulu nedeniyle endeksler (ör. motorin) temel aya göre düşüp Pn < 1 olduğunda negatif fiyat farkı 0 kabul ediliyordu.
+- Düzeltme: Hesap `HakedisDonemModel::pnHesapla()` / `fiyatFarkiHesapla()` içinde tekleştirildi; `F = dönem imalatı × 0,90 × (Pn − 1)` negatif de olabilir ve hakediş/KDV/fatura/Excel toplamından düşer. Kullanılan bir bileşenin güncel endeksi boşsa (açıklanmamışsa) fiyat farkı 0 kalır.
+- Kullanan yollar: `calculateTotals()`, `ozetToplu()`, `online-api.php` `getHakedisler` listesi. Fiyat farkı kayıtlı değil, her gösterimde canlı hesaplanır.
+
 ## Hakediş — Bu Ayki Miktarların Otomatik Dolması (2026-12-08)
 - Yeni taslak hakediş oluşturulunca miktarlar saha verisinden dolar; detay ekranında "Verileri Sistemden Çek" ve kalem bazında "Veri Kaynağı" penceresi var.
 - Eşleştirme `hakedis_kalem_kaynaklari` (kaynak, seçilenler / hariç, oran); hesap `HakedisOtomatikMiktarModel`. KASKİ varsayılanı: 01 = EVDE YOK dışı, 02 = EVDE YOK, 05 = ÖY/AKY/SKA/Mühür Conta %100 + Aparat Kırma %80, 06 elle.

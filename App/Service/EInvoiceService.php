@@ -1200,6 +1200,8 @@ class EInvoiceService
         // 2. EDM'de PDF yoksa veya taslak ise HTML önizleme üzerinden Dompdf ile PDF üret
         try {
             $html = $this->renderHtmlPreview($invoiceId, $firmId);
+            $html = str_replace('font-family: Arial, Helvetica, sans-serif', "font-family: 'DejaVu Sans', sans-serif", $html);
+            $html = str_ireplace('</head>', '<style>body,div,table,td,th,span,strong,small,p{font-family:"DejaVu Sans",sans-serif}</style></head>', $html);
             if (class_exists(\Dompdf\Dompdf::class)) {
                 $options = new \Dompdf\Options();
                 $options->set('isRemoteEnabled', true);

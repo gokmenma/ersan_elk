@@ -78,33 +78,7 @@ class HakedisDonemModel extends Model
             $totalPeriodImalat += round($buAyMiktar * $birimFiyat, 2);
         }
 
-        // 4. Fiyat Farkı Hesapla
-        $fiyatFarki = 0;
-        $pn = 0;
-        // İşçilik katsayısı (a1) hesaplaması: Eğer 'asgari_farki_dahil_edilsin' 1 ise güncel/temel oranla çarpılır, değilse sabit kalır.
-        if (floatval($hakedis['asgari_ucret_temel']) > 0 || floatval($hakedis['a1_katsayisi']) > 0) {
-            $a1 = floatval($hakedis['a1_katsayisi'] ?: 0.28);
-            if (isset($hakedis['asgari_farki_dahil_edilsin']) && $hakedis['asgari_farki_dahil_edilsin'] == 1 && floatval($hakedis['asgari_ucret_temel']) > 0) {
-                $pn += $a1 * (floatval($hakedis['asgari_ucret_guncel']) / floatval($hakedis['asgari_ucret_temel']));
-            } else {
-                $pn += $a1;
-            }
-        }
-        if (floatval($hakedis['motorin_temel']) > 0) {
-            $pn += floatval($hakedis['b1_katsayisi'] ?: 0.22) * (floatval($hakedis['motorin_guncel']) / floatval($hakedis['motorin_temel']));
-        }
-        if (floatval($hakedis['ufe_genel_temel']) > 0) {
-            $pn += floatval($hakedis['b2_katsayisi'] ?: 0.25) * (floatval($hakedis['ufe_genel_guncel']) / floatval($hakedis['ufe_genel_temel']));
-        }
-        if (floatval($hakedis['makine_ekipman_temel']) > 0) {
-            $pn += floatval($hakedis['c_katsayisi'] ?: 0.25) * (floatval($hakedis['makine_ekipman_guncel']) / floatval($hakedis['makine_ekipman_temel']));
-        }
-
-        if ($pn > 1) {
-            // Fiyat Farkı = Tutar * 0.90 * (Pn - 1)
-            // User clarified that calculation should be on current period manufacture
-            $fiyatFarki = round($totalPeriodImalat * 0.90 * ($pn - 1), 2);
-        }
+        $fiyatFarki = $this->fiyatFarkiHesapla($totalPeriodImalat, $hakedis);
 
         $araToplam = round($totalCumulativeImalat + $fiyatFarki, 2);
         $kdvTutar = round(($araToplam * $kdvRate) / 100, 2);
@@ -117,6 +91,53 @@ class HakedisDonemModel extends Model
             'kdv_dahil_toplam' => round($genelToplam, 2),
             'kdv_orani' => $kdvRate
         ];
+    }
+
+    public function pnHesapla(array $hakedis): ?float
+    {
+        $pn = 0.0;
+        if (floatval($hakedis['asgari_ucret_temel'] ?? 0) > 0 || floatval($hakedis['a1_katsayisi'] ?? 0) > 0) {
+            $a1 = floatval(($hakedis['a1_katsayisi'] ?? 0) ?: 0.28);
+            if (!empty($hakedis['asgari_farki_dahil_edilsin']) && floatval($hakedis['asgari_ucret_temel'] ?? 0) > 0) {
+                $asgariGuncel = floatval($hakedis['asgari_ucret_guncel'] ?? 0);
+                if ($asgariGuncel <= 0) {
+                    return null;
+                }
+                $pn += $a1 * ($asgariGuncel / floatval($hakedis['asgari_ucret_temel']));
+            } else {
+                $pn += $a1;
+            }
+        }
+
+        $bilesenler = [
+            ['b1_katsayisi', 0.22, 'motorin_guncel', 'motorin_temel'],
+            ['b2_katsayisi', 0.25, 'ufe_genel_guncel', 'ufe_genel_temel'],
+            ['c_katsayisi', 0.25, 'makine_ekipman_guncel', 'makine_ekipman_temel'],
+        ];
+        foreach ($bilesenler as [$katsayiAlani, $varsayilan, $guncelAlani, $temelAlani]) {
+            $temel = floatval($hakedis[$temelAlani] ?? 0);
+            if ($temel <= 0) {
+                continue;
+            }
+            $guncel = floatval($hakedis[$guncelAlani] ?? 0);
+            if ($guncel <= 0) {
+                return null;
+            }
+            $katsayi = floatval(($hakedis[$katsayiAlani] ?? 0) ?: $varsayilan);
+            $pn += $katsayi * ($guncel / $temel);
+        }
+
+        return $pn;
+    }
+
+    public function fiyatFarkiHesapla(float $donemImalat, array $hakedis): float
+    {
+        $pn = $this->pnHesapla($hakedis);
+        if ($pn === null || $pn <= 0) {
+            return 0.0;
+        }
+
+        return round($donemImalat * 0.90 * ($pn - 1), 2);
     }
 
     public function oncekiMiktarlar(int $sozlesmeId, int $hakedisNo): array
@@ -272,25 +293,7 @@ class HakedisDonemModel extends Model
             $sid = (int) $row['sozlesme_id'];
             $sonuc[$sid] = $sonuc[$sid] ?? $this->bosOzet();
             $imalat = floatval($row['imalat_donem'] ?? 0);
-            $pn = 0;
-            if (floatval($row['asgari_ucret_temel']) > 0 || floatval($row['a1_katsayisi']) > 0) {
-                $a1 = floatval($row['a1_katsayisi'] ?: 0.28);
-                if (!empty($row['asgari_farki_dahil_edilsin']) && floatval($row['asgari_ucret_temel']) > 0) {
-                    $pn += $a1 * (floatval($row['asgari_ucret_guncel']) / floatval($row['asgari_ucret_temel']));
-                } else {
-                    $pn += $a1;
-                }
-            }
-            if (floatval($row['motorin_temel']) > 0) {
-                $pn += floatval($row['b1_katsayisi'] ?: 0.22) * (floatval($row['motorin_guncel']) / floatval($row['motorin_temel']));
-            }
-            if (floatval($row['ufe_genel_temel']) > 0) {
-                $pn += floatval($row['b2_katsayisi'] ?: 0.25) * (floatval($row['ufe_genel_guncel']) / floatval($row['ufe_genel_temel']));
-            }
-            if (floatval($row['makine_ekipman_temel']) > 0) {
-                $pn += floatval($row['c_katsayisi'] ?: 0.25) * (floatval($row['makine_ekipman_guncel']) / floatval($row['makine_ekipman_temel']));
-            }
-            $ff = $pn > 1 ? $imalat * 0.90 * ($pn - 1) : 0.0;
+            $ff = $this->fiyatFarkiHesapla($imalat, $row);
 
             if ($row['durum'] === 'tamamlandi') {
                 $sonuc[$sid]['tamamlanan_imalat'] += $imalat;

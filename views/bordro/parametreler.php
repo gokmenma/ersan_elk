@@ -100,6 +100,7 @@ $hesaplamaTipleriKesinti = [
     'oran_bazli_net' => 'Oran (Net)',
     'gunluk_kesinti' => 'Günlük Kesinti',
     'aylik_gun_kesinti' => 'Aylık (Çalışılan Gün) Kesinti',
+    'aylik_fiili_gun_kesinti' => 'Aylık (Fiili Çalışılan Gün) Kesinti',
     'elden_tutardan' => 'Elden Tutardan Kesinti'
 ];
 
@@ -357,7 +358,7 @@ include 'layouts/breadcrumb.php';
                                                 'brut', 'gunluk_brut', 'aylik_gun_brut', 'oran_bazli_sgk' => 'bg-primary-subtle text-primary border-primary-subtle',
                                                 'net', 'gunluk_net', 'aylik_gun_net', 'aylik_fiili_gun_net' => 'bg-success-subtle text-success border-success-subtle',
                                                 'kismi_muaf', 'gunluk_kismi_muaf', 'sgk_matrahindan', 'elden_tutardan' => 'bg-warning-subtle text-warning border-warning-subtle',
-                                                'brutten', 'gunluk_kesinti', 'aylik_gun_kesinti' => 'bg-danger-subtle text-danger border-danger-subtle',
+                                                'brutten', 'gunluk_kesinti', 'aylik_gun_kesinti', 'aylik_fiili_gun_kesinti' => 'bg-danger-subtle text-danger border-danger-subtle',
                                                 'oran_bazli_vergi' => 'bg-info-subtle text-info border-info-subtle',
                                                 default => 'bg-secondary-subtle text-secondary border-secondary-subtle'
                                             };

@@ -36,7 +36,7 @@ foreach ($kesintiler as $k) {
         // Taksitli bir kesintinin o aya ait payını ekle
         $taksitSayisi = intval($k->taksit_sayisi ?? 1);
         $toplamKesinti += ($taksitSayisi > 0) ? ($k->tutar / $taksitSayisi) : ($k->tutar);
-    } elseif (($k->tekrar_tipi ?? 'tek_sefer') == 'surekli' && ($k->hesaplama_tipi ?? 'sabit') == 'sabit') {
+    } elseif (($k->tekrar_tipi ?? 'tek_sefer') == 'surekli' && ($k->hesaplama_tipi ?? 'sabit') == 'sabit' && ($k->param_hesaplama_tipi ?? '') !== 'aylik_fiili_gun_kesinti') {
         $toplamKesinti += $k->tutar ?? 0;
     }
 
@@ -58,7 +58,7 @@ foreach ($kesintiler as $k) {
     } elseif (($k->tekrar_tipi ?? 'tek_sefer') == 'taksitli') {
         $taksitSayisi = intval($k->taksit_sayisi ?? 1);
         $grouped_kesintiler[$grup_adi]['toplam_tutar'] += ($taksitSayisi > 0) ? ($k->tutar / $taksitSayisi) : ($k->tutar);
-    } elseif (($k->tekrar_tipi ?? 'tek_sefer') == 'surekli' && ($k->hesaplama_tipi ?? 'sabit') == 'sabit') {
+    } elseif (($k->tekrar_tipi ?? 'tek_sefer') == 'surekli' && ($k->hesaplama_tipi ?? 'sabit') == 'sabit' && ($k->param_hesaplama_tipi ?? '') !== 'aylik_fiili_gun_kesinti') {
         $grouped_kesintiler[$grup_adi]['toplam_tutar'] += $k->tutar ?? 0;
     }
 }
@@ -340,7 +340,9 @@ foreach ($kesintiler as $k) {
                                                                     'oran_net' => '<i class="bx bx-percent"></i> Net Üzerinden',
                                                                     'oran_brut' => '<i class="bx bx-percent"></i> Brüt Üzerinden'
                                                                 ];
-                                                                echo $hesaplama_labels[$k->hesaplama_tipi ?? 'sabit'] ?? 'Sabit Tutar';
+                                                                echo (($k->param_hesaplama_tipi ?? '') === 'aylik_fiili_gun_kesinti' && ($k->hesaplama_tipi ?? 'sabit') === 'sabit')
+                                            ? '<i class="bx bx-calendar-check"></i> Fiili Gün Bazlı'
+                                            : ($hesaplama_labels[$k->hesaplama_tipi ?? 'sabit'] ?? 'Sabit Tutar');
                                                                 ?>
                                                                 <?php if (intval($k->banka_matrahina_ekle ?? 1) === 1): ?>
                                                                     <div class="mt-1"><span class="badge bg-soft-success text-success" style="font-size: 10px;"><i class="bx bxs-bank me-1"></i>Banka Matrahı</span></div>
@@ -354,7 +356,7 @@ foreach ($kesintiler as $k) {
                                                                         <div class="text-primary"><?= number_format($k->tutar / ($k->taksit_sayisi ?: 1), 2, ',', '.') ?> TL</div>
                                                                         <small class="text-muted" style="font-size: 0.75rem;">(Toplam: <?= number_format($k->tutar, 2, ',', '.') ?> TL)</small>
                                                                     <?php else: ?>
-                                                                        <?= number_format($k->tutar ?? 0, 2, ',', '.') ?> TL
+                                                                        <?= number_format($k->tutar ?? 0, 2, ',', '.') ?> TL<?php if (($k->param_hesaplama_tipi ?? '') === 'aylik_fiili_gun_kesinti' && ($k->tekrar_tipi ?? 'tek_sefer') === 'surekli'): ?> <small class="text-muted fw-normal">/ gün</small><?php endif; ?>
                                                                     <?php endif; ?>
                                                                 <?php else: ?>
                                                                     %<?= number_format($k->oran ?? 0, 2, ',', '.') ?>
@@ -488,7 +490,9 @@ foreach ($kesintiler as $k) {
                                             'oran_net' => '<i class="bx bx-percent"></i> Net Üzerinden',
                                             'oran_brut' => '<i class="bx bx-percent"></i> Brüt Üzerinden'
                                         ];
-                                        echo $hesaplama_labels[$k->hesaplama_tipi ?? 'sabit'] ?? 'Sabit Tutar';
+                                        echo (($k->param_hesaplama_tipi ?? '') === 'aylik_fiili_gun_kesinti' && ($k->hesaplama_tipi ?? 'sabit') === 'sabit')
+                                            ? '<i class="bx bx-calendar-check"></i> Fiili Gün Bazlı'
+                                            : ($hesaplama_labels[$k->hesaplama_tipi ?? 'sabit'] ?? 'Sabit Tutar');
                                         ?>
                                         <?php if (intval($k->banka_matrahina_ekle ?? 1) === 1): ?>
                                             <div class="mt-1"><span class="badge bg-soft-success text-success" style="font-size: 10px;"><i class="bx bxs-bank me-1"></i>Banka Matrahı</span></div>
@@ -502,7 +506,7 @@ foreach ($kesintiler as $k) {
                                                 <div class="text-primary"><?= number_format($k->tutar / ($k->taksit_sayisi ?: 1), 2, ',', '.') ?> TL</div>
                                                 <small class="text-muted" style="font-size: 0.75rem;">(Toplam: <?= number_format($k->tutar, 2, ',', '.') ?> TL)</small>
                                             <?php else: ?>
-                                                <?= number_format($k->tutar ?? 0, 2, ',', '.') ?> TL
+                                                <?= number_format($k->tutar ?? 0, 2, ',', '.') ?> TL<?php if (($k->param_hesaplama_tipi ?? '') === 'aylik_fiili_gun_kesinti' && ($k->tekrar_tipi ?? 'tek_sefer') === 'surekli'): ?> <small class="text-muted fw-normal">/ gün</small><?php endif; ?>
                                             <?php endif; ?>
                                         <?php else: ?>
                                             %<?= number_format($k->oran ?? 0, 2, ',', '.') ?>

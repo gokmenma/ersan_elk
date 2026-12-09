@@ -533,6 +533,17 @@ vergiliKisim = max(0, tutar - muafLimit)
 
 ## Kesinti Kurallari
 
+- `aylik_gun_kesinti`: Kesinti tutari gunluk tutar gibi kullanilir; parametre ayarina gore puantaj calisma gunu veya varsayilan gun sayisiyla carpilir.
+- `aylik_fiili_gun_kesinti` (Aylik - Fiili Calisilan Gun Kesinti): Kesinti parametresinin hesaplama tipi bu ise personel kesintisinde girilen sabit tutar gunluk birim tutardir. Bordroda kesintinin gecerlilik araligi ile bordro doneminin kesisimindeki (`max(donemBas, kesintiBas)` - `min(donemBit, kesintiBit)`) puantaj fiili gun sayisiyla carpilir; ek odemedeki `aylik_fiili_gun_net` ile ayni gun kaynagi (`getFiiliCalismaGunuSayisi`) kullanilir.
+  - Surekli kesintiden uretilen donem kaydinin tarih araligi ve gunluk tutari ana kayittan (`ana_kesinti_id`) okunur; ana kayittaki gunluk tutar degisirse yeniden hesaplamada yeni tutar kullanilir.
+  - Hesaplanan toplam donem kaydina `tutar` olarak, formul `(N Fiili Gun x T ₺)` olarak aciklamaya yazilir. Tekrar hesaplamada tutar katlanmaz; ana kaydi olmayan tek seferlik kayitta gunluk tutar aciklamadaki formulden, yalniz kayitli tutar formulle tutarliysa geri alinir.
+  - Aralikta puantaj gunu yoksa ve personelin tum ayda fiili gunu da yoksa maas hesap gunu, aralik/donem takvim gunu oraninda kullanilir.
+  - Banka/elden kesinti dagitimi diger kesintilerle aynidir.
+
+```text
+kesintiTutari = gunlukTutar * fiiliGun(kesisimBas, kesisimBit)
+```
+
 ## SGK Firmasi Degisimi ve Banka Asgari Ucret Gunu
 
 - Donem icinde ISKUR/KUR ile normal SGK firmasi arasinda gecis varsa banka asgari ucret payi aylik orana gore dagitilmaz; net asgari ucretin gunluk tutari (`asgari_ucret_net / 30`) yalnizca KUR disindaki hak edilmis gunlerle carpilir.

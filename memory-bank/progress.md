@@ -1,5 +1,15 @@
 # Progress
 
+## 2026-12-09 — Bordro: Fiili Gün Bazlı Kesinti
+- [x] `aylik_fiili_gun_kesinti` parametre tipi, bordro hesabı, kesinti sekmesi ve modal bilgi barı
+- [x] Geri alınan yerel testte tarih kesişimi, tekrar hesaplamada katlanmama, günlük tutar değişimi ve tek seferlik kayıt doğrulandı
+- [ ] Canlıda SQL scriptinin çalıştırılması ve kesinti parametresinin tanımlanması
+
+## 2026-12-09 — Hakediş: Negatif Fiyat Farkı
+- [x] Pn < 1 durumunda negatif fiyat farkı hesaplanıyor; Pn hesabı modelde tek metoda toplandı
+- [x] Yerel hakedişlerin (hepsi Pn > 1) tutarları değişmedi; motorin düşüşü senaryosu negatif fark verdi
+- [ ] Canlıda Pn < 1 olan tamamlanmış hakedişlerin kesilmiş faturalarla karşılaştırılması
+
 ## 2026-12-08 — İş Operasyonları: Normal / Kıyas Okuma Ayrımı
 - [x] Ana sayfa kartları, istatistik API'si ve sözleşme dönemi ayrıldı
 - [x] Mobil SPA ayrıldı ve `dist` yeniden derlendi; yerelde iki ekran tarayıcıda kontrol edildi

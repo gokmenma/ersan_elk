@@ -102,6 +102,7 @@ class PersonelKesintileriModel extends Model
 
         $sql = $this->db->prepare("
             SELECT pk.*, pi.dosya_no, pi.icra_dairesi, bp.etiket as parametre_adi, bp.kod as parametre_kodu, bd.donem_adi, bd.kapali_mi,
+                                     bp.hesaplama_tipi AS param_hesaplama_tipi,
                                      COALESCE(pk.durum, 'beklemede') as durum,
                                      COALESCE(ky.adi_soyadi, ky.user_name) as kayit_yapan_ad_soyad
             FROM {$this->table} pk

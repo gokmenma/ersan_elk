@@ -462,6 +462,7 @@ $(document).ready(function () {
     var selected = $(this).find("option:selected");
     if (!selected.val()) {
         $("#param_info_bar").addClass("d-none");
+        $("label[for='kesinti_tutar']").text("Kesinti Tutarı (TL)");
         return;
     }
 
@@ -476,9 +477,12 @@ $(document).ready(function () {
     var hLabel = "Sabit Tutar";
     if (hesaplama.includes("oran_bazli_net") || hesaplama === "oran_net") hLabel = "Net Maaş %";
     else if (hesaplama.includes("oran_bazli_brut") || hesaplama === "oran_brut") hLabel = "Brüt Maaş %";
-    
+    var isFiiliGunKesinti = hesaplama === "aylik_fiili_gun_kesinti";
+    if (isFiiliGunKesinti) hLabel = "Fiili Çalışılan Gün x Günlük Tutar";
+
     $("#info_hesaplama").text(hLabel);
-    $("#info_deger").text(hesaplama.includes("oran") ? "%" + oran : tutar + " TL");
+    $("#info_deger").text(hesaplama.includes("oran") ? "%" + oran : tutar + (isFiiliGunKesinti ? " TL / gün" : " TL"));
+    $("label[for='kesinti_tutar']").text(isFiiliGunKesinti ? "Günlük Kesinti Tutarı (TL)" : "Kesinti Tutarı (TL)");
 
     // İcra seçildiyse icra dosyalarını getir
     if (kod === "icra") {

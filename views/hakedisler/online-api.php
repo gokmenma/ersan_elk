@@ -690,34 +690,11 @@ try {
 
             $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+            $ffModel = new HakedisDonemModel();
             foreach ($data as &$row) {
-                $pn = 0;
-                $imalat = floatval($row['imalat_donem'] ?? 0);
-                
-                if (floatval($row['asgari_ucret_temel']) > 0 || floatval($row['a1_katsayisi']) > 0) {
-                    $a1 = floatval($row['a1_katsayisi'] ?: 0.28);
-                    if (isset($row['asgari_farki_dahil_edilsin']) && $row['asgari_farki_dahil_edilsin'] == 1 && floatval($row['asgari_ucret_temel']) > 0) {
-                        $pn += $a1 * (floatval($row['asgari_ucret_guncel']) / floatval($row['asgari_ucret_temel']));
-                    } else {
-                        $pn += $a1;
-                    }
-                }
-                if (floatval($row['motorin_temel']) > 0) {
-                    $pn += floatval($row['b1_katsayisi'] ?: 0.22) * (floatval($row['motorin_guncel']) / floatval($row['motorin_temel']));
-                }
-                if (floatval($row['ufe_genel_temel']) > 0) {
-                    $pn += floatval($row['b2_katsayisi'] ?: 0.25) * (floatval($row['ufe_genel_guncel']) / floatval($row['ufe_genel_temel']));
-                }
-                if (floatval($row['makine_ekipman_temel']) > 0) {
-                    $pn += floatval($row['c_katsayisi'] ?: 0.25) * (floatval($row['makine_ekipman_guncel']) / floatval($row['makine_ekipman_temel']));
-                }
-
-                $ff = 0;
-                if ($pn > 1) {
-                    $ff = $imalat * 0.90 * ($pn - 1);
-                }
-                $row['fiyat_farki'] = $ff;
+                $row['fiyat_farki'] = $ffModel->fiyatFarkiHesapla(floatval($row['imalat_donem'] ?? 0), $row);
             }
+            unset($row);
 
             echo json_encode([
                 "draw" => intval($_POST['draw'] ?? 0),

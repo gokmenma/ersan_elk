@@ -5280,6 +5280,88 @@ class BordroPersonelModel extends Model
         }
     }
 
+    private function isFiiliGunBazliKesinti(object $kesinti, ?object $parametre): bool
+    {
+        $kayitTipi = (string) ($kesinti->hesaplama_tipi ?? 'sabit');
+        if ($kayitTipi === 'aylik_fiili_gun_kesinti') {
+            return true;
+        }
+        if ($kayitTipi !== 'sabit') {
+            return false;
+        }
+        $parametreTipi = (string) ($parametre->hesaplama_tipi ?? ($kesinti->param_hesaplama_tipi ?? ''));
+        return $parametreTipi === 'aylik_fiili_gun_kesinti';
+    }
+
+    private function hesaplaFiiliGunBazliKesinti(object $kesinti, object $kayit, $maasHesapGunu): array
+    {
+        $etiketDeseni = '/\s*\(([\d.,]+) Fiili Gün x ([\d.,]+) ₺\)/u';
+        $aciklama = (string) ($kesinti->aciklama ?? '');
+        $kayitliTutar = round(floatval($kesinti->tutar ?? 0), 2);
+        $gunlukTutar = $kayitliTutar;
+
+        if (!empty($kesinti->ana_kesinti_id) && floatval($kesinti->ana_tutar ?? 0) > 0) {
+            $gunlukTutar = floatval($kesinti->ana_tutar);
+        } elseif (preg_match($etiketDeseni, $aciklama, $eslesme)) {
+            $etiketGun = \App\Helper\Helper::formattedMoneyToNumber($eslesme[1]);
+            $etiketGunluk = \App\Helper\Helper::formattedMoneyToNumber($eslesme[2]);
+            if ($etiketGunluk > 0 && abs(round($etiketGun * $etiketGunluk, 2) - $kayitliTutar) < 0.01) {
+                $gunlukTutar = floatval($etiketGunluk);
+            }
+        }
+
+        $donemBaslangic = $kayit->baslangic_tarihi;
+        $donemBitis = $kayit->bitis_tarihi;
+        $kesintiBaslangic = (!empty($kesinti->baslangic_donemi) && $kesinti->baslangic_donemi !== '0000-00-00')
+            ? substr((string) $kesinti->baslangic_donemi, 0, 10)
+            : $donemBaslangic;
+        $kesintiBitis = (!empty($kesinti->bitis_donemi) && $kesinti->bitis_donemi !== '0000-00-00')
+            ? substr((string) $kesinti->bitis_donemi, 0, 10)
+            : $donemBitis;
+        $hesapBaslangic = max($donemBaslangic, $kesintiBaslangic);
+        $hesapBitis = min($donemBitis, $kesintiBitis);
+
+        $gunSayisi = 0;
+        if ($hesapBaslangic > $hesapBitis) {
+            $gunKaynak = 'gecersiz_tarih_araligi';
+        } else {
+            $gunSayisi = $this->getFiiliCalismaGunuSayisi($kayit->personel_id, $hesapBaslangic, $hesapBitis);
+            $gunKaynak = 'puantaj_bireysel';
+            if ($gunSayisi <= 0) {
+                $tumAyFiiliGun = $this->getFiiliCalismaGunuSayisi($kayit->personel_id, $donemBaslangic, $donemBitis);
+                if ($tumAyFiiliGun <= 0 && floatval($maasHesapGunu) > 0) {
+                    $donemGunFarki = max(1, (strtotime($donemBitis) - strtotime($donemBaslangic)) / 86400 + 1);
+                    $aralikGunFarki = max(1, (strtotime($hesapBitis) - strtotime($hesapBaslangic)) / 86400 + 1);
+                    $gunSayisi = (int) round(floatval($maasHesapGunu) * ($aralikGunFarki / $donemGunFarki));
+                    $gunKaynak = 'maas_hesap_gunu_oransal (puantaj verisi yok)';
+                } else {
+                    $gunSayisi = 0;
+                    $gunKaynak = 'puantaj_bireysel (aralıkta fiili gün yok)';
+                }
+            }
+        }
+
+        $toplamTutar = round($gunlukTutar * $gunSayisi, 2);
+        $temelAciklama = trim((string) preg_replace($etiketDeseni, '', $aciklama));
+        $yeniAciklama = trim($temelAciklama . ' (' . $gunSayisi . ' Fiili Gün x ' . number_format($gunlukTutar, 2, ',', '.') . ' ₺)');
+
+        if (!empty($kesinti->id) && ($toplamTutar !== $kayitliTutar || $yeniAciklama !== $aciklama)) {
+            $this->db->prepare("UPDATE personel_kesintileri SET tutar = ?, aciklama = ? WHERE id = ? AND tekrar_tipi = 'tek_sefer'")
+                ->execute([$toplamTutar, $yeniAciklama, (int) $kesinti->id]);
+        }
+
+        return [
+            'tutar' => $toplamTutar,
+            'gun_sayisi' => $gunSayisi,
+            'gunluk_tutar' => round($gunlukTutar, 2),
+            'gun_kaynak' => $gunKaynak,
+            'aciklama' => $this->normalizeKesintiAciklamasi(
+                mb_strtolower((string) ($kesinti->tur ?? ''), 'UTF-8'),
+                $yeniAciklama
+            ) ?: $yeniAciklama,
+        ];
+    }
+
     /**
      * Puantaj (personel_izinleri + tanimlamalar) sisteminden fiili çalışma gününü alır.
      */
@@ -7534,6 +7616,17 @@ class BordroPersonelModel extends Model
                 $detay['aylik_tutar'] = floatval($kesinti->tutar);
             }
 
+            if ($this->isFiiliGunBazliKesinti($kesinti, $parametre)) {
+                $fiiliGunKesinti = $this->hesaplaFiiliGunBazliKesinti($kesinti, $kayit, $maasHesapGunu);
+                $tutar = $fiiliGunKesinti['tutar'];
+                $detay['tutar'] = $tutar;
+                $detay['hesaplama_tipi'] = 'aylik_fiili_gun_kesinti';
+                $detay['gun_sayisi'] = $fiiliGunKesinti['gun_sayisi'];
+                $detay['gunluk_tutar'] = $fiiliGunKesinti['gunluk_tutar'];
+                $detay['gun_kaynak'] = $fiiliGunKesinti['gun_kaynak'];
+                $detay['aciklama'] = $fiiliGunKesinti['aciklama'] ?: $detay['aciklama'];
+            }
+
             if ($isBankaMatrahi) {
                 $bankaKesintisiToplam += $tutar;
             } else {
@@ -8413,9 +8506,14 @@ class BordroPersonelModel extends Model
         if ($forcePersonelRefresh) {
             $sql = $this->db->prepare("
                 SELECT pk.*, pi.dosya_no, pi.icra_dairesi, bp.etiket as parametre_adi, bp.kod as parametre_kodu, bd.donem_adi, bd.kapali_mi,
+                       bp.hesaplama_tipi AS param_hesaplama_tipi,
+                       COALESCE(pk.baslangic_donemi, ana.baslangic_donemi) AS baslangic_donemi,
+                       COALESCE(pk.bitis_donemi, ana.bitis_donemi) AS bitis_donemi,
+                       ana.tutar AS ana_tutar,
                        COALESCE(pk.durum, 'beklemede') as durum,
                        COALESCE(ky.adi_soyadi, ky.user_name) as kayit_yapan_ad_soyad
                 FROM personel_kesintileri pk
+                LEFT JOIN personel_kesintileri ana ON pk.ana_kesinti_id = ana.id
                 LEFT JOIN personel_icralari pi ON pk.icra_id = pi.id
                 LEFT JOIN bordro_parametreleri bp ON pk.parametre_id = bp.id
                 LEFT JOIN bordro_donemi bd ON pk.donem_id = bd.id
@@ -8435,9 +8533,14 @@ class BordroPersonelModel extends Model
         } elseif (!isset($this->donemKesintileriCache[$donem_id])) {
             $sql = $this->db->prepare("
                 SELECT pk.*, pi.dosya_no, pi.icra_dairesi, bp.etiket as parametre_adi, bp.kod as parametre_kodu, bd.donem_adi, bd.kapali_mi,
+                       bp.hesaplama_tipi AS param_hesaplama_tipi,
+                       COALESCE(pk.baslangic_donemi, ana.baslangic_donemi) AS baslangic_donemi,
+                       COALESCE(pk.bitis_donemi, ana.bitis_donemi) AS bitis_donemi,
+                       ana.tutar AS ana_tutar,
                        COALESCE(pk.durum, 'beklemede') as durum,
                        COALESCE(ky.adi_soyadi, ky.user_name) as kayit_yapan_ad_soyad
                 FROM personel_kesintileri pk
+                LEFT JOIN personel_kesintileri ana ON pk.ana_kesinti_id = ana.id
                 LEFT JOIN personel_icralari pi ON pk.icra_id = pi.id
                 LEFT JOIN bordro_parametreleri bp ON pk.parametre_id = bp.id
                 LEFT JOIN bordro_donemi bd ON pk.donem_id = bd.id
