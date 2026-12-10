@@ -6117,6 +6117,17 @@ try {
                 $okunan = (new \App\Service\KmBildirimAiKontrolService())->fotografKmOku($dosya['tmp_name'], $dosyaMime, ($_POST['kirpim'] ?? '') === '1', $oncekiKm);
             } catch (\Throwable $e) {
                 error_log('PWA KM fotoğraf okuma hatası (personel ' . (int) $personel_id . ', araç ' . $arac_id . '): ' . $e->getMessage());
+                if ($e->getCode() === \App\Service\KmBildirimAiKontrolService::SERVIS_KULLANILAMIYOR) {
+                    $logKullanici = (int) ($_SESSION['user_id'] ?? 0);
+                    if ($logKullanici > 0) {
+                        try {
+                            (new \App\Model\SystemLogModel())->logAction($logKullanici, 'KM Fotoğraf Okuma Servis Hatası', 'Personel ID: ' . (int) $personel_id . ', Araç ID: ' . $arac_id . ', Hata: ' . $e->getMessage(), \App\Model\SystemLogModel::LEVEL_CRITICAL);
+                        } catch (\Throwable $logHatasi) {
+                            error_log('PWA KM servis hatası logu yazılamadı: ' . $logHatasi->getMessage());
+                        }
+                    }
+                    response(false, ['servis_hatasi' => true], 'KM okuma servisi şu anda çalışmıyor; sorun fotoğrafınızda değil. Lütfen yöneticinize bildirin ve daha sonra tekrar deneyin.');
+                }
                 response(false, null, 'Fotoğraftan KM okunamadı. Lütfen fotoğrafı yeniden çekiniz.');
             }
 

@@ -24,6 +24,10 @@ class KmBildirimAiKontrolService
     private int $firmaId;
     private string $reasoningEffort = 'medium';
     private ?int $oncekiKm = null;
+    private int $basariliYanit = 0;
+    private ?string $sonServisHatasi = null;
+
+    public const SERVIS_KULLANILAMIYOR = 503;
 
     public function __construct()
     {
@@ -144,6 +148,8 @@ class KmBildirimAiKontrolService
     public function fotografKmOku(string $path, string $mime, bool $kirpimMi = false, ?int $oncekiKm = null): array
     {
         $this->oncekiKm = $oncekiKm !== null && $oncekiKm > 0 ? $oncekiKm : null;
+        $this->basariliYanit = 0;
+        $this->sonServisHatasi = null;
         if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true) || !is_file($path)) {
             throw new Exception('Fotoğraf biçimi yapay zekâ analizi için uygun değil.');
         }
@@ -180,6 +186,7 @@ class KmBildirimAiKontrolService
             if (is_array($ilk['odometer_bbox'] ?? null)) {
                 $bbox = $ilk['odometer_bbox'];
             }
+            $this->servisKullanilamiyorsaDurdur();
         }
 
         foreach (['ilk' => [1500, 25], 'ikinci' => [1500, 30]] as $asama => [$tokenSiniri, $zamanAsimi]) {
@@ -204,6 +211,7 @@ class KmBildirimAiKontrolService
                     return $secim !== null && $secim['dogrulandi'];
                 }
             );
+            $this->servisKullanilamiyorsaDurdur();
         }
 
         $secim = $this->okumalardanSec($okumalar);
@@ -215,6 +223,13 @@ class KmBildirimAiKontrolService
             'gosterge_gorunur' => $gorunur,
             'ondalik_hane' => $ondalik,
         ];
+    }
+
+    private function servisKullanilamiyorsaDurdur(): void
+    {
+        if ($this->basariliYanit === 0 && $this->sonServisHatasi !== null) {
+            throw new Exception($this->sonServisHatasi, self::SERVIS_KULLANILAMIYOR);
+        }
     }
 
     private function oncekiKmMetni(): string
@@ -920,13 +935,16 @@ class KmBildirimAiKontrolService
         $response = is_string($body) ? json_decode($body, true) : null;
 
         if ($body === false || $curlError !== '') {
+            $this->sonServisHatasi = 'Yapay zekâ servisine ulaşılamadı: ' . $this->sanitizeAiMessage($curlError);
             throw new Exception('Yapay zekâ servisine ulaşılamadı. Bağlantı kurulamadığı için kayıt manuel kontrolde bırakıldı.');
         }
 
         if ($status >= 400 || isset($response['error'])) {
             error_log('KM AI OpenAI hatası: ' . substr((string) $body, 0, 1000));
-            throw new Exception($this->formatAiServiceError($status, is_array($response) ? $response : []));
+            $this->sonServisHatasi = $this->formatAiServiceError($status, is_array($response) ? $response : []);
+            throw new Exception($this->sonServisHatasi);
         }
+        $this->basariliYanit++;
 
         $message = $response['choices'][0]['message'] ?? [];
         $refusal = trim((string) ($message['refusal'] ?? ''));
@@ -955,6 +973,9 @@ class KmBildirimAiKontrolService
     {
         if ($status === 401) {
             return 'OpenAI API anahtarı geçersiz veya bu proje için yetkisiz.';
+        }
+        if ($status === 429 && array_intersect([(string) ($response['error']['code'] ?? ''), (string) ($response['error']['type'] ?? '')], ['insufficient_quota', 'credit_balance_exhausted'])) {
+            return 'OpenAI hesabında kredi kalmadı; faturalandırma sayfasından kredi yüklenmelidir.';
         }
         if ($status === 429) {
             return 'Yapay zekâ servisinin kullanım limiti aşıldı veya servis şu anda yoğun.';

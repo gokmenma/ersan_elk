@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-10 — Personel PWA: KM Foto Okuma Servis Hatası
+- [x] Kredi/anahtar/bağlantı hataları "net okunamadı" yerine ayrı mesaj ve kritik logla dönüyor; CLI ile kredi bitmiş anahtarda 1,5 sn içinde 503 doğrulandı
+- [ ] OpenAI hesabına kredi yüklenmesi
+- [ ] Canlıya deploy
+
 ## 2026-12-09 — Bordro: Fiili Gün Bazlı Kesinti
 - [x] `aylik_fiili_gun_kesinti` parametre tipi, bordro hesabı, kesinti sekmesi ve modal bilgi barı
 - [x] Geri alınan yerel testte tarih kesişimi, tekrar hesaplamada katlanmama, günlük tutar değişimi ve tek seferlik kayıt doğrulandı
