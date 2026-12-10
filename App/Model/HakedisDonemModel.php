@@ -241,6 +241,44 @@ class HakedisDonemModel extends Model
         return ['success' => true, 'status' => 200, 'hakedis_no' => (int) $hakedis['hakedis_no']];
     }
 
+    public function sonrakiHakedisNo(int $sozlesmeId): int
+    {
+        $db = $this->getDb();
+        $stmt = $db->prepare("
+            SELECT COALESCE(MAX(hakedis_no), 0)
+            FROM hakedis_donemleri
+            WHERE sozlesme_id = :sozlesme_id AND durum = 'tamamlandi' AND silinme_tarihi IS NULL
+        ");
+        $stmt->execute([':sozlesme_id' => $sozlesmeId]);
+        $no = (int) $stmt->fetchColumn() + 1;
+
+        $stmt = $db->prepare("
+            SELECT DISTINCT hakedis_no
+            FROM hakedis_donemleri
+            WHERE sozlesme_id = :sozlesme_id AND silinme_tarihi IS NULL AND hakedis_no >= :no
+        ");
+        $stmt->execute([':sozlesme_id' => $sozlesmeId, ':no' => $no]);
+        $kullanilan = array_flip(array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN)));
+
+        while (isset($kullanilan[$no])) {
+            $no++;
+        }
+
+        return $no;
+    }
+
+    public function hakedisNoKullanimda(int $sozlesmeId, int $hakedisNo, int $haricId = 0): bool
+    {
+        $stmt = $this->getDb()->prepare("
+            SELECT 1 FROM hakedis_donemleri
+            WHERE sozlesme_id = :sozlesme_id AND hakedis_no = :no AND silinme_tarihi IS NULL AND id <> :haric_id
+            LIMIT 1
+        ");
+        $stmt->execute([':sozlesme_id' => $sozlesmeId, ':no' => $hakedisNo, ':haric_id' => $haricId]);
+
+        return (bool) $stmt->fetchColumn();
+    }
+
     public function ozet(int $sozlesmeId): array
     {
         $db = $this->getDb();

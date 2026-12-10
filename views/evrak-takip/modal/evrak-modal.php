@@ -450,6 +450,7 @@ html[data-theme-preset="macos-dark"] #evrakModal .evrak-modal-kapat, html[data-b
                             <div id="evrakImzaTimeline"></div>
                         </div>
                         <div id="evrakImzaOnayAction" class="d-none flex-shrink-0 p-3 border-top bg-white shadow-sm">
+                            <div id="modalEimzaAjanDurum" class="d-flex align-items-start gap-1 font-size-11 text-muted mb-2" role="status" aria-live="polite"></div>
                             <div class="mb-2">
                                 <?= Form::FormFloatInput('password', 'modal_eimza_pin', '', 'E-İmza PIN kodu', 'E-İmza PIN Kodu', 'bx bx-key', 'form-control', false, 32, 'new-password'); ?>
                             </div>

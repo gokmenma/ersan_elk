@@ -525,6 +525,7 @@ $sayimAraligi = date('d.m.Y', strtotime($sayimBaslangic)) . ' – ' . date('d.m.
 <script>
     var currentHakedisId = <?= $hakedis->id ?>;
     var hakedisTaslak = <?= $hakedis->durum === 'taslak' ? 'true' : 'false' ?>;
+    var oncekiMiktarKilitli = <?= (int) $hakedis->hakedis_no > 1 ? 'true' : 'false' ?>;
     var currentSozlesmeId = <?= $hakedis->sozlesme_id ?>;
     var currentHakedisAy = <?= $hakedis->hakedis_tarihi_ay ?>;
     var currentHakedisYil = <?= $hakedis->hakedis_tarihi_yil ?>;

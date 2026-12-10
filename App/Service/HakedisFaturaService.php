@@ -5,7 +5,6 @@ namespace App\Service;
 use App\Helper\Security;
 use App\Model\EFaturaCariModel;
 use App\Model\HakedisDonemModel;
-use App\Model\HakedisSozlesmeModel;
 
 class HakedisFaturaService
 {
@@ -16,20 +15,26 @@ class HakedisFaturaService
         $this->donemModel = new HakedisDonemModel();
     }
 
-    public function aliciDogrula(int $cariId, int $firmaId): array
+    public function sozlesmeAlicisi(int $hakedisId, int $firmaId): array
     {
+        $hakedis = $this->donemModel->getFaturaBilgisi($hakedisId, $firmaId);
+        if (!$hakedis) {
+            return ['success' => false, 'message' => 'Hakediş bulunamadı.'];
+        }
+
+        $cariId = (int) ($hakedis['sozlesme_cari_id'] ?? 0);
         if ($cariId <= 0) {
-            return ['success' => false, 'message' => 'Fatura taslağı için alıcı cari seçilmelidir.'];
+            return ['success' => false, 'message' => 'Sözleşmede fatura alıcısı (idare carisi) tanımlı değil. Önce sözleşmeyi düzenleyip fatura alıcısını seçin.'];
         }
 
         $cari = (new EFaturaCariModel())->getFaturaAlici($cariId, $firmaId);
         if (!$cari) {
-            return ['success' => false, 'message' => 'Seçilen e-Fatura carisi bulunamadı veya pasif.'];
+            return ['success' => false, 'message' => 'Sözleşmedeki e-Fatura carisi bulunamadı veya pasif. Sözleşmenin fatura alıcısını kontrol edin.'];
         }
 
         $vkn = preg_replace('/[^0-9]/', '', (string) $cari['vkn_tckn']);
         if (!in_array(strlen($vkn), [10, 11], true)) {
-            return ['success' => false, 'message' => 'Seçilen carinin VKN/TCKN bilgisi eksik veya hatalı. Önce e-Fatura cari kartını düzeltin.'];
+            return ['success' => false, 'message' => 'Sözleşmedeki fatura alıcısının VKN/TCKN bilgisi eksik veya hatalı. Önce e-Fatura cari kartını düzeltin.'];
         }
         $cari['vkn_tckn'] = $vkn;
 
@@ -71,11 +76,6 @@ class HakedisFaturaService
                     ? trim($faturaCari['ilce'] . '/' . $faturaCari['il'], '/') : ''
             ], static fn($v) => $v !== '');
             $aliciAdres = implode(' ', $adresParcalari);
-
-            if ((int) ($hakedis['sozlesme_cari_id'] ?? 0) !== $cariId) {
-                (new HakedisSozlesmeModel())->updateCari((int) $hakedis['sozlesme_id'], $firmaId, $cariId);
-                error_log("Hakedis sozlesme cari guncellendi: sozlesme={$hakedis['sozlesme_id']}, cari={$cariId}, kullanici={$userId}");
-            }
 
             $hakedisNo = (int) $hakedis['hakedis_no'];
             $notlar = "İşin Adı: " . ($hakedis['isin_adi'] ?? '') . "\n" . $hakedisNo . " nolu hakediş bedeli";

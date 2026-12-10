@@ -2,7 +2,6 @@
 use App\Model\HakedisSozlesmeModel;
 use App\Model\HakedisKalemModel;
 use App\Helper\Form;
-use App\Model\EFaturaCariModel;
 
 $sozlesmeId = $_GET['id'] ?? 0;
 if (!$sozlesmeId) {
@@ -19,7 +18,6 @@ if (!$sozlesme || $sozlesme->firma_id != $_SESSION['firma_id'] || $sozlesme->sil
 }
 
 $db = $model->getDb();
-$cariOptions = (new EFaturaCariModel())->getFaturaAliciListesi((int) $_SESSION['firma_id']);
 $isRevizyonlari = [];
 $sureUzatimlari = [];
 try {
@@ -380,7 +378,10 @@ $aylar = [
                 </div>
                 <div class="row">
                     <div class="col-md-4 mb-3">
-                        <?= Form::FormFloatInput('number', 'hakedis_no', '', 'Hakediş No', 'Hakediş No', icon: 'hash', required: true) ?>
+                        <?= Form::FormFloatInput('number', 'hakedis_no', '', 'Otomatik', 'Hakediş No', icon: 'hash', class: 'form-control bg-light', required: true, readonly: true, attributes: 'min="1"') ?>
+                        <small class="text-muted d-block mt-1" style="font-size: 11px;" id="hakedisNoHint">
+                            Son tamamlanan hakedişin bir fazlası olarak otomatik verilir.
+                        </small>
                     </div>
                     <div class="col-md-4 mb-3">
                         <?= Form::FormSelect2('hakedis_tarihi_ay', $aylar, date('n'), 'Hakediş Ayı', icon: 'calendar', required: true) ?>
@@ -430,12 +431,6 @@ $aylar = [
                         </div>
                     </div>
 
-                    <div class="col-md-12 mb-3">
-                        <?= Form::FormSelect2('cari_id', $cariOptions, $sozlesme->cari_id ?? '', 'Fatura Alıcısı (İdare Carisi)', icon: 'users', valueField: 'id', textField: 'text', id: 'hakedis_cari_id') ?>
-                        <small class="text-muted d-block mt-1" style="font-size: 11px;">
-                            Hakediş <b>'Tamamlandı'</b> yapılıp fatura taslağı oluşturulurken alıcı bilgileri bu carinin kartından alınır; seçim sözleşmeye kaydedilir.
-                        </small>
-                    </div>
                     <div class="col-md-6 mb-3">
                         <?= Form::FormFloatInput('text', 'is_yapilan_ayin_son_gunu', '', '', 'İş Yapılan Ayın Son Günü', icon: 'calendar', class: 'form-control flatpickr') ?>
                     </div>

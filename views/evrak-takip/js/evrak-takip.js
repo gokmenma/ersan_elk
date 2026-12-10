@@ -1012,6 +1012,90 @@ $(document).ready(function () {
     });
   }
 
+  let modalPadesImzaDevam = false;
+  let modalEimzaKontrolZamanlayici = null;
+  let modalEimzaKontrolSuruyor = false;
+
+  function modalEimzaDurumYaz(durum, baslik, aciklama, indirmeEtiketi) {
+    const tema = {
+      hazir: { renk: "success", ikon: "bx-check-shield" },
+      bekliyor: { renk: "secondary", ikon: "bx-loader-alt bx-spin" },
+      kapali: { renk: "danger", ikon: "bx-error" },
+    }[durum] || { renk: "secondary", ikon: "bx-info-circle" };
+    const eylemler = durum === "kapali"
+      ? '<div class="d-flex flex-wrap gap-2 mt-2">'
+        + (indirmeEtiketi ? '<a href="downloads/ErsanEImza.jar" download class="btn btn-sm btn-danger d-inline-flex align-items-center gap-1 py-1 px-2 font-size-11"><i class="bx bxs-download"></i>' + indirmeEtiketi + "</a>" : "")
+        + '<button type="button" class="btn btn-sm btn-outline-danger bg-white d-inline-flex align-items-center gap-1 py-1 px-2 font-size-11 btn-modal-eimza-yeniden-kontrol"><i class="bx bx-refresh"></i>Tekrar Kontrol Et</button></div>'
+      : "";
+    $("#modalEimzaAjanDurum")
+      .attr("class", "d-flex align-items-start gap-2 p-2 mb-2 rounded-3 border border-" + tema.renk + "-subtle bg-" + tema.renk + "-subtle")
+      .html('<span class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 bg-' + tema.renk + ' text-white" style="width:32px;height:32px"><i class="bx ' + tema.ikon + ' font-size-18"></i></span>'
+        + '<div class="min-w-0"><div class="fw-bold font-size-12 text-' + tema.renk + '">' + baslik + "</div>"
+        + (aciklama ? '<div class="font-size-11 text-dark mt-1">' + aciklama + "</div>" : "") + eylemler + "</div>");
+  }
+
+  function modalEimzaButonDurumu(hazir) {
+    $("#btnModalPadesImzala").prop("disabled", !hazir).attr("title", hazir ? "E-İmza ile İmzala" : "E-İmza uygulaması ve akıllı kart hazır olduğunda etkinleşir");
+    $("#modal_eimza_pin").prop("disabled", !hazir);
+  }
+
+  function modalEimzaKontrolDurdur() {
+    if (modalEimzaKontrolZamanlayici) clearInterval(modalEimzaKontrolZamanlayici);
+    modalEimzaKontrolZamanlayici = null;
+  }
+
+  function modalEimzaDurumKontrol() {
+    const $buton = $("#btnModalPadesImzala");
+    if (modalPadesImzaDevam || modalEimzaKontrolSuruyor || $buton.hasClass("d-none") || $("#evrakImzaOnayAction").hasClass("d-none")) return;
+    modalEimzaKontrolSuruyor = true;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
+    fetch("http://127.0.0.1:9191/status", { method: "GET", mode: "cors", signal: controller.signal })
+      .then(response => response.json())
+      .then(agent => ({ agent }), () => ({ agent: null }))
+      .then(({ agent }) => {
+        clearTimeout(timeoutId);
+        modalEimzaKontrolSuruyor = false;
+        if (modalPadesImzaDevam) return;
+        if (!agent) {
+          modalEimzaButonDurumu(false);
+          modalEimzaDurumYaz("kapali", "E-İmza ile imzalanamaz: Uygulama çalışmıyor", "Bilgisayarınızda Ersan E-İmza uygulamasını başlatın ve akıllı kartınızı takın. Hazır olduğunda buton otomatik etkinleşir.", "Uygulamayı İndir");
+          return;
+        }
+        if (agent.status !== "success") {
+          modalEimzaButonDurumu(false);
+          modalEimzaDurumYaz("kapali", "E-İmza ile imzalanamaz: Akıllı kart takılı değil", escapeEvrakHtml(agent.message || "Akıllı kart algılanmadı.") + " Kartınızı takın; algılandığında buton otomatik etkinleşir.");
+          return;
+        }
+        const surum = String(agent.agent_version || "").match(/^(\d+)\.(\d+)/);
+        if (!surum || !(Number(surum[1]) > 1 || (Number(surum[1]) === 1 && Number(surum[2]) >= 2))) {
+          modalEimzaButonDurumu(false);
+          modalEimzaDurumYaz("kapali", "E-İmza uygulaması güncel değil", "PAdES imzası için Ersan E-İmza v1.2.0 veya daha yeni sürüm gereklidir.", "Güncel Sürümü İndir");
+          return;
+        }
+        modalEimzaButonDurumu(true);
+        modalEimzaDurumYaz("hazir", "E-İmza hazır", escapeEvrakHtml(agent.owner_name || "Sertifika sahibi") + " adına akıllı kart algılandı. PIN kodunuzu girip imzalayabilirsiniz.");
+      });
+  }
+
+  $(document).on("click", ".btn-modal-eimza-yeniden-kontrol", function () {
+    modalEimzaDurumYaz("bekliyor", "E-İmza kontrol ediliyor", "Ersan E-İmza uygulaması ve akıllı kart aranıyor...");
+    modalEimzaDurumKontrol();
+  });
+
+  function modalEimzaKontrolBaslat() {
+    modalEimzaKontrolDurdur();
+    if ($("#btnModalPadesImzala").hasClass("d-none") || $("#evrakImzaOnayAction").hasClass("d-none")) {
+      $("#modalEimzaAjanDurum").addClass("d-none");
+      return;
+    }
+    $("#modalEimzaAjanDurum").removeClass("d-none");
+    modalEimzaButonDurumu(false);
+    modalEimzaDurumYaz("bekliyor", "E-İmza kontrol ediliyor", "Ersan E-İmza uygulaması ve akıllı kart aranıyor...");
+    modalEimzaDurumKontrol();
+    modalEimzaKontrolZamanlayici = setInterval(modalEimzaDurumKontrol, 5000);
+  }
+
   function startModalPadesSignature(id, button) {
     const pin = String($("#modal_eimza_pin").val() || "").trim();
     if (!pin) {
@@ -1019,6 +1103,7 @@ $(document).ready(function () {
       updateModalPadesProgress(0, "PIN kodu gerekli", "İmzalama işlemine başlamak için E-İmza PIN kodunuzu giriniz.", "error");
       return;
     }
+    modalPadesImzaDevam = true;
     $("#modal_eimza_pin").removeClass("is-invalid").prop("disabled", true);
     $("#btnModalPadesImzala, #btnModalImzaIade").prop("disabled", true);
     button.prop("disabled", true);
@@ -1065,8 +1150,10 @@ $(document).ready(function () {
       }).catch(error => {
         const signatureAlreadyCompleted = error?.code === "PADES_OK_KEP_FAILED";
         if (!signatureAlreadyCompleted) {
+          modalPadesImzaDevam = false;
           $("#modal_eimza_pin, #btnModalPadesImzala, #btnModalImzaIade").prop("disabled", false);
           $("#modal_eimza_pin").val("").trigger("focus");
+          modalEimzaDurumKontrol();
         }
         if (error?.code === "EIMZA_AGENT_OFFLINE") {
           updateModalPadesProgress(0, "E-İmza servisi çalışmıyor", "Ersan E-İmza uygulaması açık değil veya akıllı kart takılı değil.", "error");
@@ -1438,10 +1525,12 @@ $(document).ready(function () {
     $("#modalPadesProgress").addClass("d-none");
     updateModalPadesProgress(0, "İşlem hazırlanıyor", "");
     $("#modalPadesProgress").addClass("d-none");
-    $("#btnModalPadesImzala").data("id", evrak.id || "").attr("data-id", evrak.id || "").prop("disabled", false);
+    $("#btnModalPadesImzala").data("id", evrak.id || "").attr("data-id", evrak.id || "");
     $("#btnModalImzaIade").data("id", evrak.id || "").attr("data-id", evrak.id || "").prop("disabled", false);
     $("#evrakImzaPanelLoader").addClass("d-none");
     $("#evrakImzaPanelContent").removeClass("d-none");
+    modalPadesImzaDevam = false;
+    modalEimzaKontrolBaslat();
   }
 
   function showPdfFromRequest(request, withSignaturePanel) {
@@ -1543,6 +1632,9 @@ $(document).ready(function () {
   });
 
   function resetPdfModalState() {
+    modalEimzaKontrolDurdur();
+    modalPadesImzaDevam = false;
+    $("#modalEimzaAjanDurum").empty();
     clearPdfObjectUrl();
     const $dialog = $("#evrakPdfModal .modal-dialog");
     $dialog.removeClass("modal-fullscreen").addClass("modal-xl modal-dialog-centered");
@@ -3362,6 +3454,10 @@ $(function () {
     onay_geri_alindi: "Onay geri alındı",
     karsi_no_guncellendi: "Karşı kurum evrak no güncellendi",
     dosya_acildi: "Dosya açıldı",
+    kep_gonderildi: "KEP ile gönderildi",
+    kep_alindi: "KEP ile alındı",
+    kep_delil: "PTT KEP delili",
+    kep_hatasi: "KEP gönderimi başarısız",
   };
 
   const sevkListe = $("#uetsSevkPersonelListesi");

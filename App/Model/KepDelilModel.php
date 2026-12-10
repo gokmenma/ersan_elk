@@ -83,6 +83,20 @@ class KepDelilModel extends Model
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public static function turAdi(int $turId): string
+    {
+        return match ($turId) {
+            10 => 'KEPHS tarafından kabul edildi',
+            20 => 'KEPHS\'ler arası aktarıldı',
+            30 => 'Alıcı KEPHS\'ine iletildi',
+            40 => 'Alıcı posta kutusuna teslim edildi',
+            41, 50 => 'Alıcıya teslim edilemedi',
+            60 => 'Alıcı tarafından açıldı / okundu',
+            70 => 'Alıcı tarafından indirildi',
+            default => 'PTT KEP delili (' . $turId . ')',
+        };
+    }
+
     /**
      * Evrak listesi için her evrakın zaman bakımından son KEP delilini döndürür.
      * Sonuç evrak ID'si ile anahtarlanır ve firma sınırı sunucu tarafında uygulanır.

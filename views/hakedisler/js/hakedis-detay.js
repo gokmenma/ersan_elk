@@ -16,6 +16,7 @@ $(document).ready(function () {
   });
 
   $("#kalemlerBody").on("change", "input.onceki-miktar-input", function () {
+    if (oncekiMiktarKilitli) return;
     const kalemId = $(this).data("kalem-id");
     const miktarValue = $(this).val();
     updateMiktar(kalemId, miktarValue, "onceki_miktar");
@@ -87,7 +88,9 @@ function loadKalemler() {
                             </td>
                             <td class="text-end td-fiyat">${birimFiyat.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ₺</td>
                             <td class="text-center" style="width:100px;">
-                                <input type="number" step="0.01" class="form-control form-control-sm onceki-miktar-input text-center px-1" data-kalem-id="${kalem.id}" value="${oncekiMiktar}" placeholder="0" ${kilit}>
+                                ${oncekiMiktarKilitli
+                                  ? `<span class="fw-semibold text-secondary" title="Önceki hakedişlerden otomatik hesaplanır, değiştirilemez."><i class="bx bx-lock-alt me-1"></i>${oncekiMiktar.toLocaleString("tr-TR")}</span>`
+                                  : `<input type="number" step="0.01" class="form-control form-control-sm onceki-miktar-input text-center px-1" data-kalem-id="${kalem.id}" value="${oncekiMiktar}" placeholder="0" ${kilit}>`}
                             </td>
                             <td class="text-center" style="width:100px;">
                                 <input type="number" step="0.01" class="form-control form-control-sm miktar-input text-center px-1" data-kalem-id="${kalem.id}" value="${buAyMiktar}" placeholder="0" ${kilit}>

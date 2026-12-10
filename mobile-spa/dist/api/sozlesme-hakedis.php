@@ -1020,7 +1020,7 @@ try {
         contractsApiResponse(['success' => true, 'message' => 'Hakediş dönemi başarıyla silindi.']);
     }
 
-    // 9.0. TAMAMLANDI YAP SEÇENEKLERİ (CARİ LİSTESİ, MEVCUT FATURA TASLAĞI)
+    // 9.0. TAMAMLANDI YAP SEÇENEKLERİ (SÖZLEŞME FATURA ALICISI, MEVCUT FATURA TASLAĞI)
     if ($method === 'GET' && $action === 'hakedis_complete_options') {
         $hakedisId = parseId($_GET['id'] ?? 0);
         if ($hakedisId <= 0) {
@@ -1032,19 +1032,18 @@ try {
             contractsApiResponse(['success' => false, 'message' => 'Hakediş bulunamadı.'], 404);
         }
 
-        $cariler = [];
-        foreach ((new EFaturaCariModel())->getAllActive($firmId) as $row) {
-            $vkn = trim((string) $row['vkn_tckn']);
-            $cariler[] = [
-                'id' => (int) $row['id'],
-                'text' => trim((string) $row['unvan']) . ($vkn !== '' ? ' — ' . $vkn : ' — VKN eksik'),
-            ];
+        $alici = null;
+        $sozlesmeCari = (int) ($bilgi['sozlesme_cari_id'] ?? 0) > 0
+            ? (new EFaturaCariModel())->getFaturaAlici((int) $bilgi['sozlesme_cari_id'], $firmId)
+            : null;
+        if ($sozlesmeCari) {
+            $vkn = trim((string) $sozlesmeCari['vkn_tckn']);
+            $alici = trim((string) $sozlesmeCari['unvan']) . ($vkn !== '' ? ' — ' . $vkn : ' — VKN eksik');
         }
 
         contractsApiResponse([
             'success' => true,
-            'cariler' => $cariler,
-            'varsayilan_cari_id' => (int) ($bilgi['sozlesme_cari_id'] ?? 0),
+            'fatura_alicisi' => $alici,
             'mevcut_taslak' => !empty($bilgi['fatura_id']) && ($bilgi['fatura_durum_kodu'] ?? '') === 'TASLAK',
         ]);
     }
@@ -1064,7 +1063,7 @@ try {
         $faturaService = new HakedisFaturaService();
         $faturaCari = null;
         if ($faturaIstendi) {
-            $alici = $faturaService->aliciDogrula((int) ($input['cari_id'] ?? 0), $firmId);
+            $alici = $faturaService->sozlesmeAlicisi($rawId, $firmId);
             if (empty($alici['success'])) {
                 contractsApiResponse(['success' => false, 'message' => $alici['message']], 422);
             }

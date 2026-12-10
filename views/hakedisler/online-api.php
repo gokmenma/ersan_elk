@@ -701,7 +701,8 @@ try {
                 "recordsTotal" => intval($totalRecords),
                 "recordsFiltered" => intval($filteredRecords),
                 "data" => $data,
-                "summary" => $model->ozet($sozlesme_id)
+                "summary" => $model->ozet($sozlesme_id),
+                "next_hakedis_no" => $model->sonrakiHakedisNo((int) $sozlesme_id)
             ]);
             break;
 
@@ -712,28 +713,29 @@ try {
             $hakedis_id = $_POST['id'] ?? 0;
 
             // Verify sozlesme belongs to firma
-            $stmt = $db->prepare("SELECT id FROM hakedis_sozlesmeler WHERE id = ? AND firma_id = ? AND silinme_tarihi IS NULL");
+            $stmt = $db->prepare("SELECT id, cari_id FROM hakedis_sozlesmeler WHERE id = ? AND firma_id = ? AND silinme_tarihi IS NULL");
             $stmt->execute([$sozlesme_id, $firma_id]);
-            if (!$stmt->fetch()) {
+            $sozlesmeKaydi = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$sozlesmeKaydi) {
                 echo json_encode(['status' => 'error', 'message' => 'Geçersiz sözleşme.']);
                 exit;
             }
 
             $faturaCari = null;
             if (!empty($_POST['create_invoice_draft']) && ($_POST['durum'] ?? '') === 'tamamlandi') {
-                $secilenCariId = (int) ($_POST['cari_id'] ?? 0);
+                $secilenCariId = (int) ($sozlesmeKaydi['cari_id'] ?? 0);
                 if ($secilenCariId <= 0) {
-                    echo json_encode(['status' => 'error', 'message' => 'Fatura taslağı için alıcı cari seçilmelidir.']);
+                    echo json_encode(['status' => 'error', 'message' => 'Sözleşmede fatura alıcısı (idare carisi) tanımlı değil. Önce sözleşmeyi düzenleyip fatura alıcısını seçin.']);
                     exit;
                 }
                 $faturaCari = (new EFaturaCariModel())->getFaturaAlici($secilenCariId, (int) $firma_id);
                 if (!$faturaCari) {
-                    echo json_encode(['status' => 'error', 'message' => 'Seçilen e-Fatura carisi bulunamadı veya pasif.']);
+                    echo json_encode(['status' => 'error', 'message' => 'Sözleşmedeki e-Fatura carisi bulunamadı veya pasif. Sözleşmenin fatura alıcısını kontrol edin.']);
                     exit;
                 }
                 $faturaVkn = preg_replace('/[^0-9]/', '', (string) $faturaCari['vkn_tckn']);
                 if (!in_array(strlen($faturaVkn), [10, 11], true)) {
-                    echo json_encode(['status' => 'error', 'message' => 'Seçilen carinin VKN/TCKN bilgisi eksik veya hatalı. Önce e-Fatura cari kartını düzeltin.']);
+                    echo json_encode(['status' => 'error', 'message' => 'Sözleşmedeki fatura alıcısının VKN/TCKN bilgisi eksik veya hatalı. Önce e-Fatura cari kartını düzeltin.']);
                     exit;
                 }
                 $faturaCari['vkn_tckn'] = $faturaVkn;
@@ -752,6 +754,13 @@ try {
                 'durum' => $_POST['durum'] ?? 'taslak',
                 'onceki_hakedis_tutari' => Helper::formattedMoneyToNumber($_POST['onceki_hakedis_tutari']) ?: 0
             ];
+
+            if (!$hakedis_id) {
+                $data['hakedis_no'] = $model->sonrakiHakedisNo((int) $sozlesme_id);
+            } elseif ($model->hakedisNoKullanimda((int) $sozlesme_id, $data['hakedis_no'], (int) $hakedis_id)) {
+                echo json_encode(['status' => 'error', 'message' => "#{$data['hakedis_no']} numaralı hakediş bu sözleşmede zaten mevcut."]);
+                exit;
+            }
 
             if (!$hakedis_id) {
                 // New Hakedis: Inherit parameters from contract
@@ -888,12 +897,28 @@ try {
             } else {
                 // Insert
                 $data['olusturma_tarihi'] = date('Y-m-d H:i:s');
-                $cols = implode(", ", array_keys($data));
-                $vals = ":" . implode(", :", array_keys($data));
-                $sql = "INSERT INTO hakedis_donemleri ($cols) VALUES ($vals)";
-                $stmt = $db->prepare($sql);
-                $stmt->execute($data);
-                $resultId = $db->lastInsertId();
+                $db->beginTransaction();
+                try {
+                    $db->prepare("SELECT id FROM hakedis_sozlesmeler WHERE id = ? FOR UPDATE")->execute([$sozlesme_id]);
+                    $data['hakedis_no'] = $model->sonrakiHakedisNo((int) $sozlesme_id);
+                    $cols = implode(", ", array_keys($data));
+                    $vals = ":" . implode(", :", array_keys($data));
+                    $sql = "INSERT INTO hakedis_donemleri ($cols) VALUES ($vals)";
+                    $stmt = $db->prepare($sql);
+                    $stmt->execute($data);
+                    $resultId = $db->lastInsertId();
+                    $db->commit();
+                } catch (\Throwable $eIns) {
+                    $db->rollBack();
+                    throw $eIns;
+                }
+
+                (new SystemLogModel())->logAction(
+                    $_SESSION['id'],
+                    'Hakediş Oluşturma',
+                    "Sözleşme #{$sozlesme_id} için #{$data['hakedis_no']} numaralı hakediş otomatik numarayla oluşturuldu (ID: {$resultId}).",
+                    SystemLogModel::LEVEL_IMPORTANT
+                );
 
                 if ($data['durum'] === 'taslak') {
                     try {
@@ -959,12 +984,6 @@ try {
                                 ? trim($faturaCari['ilce'] . '/' . $faturaCari['il'], '/') : ''
                         ], static fn($v) => $v !== '');
                         $aliciAdres = implode(' ', $adresParcalari);
-
-                        if ((int) ($sozlesme['cari_id'] ?? 0) !== $cariId) {
-                            $model2 = new HakedisSozlesmeModel();
-                            $model2->updateCari((int) $sozlesme_id, (int) $firma_id, $cariId);
-                            error_log("Hakedis sozlesme cari guncellendi: sozlesme={$sozlesme_id}, cari={$cariId}, kullanici=" . $_SESSION['id']);
-                        }
 
                         $faturaTarihi = date('Y-m-d');
                         $notlar = "İşin Adı: " . ($sozlesme['isin_adi'] ?? '') . "\n" . $data['hakedis_no'] . " nolu hakediş bedeli";
@@ -1055,6 +1074,7 @@ try {
             echo json_encode([
                 'status'          => 'success',
                 'hakedis_id'      => $resultId,
+                'hakedis_no'      => $data['hakedis_no'],
                 'invoice_created' => $invoiceCreated,
                 'invoice_updated' => $invoiceUpdated,
                 'invoice_id'      => $createdInvoiceEncryptedId,

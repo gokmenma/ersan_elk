@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Model\EvrakSevkModel;
 use App\Model\EvrakTakipModel;
 use App\Model\KepSettingsModel;
 use App\Model\KepMesajModel;
@@ -716,6 +717,8 @@ class KepService
             'firma_id' => $firmId,
         ]);
 
+        $this->recordKepGonderimTarihcesi($firmId, $evrakId, (int) ($_SESSION['user_id'] ?? 0), $recipientKep, $paketTuru, $kepId);
+
         // 8. Sistem Logu
         try {
             (new SystemLogModel())->logAction(
@@ -1026,6 +1029,8 @@ class KepService
             'firma_id' => $firmId,
         ]);
 
+        $this->recordKepGonderimTarihcesi($firmId, $evrakId, $userId, $recipientKep, $paketTuru, $mesajId);
+
         try {
             (new SystemLogModel())->logAction(
                 $userId,
@@ -1047,6 +1052,18 @@ class KepService
             'kep_id' => $mesajId,
             'message' => "Evrak PTT KEP üzerinden başarıyla sevk edildi. PTT Takip Kodu: {$mesajId}",
         ];
+    }
+
+    private function recordKepGonderimTarihcesi(int $firmId, int $evrakId, int $userId, string $alicilar, string $paketTuru, string $kepId): void
+    {
+        (new EvrakSevkModel())->recordHistory(
+            $firmId,
+            $evrakId,
+            'kep_gonderildi',
+            $userId,
+            null,
+            'PTT KEP ile gönderildi. Alıcı: ' . str_replace(';', ', ', $alicilar) . ' · Paket: ' . ($paketTuru === 'EYazisma' ? 'E-Yazışma' : 'Standart') . ' · Takip kodu: ' . trim($kepId, '<>')
+        );
     }
 
     public function previewIncoming(int $firmId, int $gun = 30, ?int $userId = null): array

@@ -84,6 +84,13 @@ $afterPadesApproval = static function (int $id, array $approval): ?array {
     ] : ['enabled' => false, 'error' => 'Kayıtlı alıcı KEP adresi bulunamadı.'];
 };
 
+$kepHataTarihceKaydet = static function (int $evrakId, int $userId, string $asama, \Throwable $e): void {
+    if ($evrakId <= 0 || empty($_SESSION['firma_id'])) {
+        return;
+    }
+    (new \App\Model\EvrakSevkModel())->recordHistory((int) $_SESSION['firma_id'], $evrakId, 'kep_hatasi', $userId, null, $asama . ': ' . mb_substr($e->getMessage(), 0, 400));
+};
+
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $Model = new EvrakTakipModel();
 
@@ -2311,11 +2318,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     'aciklama' => (string) ($r->aciklama ?? ''),
                     'ip' => (string) ($r->ip_adresi ?? ''),
                     'tarih' => $r->created_at ? date('d.m.Y H:i:s', strtotime($r->created_at)) : '',
+                    '_ts' => $r->created_at ? (int) strtotime($r->created_at) : 0,
+                    '_id' => (int) $r->id,
                 ], $trail);
                 $kayitVar = false;
+                $kepGonderimVar = false;
                 foreach ($trail as $trailRow) {
                     if (in_array($trailRow->islem, ['kayit', 'uets_alindi'], true)) {
                         $kayitVar = true;
+                    }
+                    if ($trailRow->islem === 'kep_gonderildi') {
+                        $kepGonderimVar = true;
                     }
                 }
                 if (!$kayitVar && !empty($evrak->olusturma_tarihi)) {
@@ -2327,8 +2340,48 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         'aciklama' => 'Evrak sisteme kaydedildi.',
                         'ip' => '',
                         'tarih' => date('d.m.Y H:i:s', strtotime((string) $evrak->olusturma_tarihi)),
+                        '_ts' => (int) strtotime((string) $evrak->olusturma_tarihi),
+                        '_id' => 0,
                     ];
                 }
+                $kepMesaj = (new KepMesajModel())->getByEvrakId((int) $_SESSION['firma_id'], $evrakId);
+                if ($kepMesaj) {
+                    $kepGelen = ($kepMesaj['yon'] ?? '') === 'gelen';
+                    if (!$kepGonderimVar && !empty($kepMesaj['created_at'])) {
+                        $rows[] = [
+                            'islem' => $kepGelen ? 'kep_alindi' : 'kep_gonderildi',
+                            'islem_yapan' => $kepGelen ? 'Sistem' : ((new SystemLogModel())->findKepGonderenKullanici((int) $_SESSION['firma_id'], (string) ($kepMesaj['kep_id'] ?? '')) ?? 'Sistem'),
+                            'hedef' => '',
+                            'aciklama' => $kepGelen
+                                ? 'PTT KEP ile alındı. Gönderen: ' . (string) ($kepMesaj['gonderen_kep'] ?? '')
+                                : 'PTT KEP ile gönderildi. Alıcı: ' . str_replace(';', ', ', (string) ($kepMesaj['alici_kep'] ?? '')) . ' · Paket: ' . (($kepMesaj['paket_turu'] ?? '') === 'EYazisma' ? 'E-Yazışma' : 'Standart') . ' · Takip kodu: ' . trim((string) ($kepMesaj['kep_id'] ?? ''), '<>'),
+                            'ip' => '',
+                            'tarih' => date('d.m.Y H:i:s', strtotime((string) $kepMesaj['created_at'])),
+                            '_ts' => (int) strtotime((string) $kepMesaj['created_at']),
+                            '_id' => 0,
+                        ];
+                    }
+                    foreach ((new KepDelilModel())->getDelillerByMesajId((int) $kepMesaj['id']) as $delil) {
+                        if (str_starts_with((string) $delil['delil_id'], 'SUB_') || empty($delil['olay_zamani'])) {
+                            continue;
+                        }
+                        $rows[] = [
+                            'islem' => 'kep_delil',
+                            'islem_yapan' => (string) ($delil['kephs'] ?: 'PTT KEPHS'),
+                            'hedef' => '',
+                            'aciklama' => KepDelilModel::turAdi((int) $delil['delil_tur_id']),
+                            'ip' => '',
+                            'tarih' => date('d.m.Y H:i:s', strtotime((string) $delil['olay_zamani'])),
+                            '_ts' => (int) strtotime((string) $delil['olay_zamani']),
+                            '_id' => intdiv(PHP_INT_MAX, 2) + (int) $delil['id'],
+                        ];
+                    }
+                }
+                usort($rows, static fn(array $a, array $b): int => [$b['_ts'], $b['_id']] <=> [$a['_ts'], $a['_id']]);
+                $rows = array_map(static function (array $r): array {
+                    unset($r['_ts'], $r['_id']);
+                    return $r;
+                }, $rows);
                 $evrakTipiTarihce = ($evrak->evrak_tipi ?? 'gelen') === 'giden' ? 'giden' : 'gelen';
                 $evrakOzeti = [
                     'Evrak No (Sayı)' => (string) ($evrak->evrak_no ?? ''),
@@ -2624,14 +2677,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $signature = trim((string) ($_POST['signature'] ?? $_POST['imza_b64'] ?? ''));
 
                 $kepService = new KepService();
-                $sendRes = $kepService->sendOutgoingKep($firmaId, $evrakId, [
-                    'alici_kep' => $aliciKep,
-                    'paket_turu' => ($_POST['paket_turu'] ?? '') === 'EYazisma' ? 'EYazisma' : (string) ($evrak->kep_paket_turu ?? 'Standart'),
-                    'konu' => (string) ($evrak->konu ?? ''),
-                    'icerik' => (string) ($evrak->kep_mesaj_metni ?: $evrak->aciklama),
-                    'eimza_pin' => $pin,
-                    'imza_b64' => $signature,
-                ]);
+                try {
+                    $sendRes = $kepService->sendOutgoingKep($firmaId, $evrakId, [
+                        'alici_kep' => $aliciKep,
+                        'paket_turu' => ($_POST['paket_turu'] ?? '') === 'EYazisma' ? 'EYazisma' : (string) ($evrak->kep_paket_turu ?? 'Standart'),
+                        'konu' => (string) ($evrak->konu ?? ''),
+                        'icerik' => (string) ($evrak->kep_mesaj_metni ?: $evrak->aciklama),
+                        'eimza_pin' => $pin,
+                        'imza_b64' => $signature,
+                    ]);
+                } catch (\Throwable $e) {
+                    $kepHataTarihceKaydet($evrakId, $currentUserId, 'KEP gönderimi başarısız', $e);
+                    throw $e;
+                }
 
                 echo json_encode($sendRes, JSON_UNESCAPED_UNICODE);
                 break;
@@ -2646,7 +2704,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
                 $kepService = new KepService();
                 if ($evrakId > 0) {
-                    $res = $kepService->prepareOutgoingKepMime($firmaId, $evrakId, $_POST);
+                    try {
+                        $res = $kepService->prepareOutgoingKepMime($firmaId, $evrakId, $_POST);
+                    } catch (\Throwable $e) {
+                        $kepHataTarihceKaydet($evrakId, $currentUserId, 'KEP paketi hazırlanamadı', $e);
+                        throw $e;
+                    }
                 } else {
                     $recipients = trim((string) ($_POST['kep_alicilar'] ?? ''));
                     $subject = trim((string) ($_POST['kep_konu'] ?? ''));
@@ -2704,7 +2767,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
                 $kepService = new KepService();
                 if (($draft['type'] ?? '') === 'evrak') {
-                    $res = $kepService->completeOutgoingKepSend($firmaId, $tempId, $signature);
+                    try {
+                        $res = $kepService->completeOutgoingKepSend($firmaId, $tempId, $signature);
+                    } catch (\Throwable $e) {
+                        if ((int) ($draft['firm_id'] ?? 0) === $firmaId) {
+                            $kepHataTarihceKaydet((int) ($draft['evrak_id'] ?? 0), $currentUserId, 'KEP sevki başarısız', $e);
+                        }
+                        throw $e;
+                    }
                 } else {
                     $res = $kepService->completeStandaloneKepSend($firmaId, $tempId, $signature);
                     if (($res['status'] ?? '') === 'success' && !empty($draft['recipients'])) {

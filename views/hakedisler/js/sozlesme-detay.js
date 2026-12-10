@@ -55,6 +55,16 @@ function renderHakedisOzet(s) {
   $("#stat_taslak_hakedis_sub").text(`${s.taslak_adet || 0} hakediş | FF: ${formatTl(s.taslak_ff)}`);
 }
 
+function setHakedisNoMode(isNew, value) {
+  const $input = $("#yeniHakedisForm").find('[name="hakedis_no"]');
+  $input.prop("readonly", isNew).toggleClass("bg-light", isNew).val(value ?? "");
+  $("#hakedisNoHint").text(
+    isNew
+      ? "Son tamamlanan hakedişin bir fazlası olarak otomatik verilir; kayıt anında kesinleşir."
+      : "Numara değiştirilirse sözleşmedeki diğer hakedişlerle çakışmamalıdır.",
+  );
+}
+
 function initHakedisTable() {
   const options = applyLengthStateSave({
     ...getDatatableOptions(),
@@ -247,10 +257,6 @@ function handleHakedisSubmit(actionType) {
       allowOutsideClick: false,
     }).then((result) => {
       if (result.isConfirmed) {
-        if (!$form.find('[name="cari_id"]').val()) {
-          Swal.fire("Cari Seçilmedi", "Fatura taslağı için lütfen 'Fatura Alıcısı (İdare Carisi)' alanından cari seçin.", "warning");
-          return;
-        }
         executeSaveHakedis(form, actionType, 1);
       } else if (result.isDenied) {
         executeSaveHakedis(form, actionType, 0);
@@ -313,7 +319,7 @@ function executeSaveHakedis(form, actionType, createInvoice) {
             }
           });
         } else {
-          Swal.fire("Başarılı!", "Hakediş kaydedildi.", "success").then(() => {
+          Swal.fire("Başarılı!", response.hakedis_no ? `#${response.hakedis_no} numaralı hakediş kaydedildi.` : "Hakediş kaydedildi.", "success").then(() => {
             $("#yeniHakedisModal").modal("hide");
             hakedisTable.ajax.reload();
             if (actionType === "saveAndGo") {
@@ -352,7 +358,7 @@ function editHakedis(id) {
         $form.data("fatura-id", data.fatura_id || null);
         $form.data("fatura-durum-kodu", data.fatura_durum_kodu || null);
 
-        $form.find('[name="hakedis_no"]').val(data.hakedis_no);
+        setHakedisNoMode(false, data.hakedis_no);
 
         // Hakediş Ayı ve Yılı - trigger change for Select2 and labels
         $form
@@ -454,9 +460,11 @@ $(document).on("click", '[data-bs-target="#yeniHakedisModal"]', function () {
   $form.removeData("fatura-id").removeData("fatura-durum-kodu");
   $("#faturaDurumInfo").remove();
 
+  const listJson = hakedisTable ? hakedisTable.ajax.json() : null;
+  setHakedisNoMode(true, listJson && listJson.next_hakedis_no ? listJson.next_hakedis_no : "");
+
   // Reset durum to taslak and enable it
   $form.find('[name="durum"]').prop("disabled", false).val("taslak").trigger("change");
-  $form.find('[name="cari_id"]').trigger("change");
 
   // Reset date to current month's last day
   const now = new Date();

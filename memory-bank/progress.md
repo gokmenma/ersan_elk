@@ -1,5 +1,24 @@
 # Progress
 
+## 2026-12-10 — Evrak Takip: E-İmza Butonu Ajan Durumuna Bağlı
+- [x] Ajan kapalı / kart yok durumunda buton ve PIN pasif, kart takılınca otomatik etkin; modal kapanınca kontrol duruyor (yerel tarayıcıda sahte ajanla doğrulandı)
+- [ ] Gerçek kart ve ajanla kontrol, canlıya deploy
+
+## 2026-12-10 — Evrak Takip: KEP Süreci Tarihçede
+- [x] KEP gönderimi/hatası tarihçeye yazılıyor, PTT delilleri tarihçede listeleniyor (CLI ile evrak 91 doğrulandı)
+- [ ] Tarayıcıda yeni bir KEP gönderimiyle uçtan uca kontrol, canlıya deploy
+
+## 2026-12-10 — Hakediş: Önceki Miktar Kilidi
+- [x] 2+ numaralı hakedişte önceki miktar arayüzde salt okunur, sunucuda reddediliyor (CLI ile doğrulandı)
+- [ ] Tarayıcıda görsel kontrol, canlıya deploy
+
+## 2026-12-10 — Hakediş: Otomatik Hakediş Numarası
+- [x] Son tamamlanan + 1, silinen taslağın numarası yeniden veriliyor; çakışan düzenleme reddediliyor
+- [x] Yerelde Playwright ile doğrulandı: modal 10 gösterdi, 999 gönderilse de 10 kaydedildi, sonraki 11 oldu, taslak silinince tekrar 10
+- [x] Hakediş formundan fatura alıcısı seçimi kaldırıldı; fatura taslağı sözleşmenin carisiyle oluşuyor (carisiz sözleşmede hata Playwright ile doğrulandı)
+- [x] Mobil SPA da sözleşme carisini kullanıyor; seçim penceresi kaldırıldı, SPA derlendi, carisiz sözleşmede API hatası curl ile doğrulandı
+- [ ] Canlıya deploy
+
 ## 2026-12-10 — Personel PWA: KM Foto Okuma Servis Hatası
 - [x] Kredi/anahtar/bağlantı hataları "net okunamadı" yerine ayrı mesaj ve kritik logla dönüyor; CLI ile kredi bitmiş anahtarda 1,5 sn içinde 503 doğrulandı
 - [x] Servis kapalıyken elle KM girişi (fotoğraf zorunlu, yönetici onayına düşer); Playwright ile uçtan uca ve tek kullanımlık izin curl ile doğrulandı

@@ -357,6 +357,25 @@ class SystemLogModel extends Model
         return $stmt->fetchAll(PDO::FETCH_OBJ);
     }
 
+    public function findKepGonderenKullanici(int $firmaId, string $kepId): ?string
+    {
+        if ($kepId === '') {
+            return null;
+        }
+        $stmt = $this->db->prepare("SELECT COALESCE(NULLIF(u.adi_soyadi, ''), u.user_name)
+                FROM {$this->table} l
+                INNER JOIN users u ON u.id = l.user_id
+                WHERE l.firma_id = :firma_id AND l.action_type = 'KEP Gönderimi' AND l.description LIKE :aranan ESCAPE '!'
+                ORDER BY l.id DESC
+                LIMIT 1");
+        $stmt->execute([
+            'firma_id' => $firmaId,
+            'aranan' => '%PTT KepId: ' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $kepId) . '%',
+        ]);
+        $ad = $stmt->fetchColumn();
+        return $ad !== false && $ad !== null && $ad !== '' ? (string) $ad : null;
+    }
+
 
     /**
      * Get all logs with filtering

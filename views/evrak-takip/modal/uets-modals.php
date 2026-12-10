@@ -879,7 +879,7 @@ $(document).ready(function() {
                 <h6 class="font-size-13 fw-bold mb-2">Sevk Zinciri</h6>
                 <div id="uetsSevkZinciri" class="mb-4"></div>
                 <div id="uetsDenetimBlok">
-                    <h6 class="font-size-13 fw-bold mb-2">Tüm İşlem Kayıtları (Kayıt, Atama, Sevk, Cevap)</h6>
+                    <h6 class="font-size-13 fw-bold mb-2">Tüm İşlem Kayıtları (Kayıt, Atama, Sevk, Onay, KEP, Cevap)</h6>
                     <div id="uetsDenetimIzi"></div>
                 </div>
             </div>

@@ -192,6 +192,9 @@ class HakedisOtomatikMiktarModel extends Model
         if ($hakedis['durum'] !== 'taslak') {
             throw new InvalidArgumentException('Miktarlar yalnızca taslak hakedişte değiştirilebilir.');
         }
+        if ($oncekiMiktar !== null && (int) $hakedis['hakedis_no'] > 1) {
+            throw new InvalidArgumentException('Önceki miktarlar önceki hakedişlerden hesaplanır ve değiştirilemez.');
+        }
 
         $stmt = $this->db->prepare("SELECT id, miktar, onceki_miktar, elle_duzenlendi FROM hakedis_miktarlari
             WHERE hakedis_donem_id = ? AND kalem_id = ? AND bolge_adi = ?");
