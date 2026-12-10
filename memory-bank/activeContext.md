@@ -5,6 +5,7 @@
 - Düzeltme: `KmBildirimAiKontrolService` hiç başarılı yanıt alınamayıp servis hatası varsa `SERVIS_KULLANILAMIYOR` (503) kodlu istisna atar ve kalan istekleri göndermez; kredi bitti hatası ayrı mesajla ayrılır. `read-km-photo` ucu personele "servis çalışmıyor, sorun fotoğrafta değil" der ve sistem loguna kritik `KM Fotoğraf Okuma Servis Hatası` yazar.
 - Kalıcı çözüm: OpenAI faturalandırma sayfasından kredi yüklenmesi (ve otomatik yükleme).
 - Elle giriş (2026-12-10): `read-km-photo` 503 aldığında o araç için 30 dk geçerli, tek kullanımlık `$_SESSION['km_manuel_izin']` açılır; modal KM alanını yazılabilir yapar (`is-manual`). `save-km-report` izni doğrular, önceki KM + 20.000 üst sınırı uygular, AI kontrolünü atlar, `ai_onaylanmama_nedeni`ne elle giriş notu yazar ve kayıt `beklemede` kalarak yönetici onayına düşer. Fotoğraf yine zorunlu.
+- Klavye düzeltmesi (2026-12-10): KM alanı baştan `inputmode="numeric"` (önceden `none`) ve yalnız `readonly` ile kilitli; elle modda programatik `focus()` yok, alana dokununca odaklanır. Yeni istemci `read-km-photo` isteğine `elle_giris=1` gönderir; bu bayrak yoksa (telefonda açık kalmış eski sayfa) izin açılmaz ve "uygulamayı kapatıp yeniden açın" mesajı döner.
 
 ## Bordro — Fiili Gün Bazlı Kesinti (2026-12-09)
 - Kesinti parametresine yeni hesaplama tipi: `aylik_fiili_gun_kesinti` (Aylık - Fiili Çalışılan Gün Kesinti). Ek ödemedeki `aylik_fiili_gun_net` (Araç Kirası) mantığının kesinti karşılığı.

@@ -317,7 +317,7 @@
                             </div>
                             <div class="pwa-km-input-wrap" id="km-value-wrap">
                                 <span class="material-symbols-outlined">speed</span>
-                                <input type="text" inputmode="none" name="bitis_km" id="km-value-input" readonly tabindex="-1" autocomplete="off" value="${editData ? kmEsc(editData.bitis_km) : ''}"
+                                <input type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" name="bitis_km" id="km-value-input" readonly tabindex="-1" autocomplete="off" value="${editData ? kmEsc(editData.bitis_km) : ''}"
                                     class="pwa-km-input"
                                     placeholder="Fotoğraftan otomatik okunur">
                             </div>
@@ -423,15 +423,20 @@
                     elleGiris = acik;
                     kmInput.readOnly = !acik;
                     kmInput.tabIndex = acik ? 0 : -1;
-                    kmInput.inputMode = acik ? 'numeric' : 'none';
                     kmInput.placeholder = acik ? 'Göstergedeki KM değerini yazın' : 'Fotoğraftan otomatik okunur';
                     kmWrap.classList.toggle('is-manual', acik);
                     if (acik) {
                         kmInput.value = '';
                         kmWrap.classList.remove('is-ai');
-                        kmInput.focus();
+                        kmWrap.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    } else if (document.activeElement === kmInput) {
+                        kmInput.blur();
                     }
                 };
+
+                kmWrap.addEventListener('click', () => {
+                    if (elleGiris && document.activeElement !== kmInput) kmInput.focus();
+                });
 
                 kmInput.addEventListener('input', () => {
                     if (elleGiris) kmInput.value = kmInput.value.replace(/\D/g, '').slice(0, 7);
@@ -456,6 +461,7 @@
                         const okunacak = kirpim || await kmFotoKucult(file);
                         const istek = { arac_id: aracId, resim: okunacak };
                         if (kirpim) istek.kirpim = '1';
+                        istek.elle_giris = '1';
                         istek.tarih = document.getElementById('km-tarih-input').value;
                         istek.tur = document.getElementById('km-tur-input').value;
                         if (editData && editData.id) istek.exclude_id = editData.id;

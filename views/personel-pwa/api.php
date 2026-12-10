@@ -6150,8 +6150,11 @@ try {
             } catch (\Throwable $e) {
                 error_log('PWA KM fotoğraf okuma hatası (personel ' . (int) $personel_id . ', araç ' . $arac_id . '): ' . $e->getMessage());
                 if ($e->getCode() === \App\Service\KmBildirimAiKontrolService::SERVIS_KULLANILAMIYOR) {
+                    $elleGirisDestekli = ($_POST['elle_giris'] ?? '') === '1';
                     @session_start();
-                    $_SESSION['km_manuel_izin'][$arac_id] = time();
+                    if ($elleGirisDestekli) {
+                        $_SESSION['km_manuel_izin'][$arac_id] = time();
+                    }
                     unset($_SESSION['km_foto_dogrulanan'][$arac_id]);
                     session_write_close();
                     $logKullanici = (int) ($_SESSION['user_id'] ?? 0);
@@ -6161,6 +6164,9 @@ try {
                         } catch (\Throwable $logHatasi) {
                             error_log('PWA KM servis hatası logu yazılamadı: ' . $logHatasi->getMessage());
                         }
+                    }
+                    if (!$elleGirisDestekli) {
+                        response(false, ['servis_hatasi' => true, 'elle_giris' => false], 'KM okuma servisi şu anda çalışmıyor. KM değerini elle girebilmek için uygulamayı tamamen kapatıp yeniden açın.');
                     }
                     response(false, ['servis_hatasi' => true, 'elle_giris' => true], 'KM okuma servisi şu anda çalışmıyor; sorun fotoğrafınızda değil. Göstergedeki KM değerini elle yazabilirsiniz, kayıt yönetici onayına gönderilir.');
                 }
