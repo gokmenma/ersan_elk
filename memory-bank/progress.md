@@ -2,6 +2,7 @@
 
 ## 2026-12-10 — Personel PWA: KM Foto Okuma Servis Hatası
 - [x] Kredi/anahtar/bağlantı hataları "net okunamadı" yerine ayrı mesaj ve kritik logla dönüyor; CLI ile kredi bitmiş anahtarda 1,5 sn içinde 503 doğrulandı
+- [x] Servis kapalıyken elle KM girişi (fotoğraf zorunlu, yönetici onayına düşer); Playwright ile uçtan uca ve tek kullanımlık izin curl ile doğrulandı
 - [ ] OpenAI hesabına kredi yüklenmesi
 - [ ] Canlıya deploy
 

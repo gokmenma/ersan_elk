@@ -3868,6 +3868,10 @@ textarea.pwa-km-input { min-height: 92px; padding: 14px 16px; font-size: 14px; f
 
 .pwa-km-input-wrap.is-ai > .material-symbols-outlined { color: #16a34a; }
 
+.pwa-km-sheet .pwa-km-input-wrap.is-manual .pwa-km-input { border-color: #f59e0b; background-color: #fffbeb; }
+.pwa-km-input-wrap.is-manual > .material-symbols-outlined { color: #d97706; }
+.dark .pwa-km-sheet .pwa-km-input-wrap.is-manual .pwa-km-input { border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.08); }
+
 .pwa-km-note-toggle {
   display: inline-flex;
   align-items: center;

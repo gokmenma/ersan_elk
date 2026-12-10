@@ -378,6 +378,7 @@
             onOpen: () => {
                 let currentLastKm = 0;
                 let kmOkundu = !!editData;
+                let elleGiris = false;
                 let secilenResim = null;
                 let okumaSayaci = 0;
                 const modalEl = document.getElementById('pwa-full-modal');
@@ -418,6 +419,24 @@
                     requestAnimationFrame(adim);
                 };
 
+                const elleGirisAyarla = (acik) => {
+                    elleGiris = acik;
+                    kmInput.readOnly = !acik;
+                    kmInput.tabIndex = acik ? 0 : -1;
+                    kmInput.inputMode = acik ? 'numeric' : 'none';
+                    kmInput.placeholder = acik ? 'Göstergedeki KM değerini yazın' : 'Fotoğraftan otomatik okunur';
+                    kmWrap.classList.toggle('is-manual', acik);
+                    if (acik) {
+                        kmInput.value = '';
+                        kmWrap.classList.remove('is-ai');
+                        kmInput.focus();
+                    }
+                };
+
+                kmInput.addEventListener('input', () => {
+                    if (elleGiris) kmInput.value = kmInput.value.replace(/\D/g, '').slice(0, 7);
+                });
+
                 const kmOkunamadi = (metin) => {
                     kmOkundu = false;
                     kmInput.value = '';
@@ -427,6 +446,7 @@
 
                 const fotodanKmOku = async (file, kirpim = null) => {
                     const sayac = ++okumaSayaci;
+                    elleGirisAyarla(false);
                     kmOkundu = false;
                     kmInput.value = '';
                     kmWrap.classList.remove('is-ai');
@@ -442,6 +462,12 @@
                         const response = await API.request('read-km-photo', istek, false);
                         if (sayac !== okumaSayaci) return;
 
+                        if (response && !response.success && response.data && response.data.elle_giris) {
+                            kmOkundu = false;
+                            setAiDurum('warn', response.message || 'KM okuma servisi çalışmıyor. KM değerini elle yazabilirsiniz.');
+                            elleGirisAyarla(true);
+                            return;
+                        }
                         if (!response || !response.success) {
                             kmOkunamadi((response && response.message) || 'KM okunamadı. Fotoğrafı yeniden çekin.');
                             return;
@@ -629,7 +655,11 @@
                         }
 
                         const bitisKm = parseInt(f.querySelector('[name=bitis_km]').value);
-                        if (!kmOkundu || !bitisKm || bitisKm <= 0) {
+                        if (elleGiris && (!bitisKm || bitisKm <= 0)) {
+                            Alert.warning('KM Giriniz', 'Göstergedeki KM değerini yazınız.');
+                            return;
+                        }
+                        if ((!kmOkundu && !elleGiris) || !bitisKm || bitisKm <= 0) {
                             Alert.warning('KM Okunamadı', 'KM değeri yalnızca gösterge fotoğrafından okunur. Lütfen fotoğrafı net biçimde yeniden çekiniz.');
                             return;
                         }

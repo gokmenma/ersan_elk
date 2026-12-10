@@ -3,7 +3,8 @@
 ## Personel PWA — KM Foto Okuma Servis Hatası (2026-12-10)
 - Sorun: OpenAI hesabında kredi bitince (HTTP 429 `credit_balance_exhausted`) `fotografKmOku()` hataları yutup `km=null` dönüyordu; personel net fotoğrafta da "KM net okunamadı" görüyordu ve KM bildirimi yapamıyordu.
 - Düzeltme: `KmBildirimAiKontrolService` hiç başarılı yanıt alınamayıp servis hatası varsa `SERVIS_KULLANILAMIYOR` (503) kodlu istisna atar ve kalan istekleri göndermez; kredi bitti hatası ayrı mesajla ayrılır. `read-km-photo` ucu personele "servis çalışmıyor, sorun fotoğrafta değil" der ve sistem loguna kritik `KM Fotoğraf Okuma Servis Hatası` yazar.
-- Kalıcı çözüm: OpenAI faturalandırma sayfasından kredi yüklenmesi (ve otomatik yükleme). Servis kapalıyken elle KM girişi yolu yok.
+- Kalıcı çözüm: OpenAI faturalandırma sayfasından kredi yüklenmesi (ve otomatik yükleme).
+- Elle giriş (2026-12-10): `read-km-photo` 503 aldığında o araç için 30 dk geçerli, tek kullanımlık `$_SESSION['km_manuel_izin']` açılır; modal KM alanını yazılabilir yapar (`is-manual`). `save-km-report` izni doğrular, önceki KM + 20.000 üst sınırı uygular, AI kontrolünü atlar, `ai_onaylanmama_nedeni`ne elle giriş notu yazar ve kayıt `beklemede` kalarak yönetici onayına düşer. Fotoğraf yine zorunlu.
 
 ## Bordro — Fiili Gün Bazlı Kesinti (2026-12-09)
 - Kesinti parametresine yeni hesaplama tipi: `aylik_fiili_gun_kesinti` (Aylık - Fiili Çalışılan Gün Kesinti). Ek ödemedeki `aylik_fiili_gun_net` (Araç Kirası) mantığının kesinti karşılığı.

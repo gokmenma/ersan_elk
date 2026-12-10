@@ -5904,12 +5904,19 @@ try {
 
             $yeniFotoVar = isset($_FILES['resim']) && $_FILES['resim']['error'] === UPLOAD_ERR_OK;
             $guvenilirOkuma = false;
+            $elleGiris = false;
+            unset($data['ai_onaylanmama_nedeni'], $data['ai_onay_mi'], $data['onaylanan_km'], $data['onaylayan_id'], $data['onay_tarihi']);
             if ($yeniFotoVar) {
                 $okunan = $_SESSION['km_foto_dogrulanan'][$arac_id] ?? null;
-                if (!$okunan || time() - (int) $okunan['zaman'] > 1800 || (int) $okunan['km'] !== $bitis_km) {
-                    response(false, null, 'KM değeri fotoğraftan okunmadı. Lütfen göstergenin fotoğrafını net biçimde yeniden çekin.');
+                $okunanGecerli = $okunan && time() - (int) $okunan['zaman'] <= 1800 && (int) $okunan['km'] === $bitis_km;
+                if (!$okunanGecerli) {
+                    $manuelIzin = (int) ($_SESSION['km_manuel_izin'][$arac_id] ?? 0);
+                    if ($manuelIzin <= 0 || time() - $manuelIzin > 1800 || $bitis_km <= 0) {
+                        response(false, null, 'KM değeri fotoğraftan okunmadı. Lütfen göstergenin fotoğrafını net biçimde yeniden çekin.');
+                    }
+                    $elleGiris = true;
                 }
-                $guvenilirOkuma = (int) ($okunan['guven'] ?? 0) >= 90;
+                $guvenilirOkuma = !$elleGiris && (int) ($okunan['guven'] ?? 0) >= 90;
             } else {
                 $mevcutKm = $id > 0 ? $KmBildirim->getPersonelKm($id, (int) $personel_id) : null;
                 if ($mevcutKm === null || $mevcutKm !== $bitis_km) {
@@ -5921,6 +5928,9 @@ try {
             $lastKm = $KmBildirim->getLastKm($arac_id, $tarih, $tur, $id);
             if ($bitis_km < $lastKm) {
                 response(false, null, "Hata: Girilen KM değeri ({$bitis_km}), önceki KM değerinden ({$lastKm}) düşük olamaz.");
+            }
+            if ($elleGiris && $lastKm > 0 && $bitis_km > $lastKm + 20000) {
+                response(false, null, "Hata: Elle girilen KM değeri ({$bitis_km}), önceki KM değerinden ({$lastKm}) 20.000 km'den fazla yüksek olamaz.");
             }
 
             // Mükerrer Kayıt Kontrolü
@@ -5955,6 +5965,10 @@ try {
             $data['personel_id'] = $personel_id;
             $data['firma_id'] = $personel->firma_id ?? $_SESSION['firma_id'] ?? null;
             $data['durum'] = 'beklemede'; // Her kayıtta/güncellemede beklemede olur
+            $elleGirisNedeni = 'KM okuma servisi çalışmadığı için personel KM değerini elle girdi; fotoğrafla karşılaştırılarak onaylanmalı.';
+            if ($elleGiris) {
+                $data['ai_onaylanmama_nedeni'] = $elleGirisNedeni;
+            }
             
             // Tarih kontrolü
             if (empty($data['tarih'])) {
@@ -5966,11 +5980,27 @@ try {
             if ($result) {
                 $kayitId = $id > 0 ? $id : (int) \App\Helper\Security::decrypt($result);
                 $aiSonuc = null;
+                if ($elleGiris) {
+                    unset($_SESSION['km_manuel_izin'][$arac_id]);
+                    $elleLogMesaj = 'Personel ID: ' . (int) $personel_id . ', Araç ID: ' . $arac_id . ', Kayıt ID: ' . $kayitId . ', KM: ' . $bitis_km . ' (okuma servisi kapalıyken elle girildi)';
+                    $elleLogKullanici = (int) ($_SESSION['user_id'] ?? 0);
+                    if ($elleLogKullanici > 0) {
+                        try {
+                            (new \App\Model\SystemLogModel())->logAction($elleLogKullanici, 'KM Elle Giriş', $elleLogMesaj, \App\Model\SystemLogModel::LEVEL_WARNING);
+                        } catch (\Throwable $logHatasi) {
+                            error_log('PWA KM elle giriş logu yazılamadı: ' . $logHatasi->getMessage());
+                        }
+                    } else {
+                        error_log('PWA KM elle giriş: ' . $elleLogMesaj);
+                    }
+                }
 
                 $erkenYanitGonderildi = responseEarly(
                     true,
-                    ['otomatik_onaylandi' => false, 'ai_kontrol_bekliyor' => true],
-                    'KM bildiriminiz alındı. Fotoğraf yapay zekâ ile kontrol ediliyor; onay gerekirse bildirim olarak iletilecek.'
+                    ['otomatik_onaylandi' => false, 'ai_kontrol_bekliyor' => !$elleGiris],
+                    $elleGiris
+                        ? 'KM bildiriminiz alındı. Değer elle girildiği için yönetici onayına gönderildi.'
+                        : 'KM bildiriminiz alındı. Fotoğraf yapay zekâ ile kontrol ediliyor; onay gerekirse bildirim olarak iletilecek.'
                 );
                 if ($erkenYanitGonderildi) {
                     set_time_limit(300);
@@ -5978,15 +6008,17 @@ try {
 
                 // Fotoğraf kaydedildikten hemen sonra yapay zekâ kontrolünü çalıştır.
                 // Analiz hatası bildirim kaydını bozmaz; kayıt manuel onayda kalır.
-                try {
-                    $aiKontrol = new \App\Service\KmBildirimAiKontrolService();
-                    $aiSonuc = $aiKontrol->kontrolEtVeOnayla([$kayitId], null, $guvenilirOkuma);
-                } catch (\Throwable $e) {
-                    error_log("PWA KM otomatik AI kontrol hatası (ID {$kayitId}): " . $e->getMessage());
+                if (!$elleGiris) {
+                    try {
+                        $aiKontrol = new \App\Service\KmBildirimAiKontrolService();
+                        $aiSonuc = $aiKontrol->kontrolEtVeOnayla([$kayitId], null, $guvenilirOkuma);
+                    } catch (\Throwable $e) {
+                        error_log("PWA KM otomatik AI kontrol hatası (ID {$kayitId}): " . $e->getMessage());
+                    }
                 }
 
                 $otomatikOnaylandi = (int) ($aiSonuc['onaylanan'] ?? 0) === 1;
-                $aiNedeni = trim((string) ($aiSonuc['sonuclar'][0]['neden'] ?? 'Yapay zekâ doğrulama kuralları karşılanmadı.'));
+                $aiNedeni = $elleGiris ? $elleGirisNedeni : trim((string) ($aiSonuc['sonuclar'][0]['neden'] ?? 'Yapay zekâ doğrulama kuralları karşılanmadı.'));
                 $tarihFormatli = date('d.m.Y', strtotime($data['tarih']));
                 $turLabel = $data['tur'] === 'sabah' ? 'Sabah' : 'Akşam';
                 $bildirimDetayi = "{$tarihFormatli} tarihli {$turLabel} bildirimi: " . $data['bitis_km'] . ' KM.';
@@ -6118,6 +6150,10 @@ try {
             } catch (\Throwable $e) {
                 error_log('PWA KM fotoğraf okuma hatası (personel ' . (int) $personel_id . ', araç ' . $arac_id . '): ' . $e->getMessage());
                 if ($e->getCode() === \App\Service\KmBildirimAiKontrolService::SERVIS_KULLANILAMIYOR) {
+                    @session_start();
+                    $_SESSION['km_manuel_izin'][$arac_id] = time();
+                    unset($_SESSION['km_foto_dogrulanan'][$arac_id]);
+                    session_write_close();
                     $logKullanici = (int) ($_SESSION['user_id'] ?? 0);
                     if ($logKullanici > 0) {
                         try {
@@ -6126,7 +6162,7 @@ try {
                             error_log('PWA KM servis hatası logu yazılamadı: ' . $logHatasi->getMessage());
                         }
                     }
-                    response(false, ['servis_hatasi' => true], 'KM okuma servisi şu anda çalışmıyor; sorun fotoğrafınızda değil. Lütfen yöneticinize bildirin ve daha sonra tekrar deneyin.');
+                    response(false, ['servis_hatasi' => true, 'elle_giris' => true], 'KM okuma servisi şu anda çalışmıyor; sorun fotoğrafınızda değil. Göstergedeki KM değerini elle yazabilirsiniz, kayıt yönetici onayına gönderilir.');
                 }
                 response(false, null, 'Fotoğraftan KM okunamadı. Lütfen fotoğrafı yeniden çekiniz.');
             }
