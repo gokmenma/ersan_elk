@@ -291,6 +291,9 @@ $title = "Sayaç Deposu";
 			</ul>
 
 			<div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
+				<span class="dt-soft-loading-label d-none" id="sayacDepoYukleniyor" role="status" aria-live="polite">
+					<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Yükleniyor
+				</span>
 				<div class="segment-control tab-toolbar d-none" data-toolbar-tab="depo" role="group" aria-label="Depo durum filtresi">
 					<input type="radio" class="btn-check" name="sayac-status-filter" id="filter-all" value="" checked>
 					<label class="btn" for="filter-all"><i class="bx bx-list-check"></i> Tümü</label>
@@ -334,7 +337,7 @@ $title = "Sayaç Deposu";
 			<div class="tab-content">
 				<div class="tab-pane fade show active" id="kaskiPane" role="tabpanel" aria-labelledby="kaski-tab">
 					<div class="table-responsive">
-						<table id="kaskiTarihTable" class="table table-bordered table-hover nowrap align-middle w-100 mb-0">
+						<table id="kaskiTarihTable" class="table table-bordered table-hover nowrap align-middle w-100 mb-0" data-dt-loader="off">
 							<thead>
 								<tr>
 									<th class="text-center" style="width: 44px;" data-filter="none"></th>
@@ -351,7 +354,7 @@ $title = "Sayaç Deposu";
 
 				<div class="tab-pane fade" id="depoPane" role="tabpanel" aria-labelledby="depo-tab">
 					<div class="table-responsive">
-						<table id="depoSayacTable" class="table table-bordered table-hover nowrap align-middle w-100 mb-0">
+						<table id="depoSayacTable" class="table table-bordered table-hover nowrap align-middle w-100 mb-0" data-dt-loader="off">
 							<thead>
 								<tr>
 									<th class="text-center" style="width: 44px;" data-filter="none">
@@ -377,7 +380,7 @@ $title = "Sayaç Deposu";
 
 				<div class="tab-pane fade" id="personelPane" role="tabpanel" aria-labelledby="personel-tab">
 					<div class="table-responsive">
-						<table id="sayacPersonelTable" class="table table-bordered table-hover nowrap align-middle w-100 mb-0">
+						<table id="sayacPersonelTable" class="table table-bordered table-hover nowrap align-middle w-100 mb-0" data-dt-loader="off">
 							<thead>
 								<tr>
 									<th class="text-center" style="width: 50px;" data-filter="none">Sıra</th>
@@ -397,7 +400,7 @@ $title = "Sayaç Deposu";
 
 				<div class="tab-pane fade" id="hareketPane" role="tabpanel" aria-labelledby="hareket-tab">
 					<div class="table-responsive">
-						<table id="hareketTable" class="table table-bordered table-hover nowrap align-middle w-100 mb-0">
+						<table id="hareketTable" class="table table-bordered table-hover nowrap align-middle w-100 mb-0" data-dt-loader="off">
 							<thead>
 								<tr>
 									<th class="text-center" style="width: 44px;" data-filter="none">

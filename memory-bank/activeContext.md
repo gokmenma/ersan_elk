@@ -1,12 +1,21 @@
 # Active Context
 
 
+## Demirbaş — Bizim Depo Gerçek Stok Kuralı (2026-12-12)
+- Sorun: Bizim Depo "Tümü" 13.834 kayıt gösteriyordu, gerçekte depoda 1.985 yeni sayaç var. (a) 6.177 takılı sayaç: `tuketimYap()` zimmeti kapatıyor ama `demirbas.kalan_miktar` 1 kalıyor, liste bu alana bakıyordu; satırda "Stok Yok / Personelde" görünüyordu. (b) 5.672 takılı sayaç: veritabanına tek seferlik eklenmiş "Geçmiş İade Kaydı (Otomatik Kurtarıldı)" iade hareketleri (toplam 12.375, kaynak `sistem`, Şubat–Mayıs 2026, kodda/git'te yok) yüzünden "Yeni 1/1" görünüyordu.
+- Kural (kullanıcı onayıyla): sayaç depo kalanı = miktar − zimmet + iade; ancak sayaçta sarf (takılma) varsa "Otomatik Kurtarıldı" iadeleri depoya dönüş sayılmaz. Kayıt silinmedi, yalnız sayma değişti. `DemirbasModel::sayacDepoKalanSql()` (satır bazlı) ve liste için `sayacDepoKalanJoinSql()`/`sayacDepoKalanJoinIfadesi()` (hareketler tek seferde toplanır).
+- Uygulandığı yerler: Bizim Depo listesi ve Yeni filtresi, "Depodaki Yeni" kartı (`sayacDepoYeniAdet()`, artık listeyle aynı sorgu), seri kontrolü (yeni durum `takili`: "Müşteriye takılmış (personel tarih)"), zimmet modalı sayaç araması (`getForSelect` yalnız `type=sayac`). Sonuç: liste = Yeni filtresi = kart = 1.985 (yerel).
+- Performans: `getDatatableList` arama varken toplam ve filtreli sayıyı tek taramada hesaplar (tüm demirbaş listeleri için, sonuçlar önceki sürümle birebir aynı). Kapsayan indekste `kalan_miktar` yerine `miktar` (script güncellendi). Bizim Depo ~0,5 sn, Yeni filtresi 0,92 → 0,48 sn.
+- Açık konu: `tuketimYap()` hâlâ `kalan_miktar` güncellemiyor; başka ekranlar bu alanı kullanırsa aynı yanılgı olabilir.
+
+
 ## Demirbaş — Sayaç Seri Stok Uyarısı (2026-12-12)
 - Müşteri isteği: depoda olmayan seri girilince "Bu seride sayaç stoklarda bulunmamaktadır" uyarısı; seri kontrolü elle çok uzun sürüyordu.
 - Yeni okuma ucu `sayac-seri-kontrol` (`DemirbasModel::getSayacSeriDurumlari()`): her seri için uygun / yok / personelde (ad + zimmet tarihi) / KASKİ'de / hurda / arızalı / pasif / kalan yok döner. Politika: `sql/2026_12_12_sayac_seri_kontrol_policy.sql` (mevcut `demirbas/sayac-deposu` yetkisine bağlı, yeni yetki yok).
 - Personele Zimmetle → Koli/Seri modunda seriler eklendiği anda kontrol edilir; her serinin yanında durum rozeti, altta özet ve "Uygun olmayanları çıkar" düğmesi var; uygunsuz seri varken kayıt engellenir. Tekli sayaç seçim kutusu sonuç bulamazsa aynı uyarıyı yazar.
 - Hata düzeltmesi: `zimmet-ver` koli serilerini hiç işlemiyordu ("0 adet zimmetlendi"). Artık her seriyi sunucuda yeniden doğrulayıp zimmetliyor, atlananları mesajda listeliyor ve `Sayaç Koli Zimmet` sistem logu yazıyor.
 - Bizim Depo'da Seri/Abone No filtresi sonuç vermezse tablonun üstünde uyarı çıkar: seri hiç yoksa "Bu seride sayaç stoklarda bulunmamaktadır.", başka yerdeyse nerede olduğu (örn. personel adı), depoda olup filtreye uymuyorsa bu bilgi.
+- Arama/yükleme sırasında global `dt-loading-overlay` tabloyu (başlığı yarıdan keserek) kapatıyordu; sayaç deposu tabloları `data-dt-loader="off"` ile bundan çıkarıldı, yerine satırları soluklaştıran ve üstte ince çizgi gösteren `.dt-soft-loading` + kart başlığında "Yükleniyor" etiketi kullanılıyor (`ersan.css`).
 
 
 ## Demirbaş — Sayaç Deposu Yeni Tasarım ve Performans (2026-12-12)

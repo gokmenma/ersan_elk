@@ -4,7 +4,7 @@
 
 ALTER TABLE `demirbas`
     ADD INDEX IF NOT EXISTS `idx_demirbas_sayac_depo_kapsayan`
-        (`firma_id`, `kategori_id`, `silinme_tarihi`, `lokasyon`, `durum`, `kalan_miktar`, `demirbas_adi`);
+        (`firma_id`, `kategori_id`, `silinme_tarihi`, `lokasyon`, `durum`, `miktar`, `demirbas_adi`);
 
 ALTER TABLE `demirbas_hareketler`
     ADD INDEX IF NOT EXISTS `idx_dh_demirbas_silinme_tip_miktar`

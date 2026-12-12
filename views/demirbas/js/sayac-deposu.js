@@ -25,10 +25,23 @@ $(function () {
         return $("#sayacDepoTab .nav-link.active").data("tab-key") || "kaski";
     }
 
+    var yuklenenTablolar = {};
+
+    function yukleniyorDurumu(tableId, yukleniyor) {
+        if (yukleniyor) yuklenenTablolar[tableId] = true;
+        else delete yuklenenTablolar[tableId];
+        $("#sayacDepoYukleniyor").toggleClass("d-none", !Object.keys(yuklenenTablolar).length);
+    }
+
     function createTable(selector, options) {
         if ($.fn.DataTable.isDataTable(selector)) {
             return $(selector).DataTable();
         }
+        $(selector).on("processing.dt", function (e, settings, yukleniyor) {
+            if (e.namespace !== "dt") return;
+            $(settings.nTable).parent().toggleClass("dt-soft-loading", !!yukleniyor);
+            yukleniyorDurumu(settings.sTableId, !!yukleniyor);
+        });
         var merged = $.extend(true, {}, getDatatableOptions(), {
             processing: true,
             serverSide: true,
@@ -823,6 +836,7 @@ $(function () {
         uygun: ["success", "bx-check", "Depoda"],
         yok: ["danger", "bx-error-circle", "Stokta yok"],
         personelde: ["warning", "bx-user", "Personelde"],
+        takili: ["secondary", "bx-home-alt", "Takılı"],
         kaski: ["info", "bx-buildings", "KASKİ'de"],
         hurda: ["danger", "bx-recycle", "Hurda"],
         arizali: ["warning", "bx-wrench", "Arızalı"],

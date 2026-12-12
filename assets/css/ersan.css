@@ -285,3 +285,12 @@ html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body table.dataTable tbody tr.table-active > * { background-color: var(--blue-bg) !important; --bs-table-accent-bg: var(--blue-bg) !important; }
 .demirbas-img-thumb { width: 32px; height: 32px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .selection-info-bar.selection-info-bar-warning { background: var(--amber-bg); border-color: var(--amber-badge-bg); color: var(--amber-badge-text); }
+
+/* ===== Tabloyu kapatmayan yükleniyor durumu (data-dt-loader="off" tablolar) ===== */
+.dt-soft-loading { position: relative; }
+.dt-soft-loading > table.dataTable > tbody { opacity: .55; pointer-events: none; transition: opacity .15s ease .15s; }
+.dt-soft-loading::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; z-index: 5; background: linear-gradient(90deg, transparent, var(--theme-primary), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: dtSoftLoadingBar 1s linear infinite; }
+@keyframes dtSoftLoadingBar { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@media (prefers-reduced-motion: reduce) { .dt-soft-loading::before { animation: none; background: var(--theme-primary); opacity: .4; } }
+.dt-soft-loading-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.dt-soft-loading-label.d-none { display: none !important; }

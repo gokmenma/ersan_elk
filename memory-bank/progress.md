@@ -1,6 +1,12 @@
 # Progress
 
 
+## 2026-12-12 — Demirbaş: Bizim Depo Gerçek Stok Kuralı
+- [x] Takılı sayaçlar ve takıldıktan sonraki otomatik iadeler depo stokundan çıkarıldı; liste, Yeni filtresi, özet kartı, seri kontrolü ve modal araması aynı kurala bağlandı (yerelde hepsi 1.985)
+- [x] Bizim Depo dışındaki listeler/aramalar eski sürümle birebir karşılaştırıldı; tarayıcıda doğrulandı
+- [ ] Güncellenen indeks scriptinin canlıya uygulanması, canlıya deploy
+
+
 ## 2026-12-12 — Demirbaş: Sayaç Seri Stok Uyarısı
 - [x] Seri kontrol ucu, koli zimmetinde anlık uyarı ve kayıt engeli, koli zimmetinin sunucuda işlenmesi, Bizim Depo arama uyarısı (curl ve tarayıcıda doğrulandı; test zimmet kaydı geri silindi)
 - [ ] Politika SQL'inin canlıya uygulanması, canlıya deploy

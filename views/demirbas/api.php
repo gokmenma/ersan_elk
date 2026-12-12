@@ -3839,7 +3839,7 @@ if ($action == "sayac-global-summary") {
         $kaskiTeslimTotal = max(0, (int)($res->hurda_kaskiye ?? 0));
 
         // Akışa göre türetilen KPI'lar
-        $yDepoda = max(0, $toplamAlinanYeni - $yPersonelde - $takilan - $kayipYeni);
+        $yDepoda = $Demirbas->sayacDepoYeniAdet();
         
         // Hurda KPI'ları
         $toplamHurda = $takilan;
