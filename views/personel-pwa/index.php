@@ -800,6 +800,19 @@ $pageStatusDark = '#121212';
     <script src="assets/js/pwa-offline-queue.js?v=<?= filemtime(__DIR__ . '/assets/js/pwa-offline-queue.js') ?>"></script>
     <script src="assets/js/pwa-app.js?v=<?= filemtime(__DIR__ . '/assets/js/pwa-app.js') ?>"></script>
     <script src="assets/js/notification-helper.js"></script>
+    <?php
+    $dogumGunuAktif = false;
+    if (!empty($personel->dogum_tarihi) && $personel->dogum_tarihi !== '0000-00-00') {
+        $dogumTs = strtotime((string) $personel->dogum_tarihi);
+        $dogumGunuAktif = $dogumTs !== false && date('m-d', $dogumTs) === date('m-d');
+    }
+    if ($dogumGunuAktif):
+        $dogumAdParcalari = preg_split('/\s+/u', trim((string) ($personel->adi_soyadi ?? '')));
+        $dogumIlkAd = $dogumAdParcalari[0] ?? '';
+        ?>
+        <script>window.PWA_DOGUM_GUNU = <?= json_encode(['aktif' => true, 'tarih' => date('Y-m-d'), 'ad' => $dogumIlkAd], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
+        <script src="assets/js/dogum-gunu.js?v=<?= filemtime(__DIR__ . '/assets/js/dogum-gunu.js') ?>"></script>
+    <?php endif; ?>
     <?php if ($_pwaCanliDestekAktif): ?>
         <script src="assets/js/pwa-chat.js?v=<?= filemtime(__DIR__ . '/assets/js/pwa-chat.js') ?>"></script>
     <?php endif; ?>

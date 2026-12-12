@@ -213,6 +213,12 @@
                         </div>
                     </div>
 
+                    <div class="pwa-field" id="rapor-belgesi-alani" style="display: none;">
+                        <label>Rapor Belgesi (Zorunlu)</label>
+                        <input type="file" name="rapor_belgesi" id="rapor-belgesi-input" class="pwa-input" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf">
+                        <p class="text-[11px] text-slate-500 mt-1.5">JPG, PNG veya PDF · en fazla 5 MB</p>
+                    </div>
+
                     <div class="grid grid-cols-2 gap-3">
                         <div class="pwa-field">
                             <label>Başlangıç Tarihi</label>
@@ -922,9 +928,18 @@
             }
         }
 
+        const raporAlan = document.getElementById('rapor-belgesi-alani');
+        const raporInput = document.getElementById('rapor-belgesi-input');
+        const hastalikMi = Boolean(secilenTur && isHastalikIzinTuru(secilenTur));
+        if (raporAlan && raporInput) {
+            raporAlan.style.display = hastalikMi ? '' : 'none';
+            raporInput.required = hastalikMi;
+            if (!hastalikMi) raporInput.value = '';
+        }
+
         // Hastalık izni bilgilendirmesi
         if (hastalikUyariEl) {
-            if (secilenTur && isHastalikIzinTuru(secilenTur)) {
+            if (hastalikMi) {
                 hastalikUyariEl.style.display = 'block';
                 if (showToast) {
                     Toast.show('Hastalık izni seçtiniz. Rapor olmadan hastalık izni seçilmemelidir.', 'warning');
@@ -1336,17 +1351,22 @@
             return;
         }
 
-        // Hastalık izni seçildiyse sağlık raporu teyidi
         if (secilenIzinTuru && isHastalikIzinTuru(secilenIzinTuru)) {
-            const onay = await Alert.confirm(
-                'Sağlık Raporu Bildirimi',
-                'Hastalık izni talebi için geçerli bir sağlık raporunuz olması zorunludur. Rapor olmadan hastalık izni seçilmemelidir. Geçerli bir sağlık raporunuz var mı?',
-                'Evet, Raporum Var',
-                'Vazgeç'
-            );
-            if (!onay) {
+            const raporDosya = formData.rapor_belgesi;
+            if (!(raporDosya instanceof File) || !raporDosya.name || raporDosya.size <= 0) {
+                Toast.show('Hastalık izni için rapor belgesi yüklemek zorunludur', 'error');
                 return;
             }
+            if (raporDosya.size > 5 * 1024 * 1024) {
+                Toast.show('Rapor belgesi en fazla 5 MB olabilir', 'error');
+                return;
+            }
+            if (!/\.(jpe?g|png|pdf)$/i.test(raporDosya.name)) {
+                Toast.show('Rapor belgesi JPG, PNG veya PDF olmalıdır', 'error');
+                return;
+            }
+        } else {
+            delete formData.rapor_belgesi;
         }
 
         const submitBtn = document.getElementById('izin-submit-btn');

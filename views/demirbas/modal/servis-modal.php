@@ -1,14 +1,8 @@
 <?php
 use App\Helper\Form;
-use App\Model\PersonelModel;
+use App\Model\DemirbasServisModel;
 
-$PersonelModel = new PersonelModel();
-$personeller = $PersonelModel->all();
-
-$personelOptions = [];
-foreach ($personeller as $p) {
-    $personelOptions[$p->id] = $p->adi_soyadi;
-}
+$personelOptions = (new DemirbasServisModel())->personelSecenekleri();
 ?>
 <!-- Servis Kaydı Ekleme/Düzenleme Modal -->
 <div class="modal fade" id="servisModal" tabindex="-1" aria-labelledby="servisModalLabel" aria-hidden="true">

@@ -364,6 +364,7 @@ $(document).ready(function () {
     servisTable = lazyDataTable("#servisTable",
       applyLengthStateSave({
         ...getDatatableOptions(),
+        processing: true,
         serverSide: true,
         ajax: {
           url: zimmetUrl,
@@ -400,6 +401,7 @@ $(document).ready(function () {
           if (json && json.stats) {
             $("#servis_toplam_kayit").text(json.stats.toplam_kayit);
             $("#servis_aktif_sayisi").text(json.stats.aktif_sayisi);
+            $("#servis_biten_sayisi").text(json.stats.biten_sayisi);
             $("#servis_toplam_maliyet").text(json.stats.toplam_maliyet);
           }
 
@@ -413,6 +415,7 @@ $(document).ready(function () {
           if (json && json.stats) {
             $("#servis_toplam_kayit").text(json.stats.toplam_kayit);
             $("#servis_aktif_sayisi").text(json.stats.aktif_sayisi);
+            $("#servis_biten_sayisi").text(json.stats.biten_sayisi);
             $("#servis_toplam_maliyet").text(json.stats.toplam_maliyet);
           }
         },
@@ -3680,6 +3683,7 @@ function loadServisList() {
       if (json.stats) {
         $("#servis_toplam_kayit").text(json.stats.toplam_kayit);
         $("#servis_aktif_sayisi").text(json.stats.aktif_sayisi);
+        $("#servis_biten_sayisi").text(json.stats.biten_sayisi);
         $("#servis_toplam_maliyet").text(json.stats.toplam_maliyet);
         $("#servisStatsRow").removeClass("d-none");
       }

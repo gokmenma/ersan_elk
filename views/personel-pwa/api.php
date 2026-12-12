@@ -1744,6 +1744,26 @@ try {
                 response(false, null, 'Geçerli bir izin türü seçiniz.');
             }
 
+            $hastalikMi = $IzinModel->isSickLeaveType($izinTuru);
+            $raporUzanti = '';
+            if ($hastalikMi) {
+                $raporDosya = $_FILES['rapor_belgesi'] ?? null;
+                if (!$raporDosya || (int) ($raporDosya['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $raporDosya['tmp_name'])) {
+                    response(false, null, 'Hastalık izni için rapor belgesi yüklemeniz zorunludur.');
+                }
+                if ((int) $raporDosya['size'] <= 0 || (int) $raporDosya['size'] > 5 * 1024 * 1024) {
+                    response(false, null, 'Rapor belgesi en fazla 5 MB olabilir.');
+                }
+                $raporFinfo = finfo_open(FILEINFO_MIME_TYPE);
+                $raporMime = (string) finfo_file($raporFinfo, $raporDosya['tmp_name']);
+                finfo_close($raporFinfo);
+                $raporUzantilar = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'application/pdf' => 'pdf'];
+                if (!isset($raporUzantilar[$raporMime])) {
+                    response(false, null, 'Rapor belgesi JPG, PNG veya PDF olmalıdır.');
+                }
+                $raporUzanti = $raporUzantilar[$raporMime];
+            }
+
             $saatlikMi = $IzinModel->isHourlyLeaveType($izinTuru);
             if ($saatlikMi) {
                 if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $baslangic_saati)) {
@@ -1815,6 +1835,19 @@ try {
                 'aciklama' => $aciklama,
                 'olusturma_tarihi' => date('Y-m-d H:i:s')
             ];
+            if ($hastalikMi) {
+                $raporKlasor = dirname(dirname(__DIR__)) . '/uploads/izin_raporlari/';
+                if (!is_dir($raporKlasor) && !mkdir($raporKlasor, 0755, true) && !is_dir($raporKlasor)) {
+                    error_log('Izin rapor klasoru olusturulamadi: ' . $raporKlasor);
+                    response(false, null, 'Rapor belgesi kaydedilemedi.');
+                }
+                $raporDosyaAdi = 'rapor_' . (int) $personel_id . '_' . bin2hex(random_bytes(8)) . '.' . $raporUzanti;
+                if (!move_uploaded_file($raporDosya['tmp_name'], $raporKlasor . $raporDosyaAdi)) {
+                    error_log('Izin rapor dosyasi tasinamadi: ' . $raporDosyaAdi);
+                    response(false, null, 'Rapor belgesi kaydedilemedi.');
+                }
+                $izinKaydi['rapor_belgesi_yolu'] = 'uploads/izin_raporlari/' . $raporDosyaAdi;
+            }
             if ($saatlikMi) {
                 $izinKaydi['baslangic_saati'] = $baslangic_saati . ':00';
                 $izinKaydi['izin_saati'] = $izin_saati;

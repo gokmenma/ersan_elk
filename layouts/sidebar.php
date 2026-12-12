@@ -740,8 +740,9 @@ foreach ($sectionConfig as $sectionGroup => $sectionCfg) {
                 .brand-logo {
                     width: 32px;
                     height: 32px;
-                    background-color: var(--bs-primary) !important;
+                    background-color: transparent !important;
                     border-radius: 8px;
+                    overflow: hidden;
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -749,9 +750,11 @@ foreach ($sectionConfig as $sectionGroup => $sectionCfg) {
                     flex-shrink: 0;
                 }
 
-                .brand-logo i {
-                    width: 18px;
-                    height: 18px;
+                .brand-logo img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                    border-radius: inherit;
                 }
 
                 .brand-info {
@@ -1790,10 +1793,10 @@ foreach ($sectionConfig as $sectionGroup => $sectionCfg) {
 
                     <div class="brand-wrapper">
                         <div class="brand-logo">
-                            <i data-feather="box"></i>
+                            <img src="assets/icons/panel-icon-192.png?v=3" alt="Ersan ELK">
                         </div>
                         <div class="brand-info">
-                            <span class="brand-name">Ersan ELK</span>
+                            <span class="brand-name">ER-SAN Elektrik</span>
                             <span class="brand-sub">Yönetim Paneli</span>
                         </div>
                     </div>

@@ -311,49 +311,39 @@ class DemirbasServisModel extends Model
             }
         }
 
-        // Records Total
-        $countTotalSql = "SELECT COUNT(*) FROM {$this->table} s WHERE s.firma_id = :firma_id AND s.silinme_tarihi IS NULL";
-        $countTotalParams = ['firma_id' => $_SESSION['firma_id']];
+        $tarihDurumSql = "";
+        $tarihParams = [];
         if ($baslangic) {
-            $countTotalSql .= " AND s.servis_tarihi >= :baslangic";
-            $countTotalParams['baslangic'] = $baslangic;
+            $tarihDurumSql .= " AND s.servis_tarihi >= :baslangic";
+            $tarihParams['baslangic'] = $baslangic;
         }
         if ($bitis) {
-            $countTotalSql .= " AND s.servis_tarihi <= :bitis";
-            $countTotalParams['bitis'] = $bitis;
+            $tarihDurumSql .= " AND s.servis_tarihi <= :bitis";
+            $tarihParams['bitis'] = $bitis;
         }
         if ($statusFilter === 'active') {
-            $countTotalSql .= " AND s.iade_tarihi IS NULL";
+            $tarihDurumSql .= " AND s.iade_tarihi IS NULL";
         } elseif ($statusFilter === 'completed') {
-            $countTotalSql .= " AND s.iade_tarihi IS NOT NULL";
+            $tarihDurumSql .= " AND s.iade_tarihi IS NOT NULL";
         }
 
+        $countTotalSql = "SELECT COUNT(*) FROM {$this->table} s WHERE s.firma_id = :firma_id AND s.silinme_tarihi IS NULL" . $tarihDurumSql;
         $stmtTotal = $this->db->prepare($countTotalSql);
-        $stmtTotal->execute($countTotalParams);
+        $stmtTotal->execute(['firma_id' => $_SESSION['firma_id']] + $tarihParams);
         $recordsTotal = (int) $stmtTotal->fetchColumn();
 
-        // Records Filtered
-        $countFilteredSql = "SELECT COUNT(*) FROM {$this->table} s
-                             LEFT JOIN demirbas d ON s.demirbas_id = d.id
-                             LEFT JOIN personel p ON s.teslim_eden_personel_id = p.id
-                             WHERE s.firma_id = :firma_id 
-                               AND s.silinme_tarihi IS NULL";
-        if ($baslangic) {
-            $countFilteredSql .= " AND s.servis_tarihi >= :baslangic";
+        if ($whereSearch === '') {
+            $recordsFiltered = $recordsTotal;
+        } else {
+            $countFilteredSql = "SELECT COUNT(*) FROM {$this->table} s
+                                 LEFT JOIN demirbas d ON s.demirbas_id = d.id
+                                 LEFT JOIN personel p ON s.teslim_eden_personel_id = p.id
+                                 WHERE s.firma_id = :firma_id
+                                   AND s.silinme_tarihi IS NULL" . $tarihDurumSql . $whereSearch;
+            $stmtFiltered = $this->db->prepare($countFilteredSql);
+            $stmtFiltered->execute($params);
+            $recordsFiltered = (int) $stmtFiltered->fetchColumn();
         }
-        if ($bitis) {
-            $countFilteredSql .= " AND s.servis_tarihi <= :bitis";
-        }
-        if ($statusFilter === 'active') {
-            $countFilteredSql .= " AND s.iade_tarihi IS NULL";
-        } elseif ($statusFilter === 'completed') {
-            $countFilteredSql .= " AND s.iade_tarihi IS NOT NULL";
-        }
-        $countFilteredSql .= $whereSearch;
-
-        $stmtFiltered = $this->db->prepare($countFilteredSql);
-        $stmtFiltered->execute($params);
-        $recordsFiltered = (int) $stmtFiltered->fetchColumn();
 
         // Ordering
         $orderMap = [
@@ -391,18 +381,16 @@ class DemirbasServisModel extends Model
      */
     public function getStats($baslangic = null, $bitis = null)
     {
-        $sqlStr = "SELECT 
+        $sqlStr = "SELECT
                     COUNT(*) as toplam_kayit,
-                    SUM(tutar) as toplam_maliyet,
-                    (SELECT COUNT(DISTINCT demirbas_id) FROM {$this->table} WHERE iade_tarihi IS NULL AND silinme_tarihi IS NULL AND firma_id = :firma_id_inner) as servisteki_sayisi
+                    COALESCE(SUM(tutar), 0) as toplam_maliyet,
+                    COUNT(DISTINCT CASE WHEN iade_tarihi IS NULL THEN demirbas_id END) as servisteki_sayisi,
+                    SUM(iade_tarihi IS NOT NULL) as biten_sayisi
                   FROM {$this->table}
                   WHERE firma_id = :firma_id
                   AND silinme_tarihi IS NULL";
 
-        $params = [
-            'firma_id' => $_SESSION['firma_id'],
-            'firma_id_inner' => $_SESSION['firma_id']
-        ];
+        $params = ['firma_id' => $_SESSION['firma_id']];
 
         if ($baslangic) {
             $sqlStr .= " AND servis_tarihi >= :baslangic";
@@ -416,5 +404,16 @@ class DemirbasServisModel extends Model
         $sql = $this->db->prepare($sqlStr);
         $sql->execute($params);
         return $sql->fetch(PDO::FETCH_OBJ);
+    }
+
+    public function personelSecenekleri(): array
+    {
+        $sql = $this->db->prepare("SELECT id, adi_soyadi FROM personel WHERE firma_id = :firma_id AND silinme_tarihi IS NULL ORDER BY adi_soyadi");
+        $sql->execute(['firma_id' => $_SESSION['firma_id']]);
+        $out = [];
+        foreach ($sql->fetchAll(PDO::FETCH_OBJ) as $p) {
+            $out[$p->id] = $p->adi_soyadi;
+        }
+        return $out;
     }
 }

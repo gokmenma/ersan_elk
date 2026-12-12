@@ -103,7 +103,14 @@ if ($permissionPolicy->isReady()) {
     exit;
 }
 
-if (in_array($action, ['demirbas-listesi', 'zimmet-listesi', 'servis-listesi', 'hareket-gecmisi'], true)) {
+if (in_array($action, [
+    'demirbas-listesi', 'zimmet-listesi', 'servis-listesi', 'hareket-gecmisi',
+    'sayac-kaski-tarih-list', 'sayac-kaski-date-details', 'sayac-kaski-ozet', 'sayac-global-summary',
+    'sayac-personel-all-summary', 'sayac-personel-list', 'sayac-personel-summary', 'sayac-personel-history',
+    'sayac-personel-daily-details', 'sayac-depo-hareketleri', 'sayac-depo-hareketleri-grouped',
+    'sayac-depo-hareketleri-detay', 'get-filtered-sayac-ids', 'get-filtered-hareket-ids',
+    'demirbas-ara', 'personel-ara', 'get-unique-values', 'kategori-listesi', 'sayac-seri-kontrol',
+], true)) {
     session_write_close();
 }
 
@@ -139,6 +146,118 @@ function getCategoryIdsByKeywords($db, $firmaId, $keywords)
     }
 
     return array_values(array_unique($ids));
+}
+
+function sayacRozet(string $renk, string $metin): string
+{
+    return '<span class="badge bg-' . $renk . '-subtle text-' . $renk . ' border border-' . $renk . '-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">' . $metin . '</span>';
+}
+
+function sayacAksiyonButonu(string $sinif, string $renk, string $ikon, string $baslik, array $veri = []): string
+{
+    $attrs = '';
+    foreach ($veri as $k => $v) {
+        $attrs .= ' data-' . $k . '="' . htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8') . '"';
+    }
+    return '<button type="button" class="btn btn-subtle-' . $renk . ' table-action-btn ' . $sinif . '" title="' . htmlspecialchars($baslik, ENT_QUOTES, 'UTF-8') . '" aria-label="' . htmlspecialchars($baslik, ENT_QUOTES, 'UTF-8') . '"' . $attrs . '><i class="bx ' . $ikon . '"></i></button>';
+}
+
+function sayacDepoSatiri(object $d): array
+{
+    $e = static fn($v) => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES, 'UTF-8');
+    $encId = Security::encrypt($d->id);
+    $miktar = (isset($d->miktar) && $d->miktar > 0) ? (int) $d->miktar : 1;
+    $kalan = (int) ($d->kalan_miktar ?? 1);
+    $minStok = (int) ($d->minimun_stok_uyari_miktari ?? 0);
+    $isHurda = str_contains(mb_strtolower((string) $d->demirbas_adi, 'UTF-8'), 'hurda');
+
+    if ($isHurda) {
+        $stok = sayacRozet('danger', 'Hurda (' . $kalan . '/' . $miktar . ')');
+    } elseif ($kalan == 0) {
+        $stok = sayacRozet('danger', 'Stok Yok');
+    } elseif ($minStok > 0 && $kalan <= $minStok) {
+        $stok = sayacRozet('danger', 'Stok Azaldı (' . $kalan . '/' . $miktar . ')');
+    } elseif ($kalan < $miktar) {
+        $stok = sayacRozet('warning', $kalan . '/' . $miktar);
+    } else {
+        $stok = sayacRozet('success', $kalan . '/' . $miktar);
+    }
+
+    $durumText = $d->durum ?? 'aktif';
+    if (strtolower($durumText) === 'aktif' && $kalan <= 0) {
+        $durumText = 'personelde';
+    }
+    if ($isHurda) {
+        $durumText = 'hurda';
+    }
+    $durumMap = [
+        'aktif' => ['success', 'Yeni'],
+        'pasif' => ['secondary', 'Pasif'],
+        'arizali' => ['warning', 'Arızalı'],
+        'hurda' => ['danger', 'Hurda'],
+        'personelde' => ['warning', 'Personelde'],
+        'kaskiye teslim edildi' => ['info', "KASKİ'ye İade Edildi"],
+    ];
+    [$durumRenk, $durumEtiket] = $durumMap[strtolower($durumText)] ?? ['secondary', $e($durumText)];
+    $durumBadge = sayacRozet($durumRenk, $durumEtiket);
+
+    $displaySeriNo = $d->seri_no ?? '';
+    $displayAdi = (string) $d->demirbas_adi;
+    $isAbone = false;
+    if (preg_match('/\s*\/\s*Abone(?:\s*No)?[:\s]+(\d+)/i', $displayAdi, $matches)) {
+        if (empty($d->seri_no) || $d->seri_no == '-') {
+            $displaySeriNo = $matches[1];
+            $isAbone = true;
+        }
+        $displayAdi = preg_replace('/\s*\/\s*Abone(?:\s*No)?[:\s]+(\d+)/i', '', $displayAdi);
+    }
+
+    $marka = trim(($d->marka ?? '') . ' ' . ($d->model ?? ''));
+    $markaHtml = $marka !== '' && $marka !== '0 0' ? '<span class="text-nowrap">' . $e($marka) . '</span>' : '<span class="text-secondary">-</span>';
+    $seriEtiket = $isAbone ? '<span class="font-size-12 text-secondary ms-1">(Abone)</span>' : '';
+
+    $resimHtml = '';
+    if (!empty($d->resim_yolu) && file_exists(dirname(__DIR__, 2) . '/' . $d->resim_yolu)) {
+        $resimHtml = '<img src="' . $e($d->resim_yolu) . '" class="demirbas-img-thumb" alt="">';
+    }
+    $adiHtml = '<div class="d-flex align-items-center gap-2">' . $resimHtml . '<span class="fw-medium text-dark">' . $e($displayAdi) . '</span></div>';
+
+    $tarihKaynak = $d->edinme_tarihi ?: $d->kayit_tarihi;
+    $tarih = $tarihKaynak ? date('d.m.Y', strtotime($tarihKaynak)) : '-';
+
+    $aksiyonlar = '';
+    if ($kalan > 0) {
+        $aksiyonlar .= sayacAksiyonButonu('sayac-row-zimmet', 'warning', 'bx-transfer', 'Personele Zimmetle', ['id' => $encId, 'name' => $displayAdi, 'durum' => strtolower($durumText)]);
+        $aksiyonlar .= sayacAksiyonButonu('sayac-row-kaski', 'info', 'bx-buildings', 'Kaskiye Teslim Et', ['id' => $encId, 'name' => $displayAdi]);
+    }
+    $aksiyonlar .= sayacAksiyonButonu('demirbas-gecmis', 'primary', 'bx-history', 'İşlem Geçmişi', ['id' => $encId, 'raw-id' => $d->id, 'name' => $displayAdi]);
+    $aksiyonlar .= sayacAksiyonButonu('sayac-row-sil', 'danger', 'bx-trash', 'Sil', ['id' => $encId, 'name' => $displayAdi]);
+
+    return [
+        "DT_RowId" => "row-" . $encId,
+        "DT_RowData" => [
+            "id" => $encId,
+            "kat-adi" => $d->kategori_adi ?? 'Kategorisiz',
+            "durum" => strtolower($durumText),
+            "bosta" => ($kalan > 0) ? '1' : '0',
+            "zimmetli" => ($kalan < $miktar) ? '1' : '0'
+        ],
+        "checkbox" => '<div class="custom-checkbox-container d-inline-block"><input type="checkbox" class="custom-checkbox-input sayac-select" value="' . $encId . '" id="chk_' . (int) $d->id . '"><label class="custom-checkbox-label" for="chk_' . (int) $d->id . '"></label></div>',
+        "demirbas_adi" => $adiHtml,
+        "marka_model" => $markaHtml,
+        "seri_no" => $displaySeriNo !== '' ? '<span class="text-nowrap">' . $e($displaySeriNo) . $seriEtiket . '</span>' : '-',
+        "stok" => '<span class="text-nowrap">' . $stok . '</span>',
+        "durum" => '<span class="text-nowrap">' . $durumBadge . '</span>',
+        "aciklama" => trim((string) ($d->aciklama ?? '')) !== '' && $d->aciklama !== '0' ? '<span class="font-size-12 text-secondary">' . $e($d->aciklama) . '</span>' : '<span class="text-secondary">-</span>',
+        "tarih" => '<span class="text-nowrap">' . $tarih . '</span>',
+        "islemler" => '<div class="action-btn-group">' . $aksiyonlar . '</div>',
+    ];
+}
+
+function sayacGirisTarihiSql(string $alias = ''): string
+{
+    $p = $alias !== '' ? $alias . '.' : '';
+    return "COALESCE(STR_TO_DATE(NULLIF(NULLIF({$p}edinme_tarihi, ''), '0'), '%d.%m.%Y'), STR_TO_DATE(NULLIF(NULLIF({$p}edinme_tarihi, ''), '0'), '%Y-%m-%d'), DATE({$p}kayit_tarihi))";
 }
 
 function buildInClause($items)
@@ -688,7 +807,9 @@ if ($action == "toplu-kasiye-teslim") {
 if ($action == "get-filtered-sayac-ids") {
     try {
         $tab = $_POST["tab"] ?? 'sayac_bizim_depo';
-        $idsRaw = $Demirbas->getFilteredIds($_POST, $tab);
+        $idsRaw = $tab === 'sayac_bizim_depo'
+            ? $Demirbas->getDatatableIds(array_merge($_POST, ['lokasyon' => 'bizim_depo']), 'sayac')
+            : $Demirbas->getFilteredIds($_POST, $tab);
         $ids = array_map(fn($id) => Security::encrypt($id), $idsRaw);
         jsonResponse("success", "Başarılı", ["ids" => $ids]);
     } catch (Exception $ex) {
@@ -727,6 +848,59 @@ if ($action == "zimmet-ver") {
         $secilenIds = [];
         if ($isTopluSecim && !empty($_POST['secilen_ids'])) {
             $secilenIds = json_decode($_POST['secilen_ids'], true) ?: [];
+        }
+
+        $koliSeriler = $_POST['koli_seriler'] ?? [];
+        if (is_string($koliSeriler)) {
+            $koliSeriler = json_decode($koliSeriler, true) ?: [];
+        }
+        $isKoliMod = ($_POST['koli_mod'] ?? '') === '1' && is_array($koliSeriler) && count($koliSeriler) > 0;
+
+        if ($isKoliMod) {
+            $durumlar = $Demirbas->getSayacSeriDurumlari($koliSeriler);
+            $atlananlar = [];
+            $successCount = 0;
+
+            $Demirbas->db->beginTransaction();
+            foreach ($durumlar as $seri => $d) {
+                if ($d['durum'] !== 'uygun') {
+                    $atlananlar[] = $seri . ' (' . $d['mesaj'] . ')';
+                    continue;
+                }
+                try {
+                    $Zimmet->zimmetVer([
+                        "demirbas_id" => (int) $d['id'],
+                        "personel_id" => $personel_id,
+                        "teslim_miktar" => 1,
+                        "teslim_tarihi" => $tarih,
+                        "aciklama" => $aciklama,
+                        "teslim_eden_id" => $_SESSION['id'] ?? null,
+                        "kaynak" => "manuel"
+                    ]);
+                    $successCount++;
+                } catch (Exception $itemException) {
+                    $atlananlar[] = $seri . ' (' . $itemException->getMessage() . ')';
+                }
+            }
+
+            if ($successCount === 0) {
+                $Demirbas->db->rollBack();
+                jsonResponse("error", "Hiçbir sayaç zimmetlenemedi. Uygun olmayan seriler: " . implode(', ', array_slice($atlananlar, 0, 20)));
+            }
+
+            $Demirbas->db->commit();
+            $SystemLog->logAction(
+                $_SESSION['id'] ?? 0,
+                "Sayaç Koli Zimmet",
+                "Personel #{$personel_id} için seri numarasıyla {$successCount} sayaç zimmetlendi" . (count($atlananlar) ? ", " . count($atlananlar) . " seri atlandı." : "."),
+                SystemLogModel::LEVEL_IMPORTANT
+            );
+
+            $mesaj = "Toplam $successCount adet sayaç personele zimmetlendi.";
+            if (!empty($atlananlar)) {
+                $mesaj .= " Atlanan " . count($atlananlar) . " seri: " . implode(', ', array_slice($atlananlar, 0, 20)) . (count($atlananlar) > 20 ? ' …' : '');
+            }
+            jsonResponse("success", $mesaj, ['zimmetlenen' => $successCount, 'atlanan' => count($atlananlar)]);
         }
 
         $Demirbas->db->beginTransaction();
@@ -924,13 +1098,13 @@ if ($action == "sayac-depo-hareketleri") {
                 "checkbox" => '<div class="form-check d-flex justify-content-center m-0"><input class="form-check-input hareket-select" type="checkbox" value="' . $row->id . '"></div>',
                 "id" => $row->id,
                 "hareket_tipi" => DemirbasHareketModel::getHareketTipiBadge($row->hareket_tipi, $row->aciklama),
-                "demirbas_adi" => $displayDemirbasAdi,
-                "seri_no" => $displaySeriNo ? '<code class="text-dark bg-light px-1 rounded">'.$displaySeriNo.'</code>' : '-',
-                "miktar" => '<span class="fw-bold text-primary">' . (int)$row->miktar . '</span>',
-                "lokasyon_personel" => $row->personel_adi ?: ($row->lokasyon === 'kaski' ? 'Kaski Depo' : 'Bizim Depo'),
+                "demirbas_adi" => htmlspecialchars((string) $displayDemirbasAdi, ENT_QUOTES, 'UTF-8'),
+                "seri_no" => $displaySeriNo ? '<span class="text-nowrap">' . htmlspecialchars((string) $displaySeriNo, ENT_QUOTES, 'UTF-8') . '</span>' : '-',
+                "miktar" => '<span class="fw-semibold">' . (int)$row->miktar . '</span>',
+                "lokasyon_personel" => htmlspecialchars((string) ($row->personel_adi ?: ($row->lokasyon === 'kaski' ? 'Kaski Depo' : 'Bizim Depo')), ENT_QUOTES, 'UTF-8'),
                 "aciklama" => '<small class="text-muted">' . htmlspecialchars($row->aciklama ?? '') . '</small>',
                 "tarih" => date('d.m.Y H:i', strtotime($row->tarih)),
-                "islem" => '<button type="button" class="btn btn-soft-danger btn-sm hareket-sil-btn" data-id="' . $row->id . '" title="Sil"><i class="bx bx-trash"></i></button>',
+                "islem" => '<div class="action-btn-group">' . sayacAksiyonButonu('hareket-sil-btn', 'danger', 'bx-trash', 'Hareketi Sil', ['id' => (int) $row->id]) . '</div>',
             ];
         }
 
@@ -1012,14 +1186,14 @@ if ($action == "sayac-depo-hareketleri-grouped") {
             $data[] = [
                 "checkbox" => "",
                 "id" => '-',
-                "hareket_tipi" => '<span class="fw-bold text-primary"><i class="bx bx-user me-1"></i> ' . $pAdi . '</span>',
-                "demirbas_adi" => '<span class="fw-bold">' . date('d.m.Y', strtotime($row->gun)) . '</span>',
+                "hareket_tipi" => '<span class="fw-medium text-dark"><i class="bx bx-user me-1 text-secondary"></i>' . htmlspecialchars((string) $pAdi, ENT_QUOTES, 'UTF-8') . '</span>',
+                "demirbas_adi" => '<span class="fw-medium text-nowrap">' . date('d.m.Y', strtotime($row->gun)) . '</span>',
                 "seri_no" => '-',
-                "miktar" => '<span class="fw-bold text-primary">' . (int)$row->toplam_miktar . '</span>',
-                "lokasyon_personel" => '<span class="badge bg-soft-info text-info">' . $row->adet . ' İşlem</span>',
+                "miktar" => '<span class="fw-semibold">' . (int)$row->toplam_miktar . '</span>',
+                "lokasyon_personel" => '<span class="badge-group">' . (int) $row->adet . ' İşlem</span>',
                 "aciklama" => '-',
-                "tarih" => $row->gun,
-                "islem" => '<button class="btn btn-sm btn-soft-primary view-details-group"><i class="bx bx-chevron-down"></i> Detaylar</button>',
+                "tarih" => '<span class="text-nowrap">' . date('d.m.Y', strtotime($row->gun)) . '</span>',
+                "islem" => '<div class="action-btn-group"><button type="button" class="btn btn-subtle-primary table-action-btn view-details-group" title="Detayları Göster" aria-label="Detayları Göster"><i class="bx bx-chevron-down"></i></button></div>',
                 "DT_RowClass" => "group-row",
                 "gun" => $row->gun,
                 "personel_id" => $row->personel_id
@@ -1082,8 +1256,8 @@ if ($action == "sayac-depo-hareketleri-detay") {
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_OBJ);
 
-        $html = '<div class="p-2 bg-light border-top border-bottom"><table class="table table-sm table-hover mb-0 bg-white shadow-sm rounded">';
-        $html .= '<thead class="table-dark"><tr>
+        $html = '<div class="p-2 bg-light border-top border-bottom"><table class="table table-sm table-bordered table-hover align-middle mb-0 bg-white">';
+        $html .= '<thead class="table-light"><tr>
                  <th class="text-center" style="width:30px"><i class="bx bx-check-square"></i></th>
                  <th style="width:60px">ID</th>
                  <th style="width:120px">İşlem</th>
@@ -1112,15 +1286,13 @@ if ($action == "sayac-depo-hareketleri-detay") {
             $html .= '<td class="text-center"><div class="form-check d-flex justify-content-center m-0"><input class="form-check-input hareket-select" type="checkbox" value="' . $row->id . '"></div></td>';
             $html .= '<td>'.$row->id.'</td>';
             $html .= '<td>'.$tipBadge.'</td>';
-            $html .= '<td>'.htmlspecialchars($displayDemirbasAdi).'</td>';
-            $html .= '<td>'.($displaySeriNo ? '<code class="text-dark bg-light px-1">'.$displaySeriNo.'</code>' : '-').'</td>';
+            $html .= '<td>'.htmlspecialchars((string) $displayDemirbasAdi, ENT_QUOTES, 'UTF-8').'</td>';
+            $html .= '<td class="text-nowrap">'.($displaySeriNo ? htmlspecialchars((string) $displaySeriNo, ENT_QUOTES, 'UTF-8') : '-').'</td>';
                         $html .= '<td class="text-center fw-bold text-primary">'.(int)$row->miktar.'</td>';
-            $html .= '<td>'.$lokP.'</td>';
+            $html .= '<td>'.htmlspecialchars((string) $lokP, ENT_QUOTES, 'UTF-8').'</td>';
                         $html .= '<td><small class="text-muted">'.htmlspecialchars($row->aciklama ?? '').'</small></td>';
             $html .= '<td class="text-center">'.date('H:i', strtotime($row->tarih)).'</td>';
-            $html .= '<td class="text-center">
-                        <button class="btn btn-sm btn-soft-danger hareket-sil-btn" data-id="'.$row->id.'" title="Sil"><i class="bx bx-trash"></i></button>
-                      </td>';
+            $html .= '<td class="text-center"><div class="action-btn-group">' . sayacAksiyonButonu('hareket-sil-btn', 'danger', 'bx-trash', 'Hareketi Sil', ['id' => (int) $row->id]) . '</div></td>';
             $html .= '</tr>';
         }
         $html .= '</tbody></table></div>';
@@ -1180,7 +1352,9 @@ if ($action == "bulk-demirbas-sil") {
 
     if ($allFiltered === 1) {
         $tab = $_POST["tab"] ?? 'demirbas';
-        $idsRaw = $Demirbas->getFilteredIds($_POST, $tab);
+        $idsRaw = $tab === 'sayac_bizim_depo'
+            ? $Demirbas->getDatatableIds(array_merge($_POST, ['lokasyon' => 'bizim_depo']), 'sayac')
+            : $Demirbas->getFilteredIds($_POST, $tab);
         // Delete metodu encrypted id beklediği için encrypt edelim
         $ids = array_map(fn($id) => Security::encrypt($id), $idsRaw);
     }
@@ -1406,11 +1580,16 @@ if ($action == "demirbas-listesi") {
         $result = $Demirbas->getDatatableList($_POST, $tab);
         $start = intval($_POST['start'] ?? 0);
 
+        $isSayacDepo = ($tab === 'sayac' && ($_POST['lokasyon'] ?? '') === 'bizim_depo');
+
         $data = [];
         foreach ($result['data'] as $d) {
             $start++;
-            $rowHtml = $Demirbas->getTableRow($d->id);
-            if (!empty($rowHtml)) {
+            if ($isSayacDepo) {
+                $data[] = sayacDepoSatiri($d);
+                continue;
+            }
+            if (!empty($d->id)) {
                 // DOM Parsing just to extract td contents cleanly is overkill
                 // Let's implement it better: we just return data arrays and datatable renders it,
                 // OR we can just return what we expect. Let's return the columns directly.
@@ -1925,6 +2104,31 @@ if ($action == "toplu-aparat-zimmet-kaydet") {
 }
 
 // Koli Kontrol (Zimmet Modalı İçin)
+if ($action == "sayac-seri-kontrol") {
+    try {
+        $seriler = $_POST['seriler'] ?? [];
+        if (is_string($seriler)) {
+            $seriler = json_decode($seriler, true) ?: [];
+        }
+        if (!is_array($seriler) || empty($seriler)) {
+            jsonResponse("error", "Kontrol edilecek seri numarası bulunamadı.");
+        }
+
+        $durumlar = $Demirbas->getSayacSeriDurumlari($seriler);
+        $ozet = ['uygun' => 0, 'uygunsuz' => 0];
+        $veri = [];
+        foreach ($durumlar as $seri => $d) {
+            $d['durum'] === 'uygun' ? $ozet['uygun']++ : $ozet['uygunsuz']++;
+            $veri[] = ['seri' => (string) $seri, 'durum' => $d['durum'], 'mesaj' => $d['mesaj']];
+        }
+
+        jsonResponse("success", "Kontrol tamamlandı.", ['data' => $veri, 'ozet' => $ozet]);
+    } catch (Exception $ex) {
+        error_log('sayac-seri-kontrol: ' . $ex->getMessage());
+        jsonResponse("error", "Seri kontrolü yapılamadı.");
+    }
+}
+
 if ($action == "koli-kontrol") {
     try {
         $seriler = json_decode($_POST["seriler"] ?? "[]", true);
@@ -3430,7 +3634,8 @@ if ($action == "sayac-kaski-date-details") {
                                                         LOWER(COALESCE(h.aciklama, '')) LIKE '%kask%'
                                                         OR (LOWER(COALESCE(d.durum,'')) = 'kaskiye teslim edildi' AND DATE(d.kaskiye_teslim_tarihi) = ?)
                                                     )
-                                        ORDER BY h.id ASC";
+                                        ORDER BY h.id ASC
+                                        LIMIT 501";
                         $params = array_merge([$firmaId], $catIds, [$tarih, $tarih]);
                 } else {
                         $sql = "SELECT d.id, d.demirbas_adi, d.seri_no, u.adi_soyadi as islem_yapan_adi, d.aciklama
@@ -3439,10 +3644,11 @@ if ($action == "sayac-kaski-date-details") {
                                         WHERE d.firma_id = ?
                                             AND d.kategori_id IN ($in)
                                             AND d.silinme_tarihi IS NULL
-                                            AND DATE(COALESCE(d.edinme_tarihi, d.kayit_tarihi)) = ?
+                                            AND " . sayacGirisTarihiSql('d') . " = ?
                                             AND LOWER(COALESCE(d.durum,'')) NOT LIKE '%hurda%'
                                             AND LOWER(COALESCE(d.demirbas_adi,'')) NOT LIKE '%hurda%'
-                                        ORDER BY d.id ASC";
+                                        ORDER BY d.id ASC
+                                        LIMIT 501";
                         $params = array_merge([$firmaId], $catIds, [$tarih]);
                 }
 
@@ -3450,12 +3656,20 @@ if ($action == "sayac-kaski-date-details") {
                 $stmt->execute($params);
                 $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        $html = '<div class="p-3 bg-light rounded"><table class="table table-sm table-bordered mb-0 bg-white shadow-sm">
-                    <thead class="table-dark">
-                        <tr class="small text-uppercase">
-                            <th class="text-center" style="width: 50px;">ID</th>
+        $sinirAsildi = count($rows) > 500;
+        if ($sinirAsildi) {
+            $rows = array_slice($rows, 0, 500);
+        }
+        $e = static fn($v) => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES, 'UTF-8');
+
+        $html = '<div class="p-3 bg-light rounded">'
+            . ($sinirAsildi ? '<div class="font-size-12 text-secondary mb-2"><i class="bx bx-info-circle me-1"></i>Bu tarihteki kayıtların ilk 500 tanesi gösteriliyor; tamamı için Excel\'e aktarın.</div>' : '')
+            . '<table class="table table-sm table-bordered align-middle mb-0 bg-white">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 70px;">ID</th>
                             <th>Sayaç Adı</th>
-                            <th class="text-center">Abone No</th>
+                            <th>Seri / Abone No</th>
                             <th>İşlem Yapan</th>
                             <th>Açıklama</th>
                         </tr>
@@ -3477,12 +3691,13 @@ if ($action == "sayac-kaski-date-details") {
                     $displayDemirbasAdi = preg_replace('/\s*\/\s*Abone(?:\s*No)?[:\s]+(\d+)/i', '', $displayDemirbasAdi);
                 }
 
-                $html .= '<tr class="small">
-                            <td class="text-center">'.$r['id'].'</td>
-                            <td class="fw-bold">'.$displayDemirbasAdi.'</td>
-                            <td class="text-center"><code class="text-danger fw-bold" style="font-size: 1.2rem;">'.($displaySeriNo ?: '-').'</code></td>
-                            <td>'.($r['islem_yapan_adi'] ?: 'Sistem').'</td>
-                            <td>'.$r['aciklama'].'</td>
+                $aciklama = trim((string) ($r['aciklama'] ?? ''));
+                $html .= '<tr>
+                            <td class="text-center">' . (int) $r['id'] . '</td>
+                            <td class="fw-medium">' . $e($displayDemirbasAdi) . '</td>
+                            <td class="text-nowrap">' . ($displaySeriNo ? $e($displaySeriNo) : '-') . '</td>
+                            <td>' . ($r['islem_yapan_adi'] ? $e($r['islem_yapan_adi']) : 'Sistem') . '</td>
+                            <td class="font-size-12 text-secondary">' . ($aciklama !== '' && $aciklama !== '0' ? $e($aciklama) : '-') . '</td>
                           </tr>';
             }
         }
@@ -3517,7 +3732,6 @@ if ($action == "sayac-global-summary") {
 
         $sqlStats = $Demirbas->db->prepare("
             SELECT
-                -- KASKI'den alınan yeni sayaç adedi
                 (SELECT COUNT(d1.id)
                  FROM demirbas d1
                  WHERE d1.kategori_id IN ($inStr)
@@ -3526,81 +3740,6 @@ if ($action == "sayac-global-summary") {
                    AND LOWER(COALESCE(d1.durum, '')) NOT LIKE '%hurda%'
                    AND LOWER(COALESCE(d1.demirbas_adi, '')) NOT LIKE '%hurda%') as toplam_alinan,
 
-                -- Personelde kalan yeni sayaç = zimmet - personel sarf - kayıp - depoya iade
-                (SELECT
-                    COALESCE(SUM(CASE WHEN h2.hareket_tipi = 'zimmet' THEN h2.miktar ELSE 0 END), 0)
-                    - COALESCE(SUM(CASE WHEN h2.hareket_tipi = 'sarf' THEN h2.miktar ELSE 0 END), 0)
-                    - COALESCE(SUM(CASE WHEN h2.hareket_tipi = 'kayip' THEN h2.miktar ELSE 0 END), 0)
-                    - COALESCE(SUM(CASE WHEN h2.hareket_tipi = 'iade' AND h2.aciklama LIKE '[DEPO_IADE]%' THEN h2.miktar ELSE 0 END), 0)
-                 FROM demirbas_hareketler h2
-                 INNER JOIN demirbas d2 ON d2.id = h2.demirbas_id
-                 WHERE d2.kategori_id IN ($inStr)
-                   AND d2.firma_id = ?
-                   AND h2.silinme_tarihi IS NULL
-                   AND h2.personel_id IS NOT NULL
-                   AND LOWER(COALESCE(d2.durum, '')) NOT LIKE '%hurda%'
-                   AND LOWER(COALESCE(d2.demirbas_adi, '')) NOT LIKE '%hurda%') as yeni_personelde,
-
-                -- Takılan yeni sayaç (yalnızca personel kaynaklı sarf)
-                (SELECT COALESCE(SUM(h3.miktar), 0)
-                 FROM demirbas_hareketler h3
-                 INNER JOIN demirbas d3 ON d3.id = h3.demirbas_id
-                 WHERE d3.kategori_id IN ($inStr)
-                   AND d3.firma_id = ?
-                   AND h3.silinme_tarihi IS NULL
-                   AND h3.hareket_tipi = 'sarf'
-                                     AND h3.personel_id IS NOT NULL
-                                     AND LOWER(COALESCE(h3.aciklama, '')) NOT LIKE '%kask%'
-                                     AND LOWER(COALESCE(d3.durum, '')) <> 'kaskiye teslim edildi') as takilan,
-
-                -- Personeldeki yeni sayaç kayıp
-                (SELECT COALESCE(SUM(h4.miktar), 0)
-                 FROM demirbas_hareketler h4
-                 INNER JOIN demirbas d4 ON d4.id = h4.demirbas_id
-                 WHERE d4.kategori_id IN ($inStr)
-                   AND d4.firma_id = ?
-                   AND h4.silinme_tarihi IS NULL
-                   AND h4.hareket_tipi = 'kayip'
-                   AND h4.personel_id IS NOT NULL
-                   AND LOWER(COALESCE(d4.durum, '')) NOT LIKE '%hurda%'
-                   AND LOWER(COALESCE(d4.demirbas_adi, '')) NOT LIKE '%hurda%') as kayip_yeni,
-
-                     -- Personelden depoya alınan hurda
-                (SELECT COALESCE(SUM(h5.miktar), 0)
-                 FROM demirbas_hareketler h5
-                 INNER JOIN demirbas d5 ON d5.id = h5.demirbas_id
-                 WHERE d5.kategori_id IN ($inStr)
-                   AND d5.firma_id = ?
-                   AND h5.silinme_tarihi IS NULL
-                   AND h5.hareket_tipi = 'iade'
-                   AND h5.personel_id IS NOT NULL
-                    AND (
-                        LOWER(COALESCE(d5.durum, '')) LIKE '%hurda%'
-                        OR LOWER(COALESCE(d5.demirbas_adi, '')) LIKE '%hurda%'
-                        OR LOWER(COALESCE(h5.aciklama, '')) LIKE '%hurda%'
-                    )
-                    AND (h5.aciklama IS NULL OR h5.aciklama NOT LIKE '[DEPO_IADE]%')) as hurda_depoya_alinan,
-
-                 -- KASKI'ye teslim edilen toplam hurda
-                (SELECT COALESCE(SUM(h6.miktar), 0)
-                 FROM demirbas_hareketler h6
-                 INNER JOIN demirbas d6 ON d6.id = h6.demirbas_id
-                 WHERE d6.kategori_id IN ($inStr)
-                   AND d6.firma_id = ?
-                   AND h6.silinme_tarihi IS NULL
-                   AND h6.hareket_tipi = 'sarf'
-                    AND (
-                        LOWER(COALESCE(d6.durum, '')) LIKE '%hurda%'
-                        OR LOWER(COALESCE(d6.demirbas_adi, '')) LIKE '%hurda%'
-                        OR LOWER(COALESCE(h6.aciklama, '')) LIKE '%hurda%'
-                    )
-                   AND (
-                        LOWER(COALESCE(h6.aciklama, '')) LIKE '%kask%'
-                        OR d6.lokasyon = 'kaski'
-                        OR LOWER(COALESCE(d6.durum, '')) = 'kaskiye teslim edildi'
-                   )) as hurda_kaskiye,
-
-                 -- Bizim depoda fiilen bekleyen hurda (tablo ile aynı koşullar)
                 (SELECT COALESCE(SUM(GREATEST(
                     d7.miktar
                     - COALESCE((SELECT SUM(hz.miktar) FROM demirbas_hareketler hz WHERE hz.demirbas_id = d7.id AND hz.hareket_tipi = 'zimmet' AND hz.silinme_tarihi IS NULL), 0)
@@ -3619,6 +3758,7 @@ if ($action == "sayac-global-summary") {
                    AND NOT EXISTS (
                        SELECT 1 FROM demirbas_hareketler h8
                        WHERE h8.demirbas_id = d7.id AND h8.silinme_tarihi IS NULL
+                       AND h8.aciklama LIKE '%kask%'
                        AND (h8.aciklama LIKE '%KASKİ%' OR h8.aciklama LIKE '%KASKI%' OR h8.aciklama LIKE '%kaskiye%' OR h8.aciklama LIKE '%Kaskiye%')
                    )
                    AND EXISTS (
@@ -3626,10 +3766,68 @@ if ($action == "sayac-global-summary") {
                        WHERE h9.demirbas_id = d7.id AND h9.silinme_tarihi IS NULL
                        AND h9.hareket_tipi = 'iade' AND h9.personel_id IS NOT NULL
                    )
-                ) as hurda_depoda_stok
+                ) as hurda_depoda_stok,
+
+                ha.yeni_personelde,
+                ha.takilan,
+                ha.kayip_yeni,
+                ha.hurda_depoya_alinan,
+                ha.hurda_kaskiye
+            FROM (
+                SELECT
+                    COALESCE(SUM(CASE WHEN h.personel_id IS NOT NULL
+                            AND LOWER(COALESCE(d.durum, '')) NOT LIKE '%hurda%'
+                            AND LOWER(COALESCE(d.demirbas_adi, '')) NOT LIKE '%hurda%'
+                        THEN (CASE
+                            WHEN h.hareket_tipi = 'zimmet' THEN h.miktar
+                            WHEN h.hareket_tipi IN ('sarf', 'kayip') THEN -h.miktar
+                            WHEN h.hareket_tipi = 'iade' AND h.aciklama LIKE '[DEPO_IADE]%' THEN -h.miktar
+                            ELSE 0 END)
+                        ELSE 0 END), 0) as yeni_personelde,
+
+                    COALESCE(SUM(CASE WHEN h.hareket_tipi = 'sarf'
+                            AND h.personel_id IS NOT NULL
+                            AND LOWER(COALESCE(h.aciklama, '')) NOT LIKE '%kask%'
+                            AND LOWER(COALESCE(d.durum, '')) <> 'kaskiye teslim edildi'
+                        THEN h.miktar ELSE 0 END), 0) as takilan,
+
+                    COALESCE(SUM(CASE WHEN h.hareket_tipi = 'kayip'
+                            AND h.personel_id IS NOT NULL
+                            AND LOWER(COALESCE(d.durum, '')) NOT LIKE '%hurda%'
+                            AND LOWER(COALESCE(d.demirbas_adi, '')) NOT LIKE '%hurda%'
+                        THEN h.miktar ELSE 0 END), 0) as kayip_yeni,
+
+                    COALESCE(SUM(CASE WHEN h.hareket_tipi = 'iade'
+                            AND h.personel_id IS NOT NULL
+                            AND (
+                                LOWER(COALESCE(d.durum, '')) LIKE '%hurda%'
+                                OR LOWER(COALESCE(d.demirbas_adi, '')) LIKE '%hurda%'
+                                OR LOWER(COALESCE(h.aciklama, '')) LIKE '%hurda%'
+                            )
+                            AND (h.aciklama IS NULL OR h.aciklama NOT LIKE '[DEPO_IADE]%')
+                        THEN h.miktar ELSE 0 END), 0) as hurda_depoya_alinan,
+
+                    COALESCE(SUM(CASE WHEN h.hareket_tipi = 'sarf'
+                            AND (
+                                LOWER(COALESCE(d.durum, '')) LIKE '%hurda%'
+                                OR LOWER(COALESCE(d.demirbas_adi, '')) LIKE '%hurda%'
+                                OR LOWER(COALESCE(h.aciklama, '')) LIKE '%hurda%'
+                            )
+                            AND (
+                                LOWER(COALESCE(h.aciklama, '')) LIKE '%kask%'
+                                OR d.lokasyon = 'kaski'
+                                OR LOWER(COALESCE(d.durum, '')) = 'kaskiye teslim edildi'
+                            )
+                        THEN h.miktar ELSE 0 END), 0) as hurda_kaskiye
+                FROM demirbas_hareketler h
+                INNER JOIN demirbas d ON d.id = h.demirbas_id
+                WHERE d.kategori_id IN ($inStr)
+                  AND d.firma_id = ?
+                  AND h.silinme_tarihi IS NULL
+            ) ha
         ");
 
-        $sqlStats->execute([$firmaId, $firmaId, $firmaId, $firmaId, $firmaId, $firmaId, $firmaId]);
+        $sqlStats->execute([$firmaId, $firmaId, $firmaId]);
         $res = $sqlStats->fetch(PDO::FETCH_OBJ);
 
         $toplamAlinanYeni = max(0, (int)($res->toplam_alinan ?? 0));
@@ -3701,12 +3899,9 @@ if ($action == "sayac-kaski-ozet") {
                         OR d4.lokasyon = 'kaski'
                         OR LOWER(COALESCE(d4.durum, '')) = 'kaskiye teslim edildi'
                    )) as kaski_teslim
-
-            FROM demirbas d
-            WHERE d.kategori_id IN ($inStr) AND d.firma_id = ? AND d.silinme_tarihi IS NULL
         ");
 
-        $sqlStats->execute([$firmaId, $firmaId, $firmaId]);
+        $sqlStats->execute([$firmaId, $firmaId]);
         $res = $sqlStats->fetch(PDO::FETCH_OBJ);
 
         $kaskiTeslimCount = (int)$res->kaski_teslim;
@@ -3740,12 +3935,12 @@ if ($action == "sayac-kaski-tarih-list") {
         $in = buildInClause($catIds);
 
         $unionSql = "
-            SELECT DATE(COALESCE(edinme_tarihi, kayit_tarihi)) as tarih, 'Yeni Sayaç Girişi' as islem_tipi, COUNT(id) as adet, 'gelen' as yon
+            SELECT " . sayacGirisTarihiSql() . " as tarih, 'Yeni Sayaç Girişi' as islem_tipi, COUNT(id) as adet, 'gelen' as yon
             FROM demirbas
                         WHERE kategori_id IN ($in) AND firma_id = ? AND silinme_tarihi IS NULL
                             AND LOWER(COALESCE(durum,'')) NOT LIKE '%hurda%'
                             AND LOWER(COALESCE(demirbas_adi,'')) NOT LIKE '%hurda%'
-            GROUP BY DATE(COALESCE(edinme_tarihi, kayit_tarihi))
+            GROUP BY " . sayacGirisTarihiSql() . "
 
             UNION ALL
 
@@ -3770,25 +3965,17 @@ if ($action == "sayac-kaski-tarih-list") {
         }
 
         if (!empty($columns) && is_array($columns)) {
-            foreach ($columns as $colIdx => $col) {
-                $value = trim((string) ($col['search']['value'] ?? ''));
-                if ($value === '') {
-                    continue;
-                }
-
-                if ($colIdx == 0) {
-                    $wrapWhere .= ($wrapWhere === '' ? ' WHERE ' : ' AND ') . "DATE_FORMAT(sub.tarih, '%d.%m.%Y') LIKE ?";
-                    $wrapParams[] = '%' . $value . '%';
-                } elseif ($colIdx == 1) {
-                    $wrapWhere .= ($wrapWhere === '' ? ' WHERE ' : ' AND ') . "sub.islem_tipi LIKE ?";
-                    $wrapParams[] = '%' . $value . '%';
-                } elseif ($colIdx == 2) {
-                    $wrapWhere .= ($wrapWhere === '' ? ' WHERE ' : ' AND ') . "sub.yon LIKE ?";
-                    $wrapParams[] = '%' . $value . '%';
-                } elseif ($colIdx == 3) {
-                    $wrapWhere .= ($wrapWhere === '' ? ' WHERE ' : ' AND ') . "CAST(sub.adet AS CHAR) LIKE ?";
-                    $wrapParams[] = '%' . $value . '%';
-                }
+            $kolonSql = '';
+            $kolonParams = [];
+            applyColumnSearchConditions($columns, [
+                1 => ['field' => 'sub.tarih', 'type' => 'date'],
+                2 => ['field' => 'sub.islem_tipi', 'type' => 'string'],
+                3 => ['field' => "(CASE WHEN sub.yon = 'gelen' THEN 'Giriş' ELSE 'Çıkış' END)", 'type' => 'string'],
+                4 => ['field' => 'sub.adet', 'type' => 'number'],
+            ], $kolonParams, $kolonSql);
+            if ($kolonSql !== '') {
+                $wrapWhere = ($wrapWhere === '' ? ' WHERE 1=1' : ' WHERE (' . substr($wrapWhere, 7) . ')') . $kolonSql;
+                $wrapParams = array_merge($wrapParams, $kolonParams);
             }
         }
 
@@ -3803,15 +3990,15 @@ if ($action == "sayac-kaski-tarih-list") {
         $data = [];
         foreach ($rows as $r) {
             $yonBadge = $r->yon === 'gelen'
-                ? '<span class="badge" style="background:#10b981;color:#fff;padding:4px 10px;border-radius:50px;font-weight:600;font-size:11px;"><i class="bx bx-down-arrow-alt me-1"></i>Giriş</span>'
-                : '<span class="badge" style="background:#ef4444;color:#fff;padding:4px 10px;border-radius:50px;font-weight:600;font-size:11px;"><i class="bx bx-up-arrow-alt me-1"></i>Çıkış</span>';
+                ? sayacRozet('success', '<i class="bx bx-down-arrow-alt me-1"></i>Giriş')
+                : sayacRozet('danger', '<i class="bx bx-up-arrow-alt me-1"></i>Çıkış');
             $data[] = [
-                'tarih' => Date::dmY($r->tarih),
+                'tarih' => '<span class="text-nowrap fw-medium">' . Date::dmY($r->tarih) . '</span>',
                 'islem_tarih_raw' => $r->tarih,
                 'islem_tipi_raw' => $r->islem_tipi,
-                'islem_tipi' => $r->islem_tipi,
-                'yon' => $yonBadge,
-                'adet' => '<span class="fw-bold">' . (int)$r->adet . '</span>'
+                'islem_tipi' => htmlspecialchars((string) $r->islem_tipi, ENT_QUOTES, 'UTF-8'),
+                'yon' => '<span class="text-nowrap">' . $yonBadge . '</span>',
+                'adet' => '<span class="fw-semibold">' . (int)$r->adet . '</span>'
             ];
         }
 
@@ -3915,123 +4102,120 @@ if ($action == "sayac-personel-list") {
     try {
         $firmaId = (int) ($_SESSION['firma_id'] ?? 0);
         $draw = (int) ($_POST['draw'] ?? 1);
-        $start = (int) ($_POST['start'] ?? 0);
+        $start = max(0, (int) ($_POST['start'] ?? 0));
         $length = (int) ($_POST['length'] ?? 25);
         $search = trim($_POST['search']['value'] ?? '');
+        $columns = $_POST['columns'] ?? [];
 
-        $where = " WHERE h.silinme_tarihi IS NULL 
-                     AND h.personel_id IS NOT NULL 
-                     AND d.firma_id = ? 
-                     AND (LOWER(k.tur_adi) LIKE '%sayaç%' OR LOWER(k.tur_adi) LIKE '%sayac%')
-                     AND NOT (
-                        h.hareket_tipi = 'sarf'
-                        AND (
-                            LOWER(COALESCE(h.aciklama, '')) LIKE '%kask%'
-                            OR LOWER(COALESCE(d.durum, '')) = 'kaskiye teslim edildi'
-                        )
-                     ) ";
-        
-        $params = [$firmaId];
+        $yeniKosul = "LOWER(COALESCE(d.durum, '')) NOT LIKE '%hurda%' AND LOWER(COALESCE(d.demirbas_adi, '')) NOT LIKE '%hurda%'";
+        $hurdaKosul = "(LOWER(COALESCE(d.durum, '')) LIKE '%hurda%' OR LOWER(COALESCE(d.demirbas_adi, '')) LIKE '%hurda%')";
+        $kaskiDisi = "LOWER(COALESCE(h.aciklama, '')) NOT LIKE '%kask%'";
 
-        if ($search !== '') {
-            $where .= " AND p.adi_soyadi LIKE ? ";
-            $params[] = '%' . $search . '%';
-        }
-
-        // Toplam benzersiz personel sayısı
-        $sqlCount = $Demirbas->db->prepare(" 
-            SELECT COUNT(DISTINCT h.personel_id)
-            FROM demirbas_hareketler h
-            INNER JOIN demirbas d ON d.id = h.demirbas_id
-            INNER JOIN tanimlamalar k ON d.kategori_id = k.id AND k.grup = 'demirbas_kategorisi'
-            LEFT JOIN personel p ON p.id = h.personel_id
-            $where
-        ");
-        $sqlCount->execute($params);
-        $filtered = (int) $sqlCount->fetchColumn();
-
-        // Personel bazlı gruplama
-        $sql = $Demirbas->db->prepare(" 
+        $ozetSql = "
             SELECT
                 h.personel_id,
-                COALESCE(p.adi_soyadi, CONCAT('Personel #', h.personel_id)) as personel_adi,
-                COALESCE(SUM(CASE WHEN h.hareket_tipi = 'zimmet'
-                    AND LOWER(COALESCE(d.durum, '')) NOT LIKE '%hurda%'
-                    AND LOWER(COALESCE(d.demirbas_adi, '')) NOT LIKE '%hurda%'
-                    THEN h.miktar ELSE 0 END), 0) as aldigi_yeni,
-                COALESCE(SUM(CASE WHEN h.hareket_tipi = 'sarf'
-                    AND LOWER(COALESCE(d.durum, '')) NOT LIKE '%hurda%'
-                    AND LOWER(COALESCE(d.demirbas_adi, '')) NOT LIKE '%hurda%'
-                    AND LOWER(COALESCE(h.aciklama, '')) NOT LIKE '%kask%'
-                    THEN h.miktar ELSE 0 END), 0) as taktigi,
-                COALESCE(SUM(CASE WHEN h.hareket_tipi = 'zimmet'
-                    AND LOWER(COALESCE(d.durum, '')) NOT LIKE '%hurda%'
-                    AND LOWER(COALESCE(d.demirbas_adi, '')) NOT LIKE '%hurda%'
-                    THEN h.miktar ELSE 0 END), 0)
-                - COALESCE(SUM(CASE WHEN h.hareket_tipi = 'sarf'
-                    AND LOWER(COALESCE(d.durum, '')) NOT LIKE '%hurda%'
-                    AND LOWER(COALESCE(d.demirbas_adi, '')) NOT LIKE '%hurda%'
-                    AND LOWER(COALESCE(h.aciklama, '')) NOT LIKE '%kask%'
-                    THEN h.miktar ELSE 0 END), 0)
-                - COALESCE(SUM(CASE WHEN h.hareket_tipi = 'kayip'
-                    AND LOWER(COALESCE(d.durum, '')) NOT LIKE '%hurda%'
-                    AND LOWER(COALESCE(d.demirbas_adi, '')) NOT LIKE '%hurda%'
-                    THEN h.miktar ELSE 0 END), 0)
-                - COALESCE(SUM(CASE WHEN h.hareket_tipi = 'iade' AND h.aciklama LIKE '[DEPO_IADE]%' THEN h.miktar ELSE 0 END), 0) as elinde_yeni,
-                COALESCE(SUM(CASE WHEN h.hareket_tipi = 'sarf'
-                    AND LOWER(COALESCE(d.durum, '')) NOT LIKE '%hurda%'
-                    AND LOWER(COALESCE(d.demirbas_adi, '')) NOT LIKE '%hurda%'
-                    AND LOWER(COALESCE(h.aciklama, '')) NOT LIKE '%kask%'
-                    THEN h.miktar ELSE 0 END), 0)
-                + COALESCE(SUM(CASE WHEN h.hareket_tipi = 'zimmet'
-                    AND (LOWER(COALESCE(d.durum, '')) LIKE '%hurda%' OR LOWER(COALESCE(d.demirbas_adi, '')) LIKE '%hurda%')
-                    THEN h.miktar ELSE 0 END), 0) as aldigi_hurda,
-                COALESCE(SUM(CASE WHEN h.hareket_tipi = 'iade' AND (h.aciklama IS NULL OR h.aciklama NOT LIKE '[DEPO_IADE]%') THEN h.miktar ELSE 0 END), 0) as teslim_hurda,
-                (COALESCE(SUM(CASE WHEN h.hareket_tipi = 'sarf'
-                    AND LOWER(COALESCE(d.durum, '')) NOT LIKE '%hurda%'
-                    AND LOWER(COALESCE(d.demirbas_adi, '')) NOT LIKE '%hurda%'
-                    AND LOWER(COALESCE(h.aciklama, '')) NOT LIKE '%kask%'
-                    THEN h.miktar ELSE 0 END), 0)
-                + COALESCE(SUM(CASE WHEN h.hareket_tipi = 'zimmet'
-                    AND (LOWER(COALESCE(d.durum, '')) LIKE '%hurda%' OR LOWER(COALESCE(d.demirbas_adi, '')) LIKE '%hurda%')
-                    THEN h.miktar ELSE 0 END), 0)
-                - COALESCE(SUM(CASE WHEN h.hareket_tipi = 'iade' AND (h.aciklama IS NULL OR h.aciklama NOT LIKE '[DEPO_IADE]%') THEN h.miktar ELSE 0 END), 0)) as elinde_hurda
+                COALESCE(SUM(CASE WHEN h.hareket_tipi = 'zimmet' AND $yeniKosul THEN h.miktar ELSE 0 END), 0) as aldigi_yeni,
+                COALESCE(SUM(CASE WHEN h.hareket_tipi = 'sarf' AND $yeniKosul AND $kaskiDisi THEN h.miktar ELSE 0 END), 0) as taktigi,
+                COALESCE(SUM(CASE WHEN h.hareket_tipi = 'kayip' AND $yeniKosul THEN h.miktar ELSE 0 END), 0) as kayip_yeni,
+                COALESCE(SUM(CASE WHEN h.hareket_tipi = 'iade' AND h.aciklama LIKE '[DEPO_IADE]%' THEN h.miktar ELSE 0 END), 0) as depo_iade,
+                COALESCE(SUM(CASE WHEN h.hareket_tipi = 'zimmet' AND $hurdaKosul THEN h.miktar ELSE 0 END), 0) as hurda_zimmet,
+                COALESCE(SUM(CASE WHEN h.hareket_tipi = 'iade' AND (h.aciklama IS NULL OR h.aciklama NOT LIKE '[DEPO_IADE]%') THEN h.miktar ELSE 0 END), 0) as teslim_hurda
             FROM demirbas_hareketler h
             INNER JOIN demirbas d ON d.id = h.demirbas_id
-            INNER JOIN tanimlamalar k ON d.kategori_id = k.id AND k.grup = 'demirbas_kategorisi'
-            LEFT JOIN personel p ON p.id = h.personel_id
-            $where
-            GROUP BY h.personel_id, p.adi_soyadi
-            ORDER BY p.adi_soyadi ASC
-            LIMIT ? OFFSET ?
-        ");
-        
-        $bindIdx = 1;
-        foreach ($params as $pval) {
-            $sql->bindValue($bindIdx++, $pval, is_int($pval) ? PDO::PARAM_INT : PDO::PARAM_STR);
+            WHERE h.silinme_tarihi IS NULL
+              AND h.personel_id IS NOT NULL
+              AND d.firma_id = ?
+              AND d.kategori_id IN (
+                  SELECT k.id FROM tanimlamalar k
+                  WHERE k.grup = 'demirbas_kategorisi'
+                    AND (LOWER(k.tur_adi) LIKE '%sayaç%' OR LOWER(k.tur_adi) LIKE '%sayac%')
+              )
+              AND NOT (
+                  h.hareket_tipi = 'sarf'
+                  AND (
+                      LOWER(COALESCE(h.aciklama, '')) LIKE '%kask%'
+                      OR LOWER(COALESCE(d.durum, '')) = 'kaskiye teslim edildi'
+                  )
+              )
+            GROUP BY h.personel_id
+        ";
+
+        $listeSql = "
+            SELECT
+                o.personel_id,
+                p.adi_soyadi as p_adi,
+                COALESCE(p.adi_soyadi, CONCAT('Personel #', o.personel_id)) as personel_adi,
+                o.aldigi_yeni,
+                o.taktigi,
+                (o.aldigi_yeni - o.taktigi - o.kayip_yeni - o.depo_iade) as elinde_yeni,
+                (o.taktigi + o.hurda_zimmet) as aldigi_hurda,
+                o.teslim_hurda,
+                (o.taktigi + o.hurda_zimmet - o.teslim_hurda) as elinde_hurda
+            FROM ($ozetSql) o
+            LEFT JOIN personel p ON p.id = o.personel_id
+        ";
+
+        $params = [$firmaId];
+        $whereSql = " WHERE 1=1";
+        if ($search !== '') {
+            $whereSql .= " AND y.p_adi LIKE ?";
+            $params[] = '%' . $search . '%';
         }
-        $sql->bindValue($bindIdx++, $length, PDO::PARAM_INT);
-        $sql->bindValue($bindIdx++, $start, PDO::PARAM_INT);
-        
-        $sql->execute();
-        $rows = $sql->fetchAll(PDO::FETCH_OBJ);
+        if (!empty($columns) && is_array($columns)) {
+            applyColumnSearchConditions($columns, [
+                1 => ['field' => 'y.personel_adi', 'type' => 'string'],
+                2 => ['field' => 'y.aldigi_yeni', 'type' => 'number'],
+                3 => ['field' => 'y.taktigi', 'type' => 'number'],
+                4 => ['field' => 'GREATEST(y.elinde_yeni, 0)', 'type' => 'number'],
+                5 => ['field' => 'y.aldigi_hurda', 'type' => 'number'],
+                6 => ['field' => 'y.teslim_hurda', 'type' => 'number'],
+                7 => ['field' => 'GREATEST(y.elinde_hurda, 0)', 'type' => 'number'],
+            ], $params, $whereSql);
+        }
+
+        $siralama = [
+            1 => 'y.p_adi',
+            2 => 'y.aldigi_yeni',
+            3 => 'y.taktigi',
+            4 => 'y.elinde_yeni',
+            5 => 'y.aldigi_hurda',
+            6 => 'y.teslim_hurda',
+            7 => 'y.elinde_hurda',
+        ];
+        $orderCol = (int) ($_POST['order'][0]['column'] ?? 1);
+        $orderDir = (($_POST['order'][0]['dir'] ?? 'asc') === 'desc') ? 'DESC' : 'ASC';
+        $orderSql = isset($siralama[$orderCol]) ? $siralama[$orderCol] . ' ' . $orderDir : 'y.p_adi ASC';
+        if ($orderCol !== 1) {
+            $orderSql .= ', y.p_adi ASC';
+        }
+
+        $sql = $Demirbas->db->prepare("SELECT y.* FROM ($listeSql) y $whereSql ORDER BY $orderSql");
+        $sql->execute($params);
+        $tumSatirlar = $sql->fetchAll(PDO::FETCH_OBJ);
+
+        $filtered = count($tumSatirlar);
+        $rows = $length > 0 ? array_slice($tumSatirlar, $start, $length) : array_slice($tumSatirlar, $start);
 
         $data = [];
-        $i = (int) $start;
+        $i = $start;
         foreach ($rows as $r) {
             $i++;
-            $elindeYeni = max(0, (int)$r->elinde_yeni);
-            $elindeHurda = max(0, (int)$r->elinde_hurda);
+            $elindeYeni = max(0, (int) $r->elinde_yeni);
+            $elindeHurda = max(0, (int) $r->elinde_hurda);
+            $personelId = (int) $r->personel_id;
+            $adi = htmlspecialchars((string) $r->personel_adi, ENT_QUOTES, 'UTF-8');
             $data[] = [
-                'sira' => $i,
-                'personel_id' => (int) $r->personel_id,
-                'personel_adi' => '<a href="javascript:void(0);" class="personel-detay-link fw-semibold text-dark" data-personel-id="' . (int)$r->personel_id . '" data-personel-adi="' . htmlspecialchars((string)$r->personel_adi) . '">' . htmlspecialchars((string)$r->personel_adi) . '</a>',
-                'aldigi_yeni' => '<span class="fw-bold text-info">' . (int)$r->aldigi_yeni . '</span>',
-                'taktigi' => '<span class="fw-bold text-success">' . (int)$r->taktigi . '</span>',
-                'elinde_yeni' => ($elindeYeni > 0 ? '<span class="badge bg-warning text-dark fw-bold px-2 py-1">' . $elindeYeni . '</span>' : '<span class="text-muted">0</span>'),
-                'aldigi_hurda' => '<span class="text-danger fw-bold">' . (int)$r->aldigi_hurda . '</span>',
-                'teslim_hurda' => '<span class="text-muted">' . (int)$r->teslim_hurda . '</span>',
-                'elinde_hurda' => ($elindeHurda > 0 ? '<span class="badge bg-danger fw-bold px-2 py-1 hurda-iade-trigger" style="cursor:pointer" data-personel-id="' . (int)$r->personel_id . '">' . $elindeHurda . '</span>' : '<span class="text-muted">0</span>')
+                'sira' => '<span class="row-index-badge">' . $i . '</span>',
+                'personel_id' => $personelId,
+                'personel_adi' => '<span class="personel-detay-link fw-medium text-dark text-nowrap" role="button" tabindex="0" data-personel-id="' . $personelId . '" data-personel-adi="' . $adi . '">' . $adi . '</span>',
+                'aldigi_yeni' => '<span class="fw-semibold">' . (int) $r->aldigi_yeni . '</span>',
+                'taktigi' => '<span class="fw-semibold text-success">' . (int) $r->taktigi . '</span>',
+                'elinde_yeni' => $elindeYeni > 0 ? sayacRozet('warning', (string) $elindeYeni) : '<span class="text-secondary">0</span>',
+                'aldigi_hurda' => '<span class="fw-semibold">' . (int) $r->aldigi_hurda . '</span>',
+                'teslim_hurda' => '<span class="text-secondary">' . (int) $r->teslim_hurda . '</span>',
+                'elinde_hurda' => $elindeHurda > 0
+                    ? '<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold hurda-iade-trigger" role="button" title="Hurda iade al" data-personel-id="' . $personelId . '">' . $elindeHurda . '</span>'
+                    : '<span class="text-secondary">0</span>'
             ];
         }
 
@@ -4046,7 +4230,8 @@ if ($action == "sayac-personel-list") {
         exit;
     } catch (Exception $ex) {
         if (ob_get_length()) ob_clean();
-        jsonResponse("error", $ex->getMessage());
+        error_log('sayac-personel-list: ' . $ex->getMessage());
+        jsonResponse("error", "Personel listesi alınamadı.");
     }
 }
 
@@ -4608,22 +4793,27 @@ if ($action == "servis-listesi") {
             $demirbasAdiHtml .= '<br><small class="text-muted">' . implode(' | ', $subDetails) . '</small>';
         }
 
+        $encId = Security::encrypt($row->id);
+        $faturaVar = !empty($row->fatura_dosya_adi);
         $data[] = [
-            "sira" => $i,
-            "enc_id" => Security::encrypt($row->id),
+            "sira" => '<span class="row-index-badge">' . $i . '</span>',
+            "enc_id" => $encId,
             "demirbas_adi" => $demirbasAdiHtml,
             "servis_tarihi" => Date::engtodt($row->servis_tarihi),
-            "iade_tarihi" => $row->iade_tarihi ? Date::engtodt($row->iade_tarihi) : '<span class="badge bg-soft-warning text-warning">Serviste</span>',
+            "iade_tarihi" => $row->iade_tarihi
+                ? Date::engtodt($row->iade_tarihi)
+                : '<span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">Serviste</span>',
             "servis_adi" => htmlspecialchars($row->servis_adi ?? '-', ENT_QUOTES, 'UTF-8'),
             "teslim_eden" => htmlspecialchars($row->teslim_eden_adi ?? '-', ENT_QUOTES, 'UTF-8'),
-            "islem_detay" => '<b>' . htmlspecialchars($row->servis_nedeni ?? '-', ENT_QUOTES, 'UTF-8') . '</b><br><small>' . htmlspecialchars($row->yapilan_islemler ?? '-', ENT_QUOTES, 'UTF-8') . '</small>',
-            "tutar" => Helper::formattedMoney($row->tutar) . ' ₺',
+            "islem_detay" => '<div class="fw-medium text-wrap" style="min-width:260px;max-width:380px;white-space:normal">' . htmlspecialchars($row->servis_nedeni ?? '-', ENT_QUOTES, 'UTF-8') . '</div><div class="font-size-12 text-secondary text-wrap" style="min-width:260px;max-width:380px;white-space:normal">' . htmlspecialchars($row->yapilan_islemler ?? '-', ENT_QUOTES, 'UTF-8') . '</div>',
+            "tutar" => '<span class="text-nowrap fw-semibold">' . Helper::formattedMoney($row->tutar) . '</span>',
             "islemler" => '
-                <div class="btn-group">
-                    <button class="btn btn-soft-primary btn-sm servis-duzenle" data-id="' . Security::encrypt($row->id) . '">
+                <div class="action-btn-group">'
+                . ($faturaVar ? '<a href="views/demirbas/servis-fatura-goruntule.php?id=' . rawurlencode($encId) . '" target="_blank" rel="noopener" class="btn btn-subtle-primary table-action-btn" title="Faturayı Görüntüle"><i class="bx bx-file"></i></a>' : '') . '
+                    <button type="button" class="btn btn-subtle-warning table-action-btn servis-duzenle" data-id="' . $encId . '" title="Düzenle">
                         <i class="bx bx-edit"></i>
                     </button>
-                    <button class="btn btn-soft-danger btn-sm servis-sil" data-id="' . Security::encrypt($row->id) . '">
+                    <button type="button" class="btn btn-subtle-danger table-action-btn servis-sil" data-id="' . $encId . '" title="Sil">
                         <i class="bx bx-trash"></i>
                     </button>
                 </div>'
@@ -4642,7 +4832,8 @@ if ($action == "servis-listesi") {
         "stats" => [
             "toplam_kayit" => $stats->toplam_kayit ?? 0,
             "aktif_sayisi" => $stats->servisteki_sayisi ?? 0,
-            "toplam_maliyet" => Helper::formattedMoney($stats->toplam_maliyet ?? 0) . ' ₺'
+            "biten_sayisi" => $stats->biten_sayisi ?? 0,
+            "toplam_maliyet" => Helper::formattedMoney($stats->toplam_maliyet ?? 0)
         ]
     ]);
     exit;
@@ -4773,7 +4964,7 @@ if ($action == "servis-sil") {
     $id = Security::decrypt($_POST['id']);
     try {
         // Silmeden önce demirbaş ID'sini al
-        $kayit = $Servis->find($id);
+        $kayit = $Servis->findForCompany($id);
         if ($kayit) {
             $demirbas_id = $kayit->demirbas_id;
             $Servis->softDelete($id);

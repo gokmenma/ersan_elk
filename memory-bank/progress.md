@@ -1,5 +1,17 @@
 # Progress
 
+
+## 2026-12-12 — Demirbaş: Sayaç Seri Stok Uyarısı
+- [x] Seri kontrol ucu, koli zimmetinde anlık uyarı ve kayıt engeli, koli zimmetinin sunucuda işlenmesi, Bizim Depo arama uyarısı (curl ve tarayıcıda doğrulandı; test zimmet kaydı geri silindi)
+- [ ] Politika SQL'inin canlıya uygulanması, canlıya deploy
+
+
+## 2026-12-12 — Demirbaş: Sayaç Deposu Yeni Tasarım ve Performans
+- [x] Sayfa Bölüm 15 tasarımına geçti, sekmeler tembel yükleniyor; ilk açılış ~8,6 sn → ~2 sn, Bizim Depo isteği ~1,4–1,9 sn → ~0,4 sn, personel listesi 3,1 sn → ~0,5 sn
+- [x] Model/özet/personel/seçim sorguları eski çıktılarla birebir karşılaştırıldı (13 liste + 9 arama senaryosu, özet ve personel listesi aynı); tarayıcıda dört sekme, filtreler, seçim, satır aksiyonları ve modallar doğrulandı
+- [ ] İndeks scriptinin canlıya uygulanması, canlıya deploy
+- [ ] İsteğe bağlı: Bizim Depo Excel'i (~8 sn) ve personel Excel'i (~3 sn) aynı yöntemle hızlandırılabilir
+
 ## 2026-12-10 — Evrak Takip: E-İmza Butonu Ajan Durumuna Bağlı
 - [x] Ajan kapalı / kart yok durumunda buton ve PIN pasif, kart takılınca otomatik etkin; modal kapanınca kontrol duruyor (yerel tarayıcıda sahte ajanla doğrulandı)
 - [ ] Gerçek kart ve ajanla kontrol, canlıya deploy
@@ -2565,3 +2577,8 @@
 - [2026-12-08] Mobil SPA sözleşme detayında taslak hakediş "Tamamlandı Yap" + isteğe bağlı e-fatura taslağı (web akışıyla aynı; `HakedisFaturaService`, dist derlendi; servis ve mobil ekran yerelde Chrome ile doğrulandı).
 - 2026-12-08: Fatura–cari bağı `efatura_cariler` üzerinde birleştirildi; hakediş taslağında il/ilçe eksiği ve fatura tahsilatının yanlış cariye yazılması giderildi.
 - [2026-12-08] Hakedişte "Bu Ayki Miktar" otomatik doldurma + kalem veri kaynağı ekranı (yerelde model ve Chrome testleri geçti; canlıda SQL çalıştırılmalı).
+- [x] 2026-12-12 demirbas/servis yeni sayfa tasarımı + performans iyileştirmesi (canlıya indeks SQL'i uygulanacak).
+
+- Personel PWA hastalık izni: rapor belgesi (JPG/PNG/PDF, 5 MB) zorunlu; istemci + sunucu doğrulaması, `personel_izinleri.rapor_belgesi_yolu` (sql/2026_12_12_personel_izinleri_rapor_belgesi.sql), dosyalar uploads/izin_raporlari/ (.htaccess ile kapalı).
+- [x] Personel PWA doğum günü konfeti animasyonu (günde bir kez).
+- [x] Doğum günü yönetici (web) bildirimi.

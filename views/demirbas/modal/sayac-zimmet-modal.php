@@ -88,6 +88,12 @@ use App\Helper\Form;
                                 <span>Toplam Sayaç: <strong id="sayacLblSayac">0</strong></span>
                             </div>
                         </div>
+                        <div id="sayacSeriKontrolOzet" class="selection-info-bar d-none" role="status" aria-live="polite">
+                            <div class="selection-info-status" id="sayacSeriKontrolMetin"></div>
+                            <div class="selection-info-actions">
+                                <button type="button" class="selection-action-btn selection-action-btn-danger d-none" id="btnSayacUygunsuzlariCikar"><i class="bx bx-x"></i> Uygun olmayanları çıkar</button>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="row">

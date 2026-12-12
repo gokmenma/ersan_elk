@@ -3676,6 +3676,29 @@ foreach ($pinGroups as $pinMin => $pinNames) {
         <script src="assets/libs/gridstack/gridstack-all.js"></script>
         <script src="assets/js/dashboard-gridstack.js?v=<?php echo (int) @filemtime(__DIR__ . '/../assets/js/dashboard-gridstack.js'); ?>"></script>
         <script>window.__DASH_SAVED_SETTINGS = <?php echo json_encode(is_array($saved_settings ?? null) ? $saved_settings : new \stdClass(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?>;</script>
+        <?php
+        $dgPersonelId = (int) ($_SESSION['user']->personel_id ?? 0);
+        if ($dgPersonelId <= 0 && !empty($_SESSION['user']->adi_soyadi)) {
+            try {
+                $dgPersonelId = (int) ($personelModel->findByAdiSoyadi((string) $_SESSION['user']->adi_soyadi)->id ?? 0);
+            } catch (\Throwable $e) {
+                $dgPersonelId = 0;
+            }
+        }
+        if ($dgPersonelId > 0) {
+            try {
+                $dgPersonel = $personelModel->find($dgPersonelId);
+                $dgTs = !empty($dgPersonel->dogum_tarihi) ? strtotime((string) $dgPersonel->dogum_tarihi) : false;
+                if ($dgTs !== false && date('m-d', $dgTs) === date('m-d')) {
+                    $dgAd = preg_split('/\s+/u', trim((string) ($dgPersonel->adi_soyadi ?? '')));
+                    echo '<script>window.PWA_DOGUM_GUNU = ' . json_encode(['aktif' => true, 'tarih' => date('Y-m-d'), 'hesap' => 'web_' . (int) ($_SESSION['user']->id ?? 0), 'ad' => $dgAd[0] ?? ''], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>';
+                    echo '<script src="views/personel-pwa/assets/js/dogum-gunu.js?v=' . (int) @filemtime(__DIR__ . '/personel-pwa/assets/js/dogum-gunu.js') . '"></script>';
+                }
+            } catch (\Throwable $e) {
+                error_log('Doğum günü konfeti hatası: ' . $e->getMessage());
+            }
+        }
+        ?>
         <script>            // Number Cou            nt                                 er F           unction
             function animateValue(obj, start, end, duration) {
                 let startTimestamp = null;

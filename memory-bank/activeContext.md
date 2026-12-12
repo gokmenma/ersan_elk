@@ -1,5 +1,21 @@
 # Active Context
 
+
+## Demirbaş — Sayaç Seri Stok Uyarısı (2026-12-12)
+- Müşteri isteği: depoda olmayan seri girilince "Bu seride sayaç stoklarda bulunmamaktadır" uyarısı; seri kontrolü elle çok uzun sürüyordu.
+- Yeni okuma ucu `sayac-seri-kontrol` (`DemirbasModel::getSayacSeriDurumlari()`): her seri için uygun / yok / personelde (ad + zimmet tarihi) / KASKİ'de / hurda / arızalı / pasif / kalan yok döner. Politika: `sql/2026_12_12_sayac_seri_kontrol_policy.sql` (mevcut `demirbas/sayac-deposu` yetkisine bağlı, yeni yetki yok).
+- Personele Zimmetle → Koli/Seri modunda seriler eklendiği anda kontrol edilir; her serinin yanında durum rozeti, altta özet ve "Uygun olmayanları çıkar" düğmesi var; uygunsuz seri varken kayıt engellenir. Tekli sayaç seçim kutusu sonuç bulamazsa aynı uyarıyı yazar.
+- Hata düzeltmesi: `zimmet-ver` koli serilerini hiç işlemiyordu ("0 adet zimmetlendi"). Artık her seriyi sunucuda yeniden doğrulayıp zimmetliyor, atlananları mesajda listeliyor ve `Sayaç Koli Zimmet` sistem logu yazıyor.
+- Bizim Depo'da Seri/Abone No filtresi sonuç vermezse tablonun üstünde uyarı çıkar: seri hiç yoksa "Bu seride sayaç stoklarda bulunmamaktadır.", başka yerdeyse nerede olduğu (örn. personel adı), depoda olup filtreye uymuyorsa bu bilgi.
+
+
+## Demirbaş — Sayaç Deposu Yeni Tasarım ve Performans (2026-12-12)
+- `views/demirbas/sayac-deposu.php` Bölüm 15 standardına geçti: breadcrumb + başlık/araç çubuğu (Sayaç Gir, depo sekmesinde Personele Zimmetle / Kaskiye İade Et, İşlemler, özet aç/kapa), sekmeye özgü 4'lü KPI grupları (Kaski/Bizim Depo/Personel; Hareketler'de kart yok), liste kartı başlığında `segment-control` sekmeler ve durum filtreleri. Tam ekran preloader ve yüzen butonlar kaldırıldı. Ortak stiller (`.segment-control`, `.selection-info-bar`, seçili satır) `assets/css/ersan.css` içinde.
+- `js/sayac-deposu.js`: tablolar ve özetler yalnız sekme ilk açıldığında yüklenir (açılışta 7 yerine 2 istek); işlem sonrası yalnız aktif sekme yenilenir, diğerleri ilk açılışta tazelenir. Sekme kalıcılığı global `?tab=` (app.js) ile; eski `#depoPane` bağlantıları da açılır.
+- Yavaşlık nedenleri: `api.php` okuma aksiyonlarında oturum kilidi bırakılmadığı için istekler sırayla çalışıyordu (artık `session_write_close` listesinde); Bizim Depo listesinde her satır için gereksiz `getTableRow()` sorgusu vardı (kaldırıldı); KASKİ hareket kontrolü `aciklama LIKE '%kask%'` ön filtresi aldı; filtre yokken ikinci COUNT atlanıyor; personel listesi önce personel bazında toplanıp sonra adla birleştiriliyor; global özet 5 hareket alt sorgusu yerine tek tarama; Kaski özetindeki tüm sayaçları döndüren gereksiz FROM kaldırıldı; `getForSelect()` mükerrer seri kontrolü satır başı tam tarama yerine tek gruplama (sayaç araması 3,9 sn → 0,23 sn, demirbaş araması 10,7 sn → 0,47 sn).
+- Hata düzeltmeleri: Bizim Depo'da Açıklama sütunu kaymıştı (JS 8, başlık 9 sütun); "Tüm filtrelenenleri seç" ve toplu silme artık listeyle aynı filtreyi (`DemirbasModel::getDatatableIds`) kullanıyor (önce sütun filtrelerini yok sayıp farklı/daha geniş küme seçiyordu, toplu silmede tüm sayaçlara gidebiliyordu); zimmet modalındaki sayaç araması `type=sayac` gönderiyor (önce tablet/simkart döndürüyordu); Kaski tarih listesi ve Excel'i `gg.aa.yyyy` metin tarihleri gerçek tarihe çevirerek grupluyor (önce tek boş tarih satırı); Kaski ve personel sütun filtreleri doğru sütunlara bağlandı; Bizim Depo Tarih sütunu kronolojik sıralanıp filtreleniyor.
+- SQL: `sql/2026_12_12_sayac_deposu_performans_indeksleri.sql` (demirbas kapsayan indeks + demirbas_hareketler demirbas/silinme/tip/personel/miktar). Yerelde uygulandı.
+
 ## Evrak Takip — E-İmza Butonu Ajan Durumuna Bağlı (2026-12-10)
 - PDF/imza modalında (`evrakPdfModal`) "E-İmza ile İmzala" butonu ve PIN alanı artık ancak yerel Ersan E-İmza ajanı (`127.0.0.1:9191/status`) çalışıyor, kart takılı ve sürüm ≥ 1.2 ise etkin. Panel açıkken 5 sn arayla yeniden kontrol edilir; ajan/kart hazır olunca buton kendiliğinden açılır. Durum `#modalEimzaAjanDurum` içinde renkli uyarı kutusu olarak gösterilir (kırmızı: uygulama çalışmıyor / kart yok / eski sürüm, "Uygulamayı İndir" ve "Tekrar Kontrol Et" butonlarıyla; yeşil: hazır · sertifika sahibi).
 - İmza sürerken kontrol durur (`modalPadesImzaDevam`), modal kapanınca zamanlayıcı temizlenir. Mobil İmza ve İade butonları etkilenmez. Yalnız `evrak-takip.js` + `modal/evrak-modal.php`; giden-evrak.js içindeki ayrı Swal imza akışı değişmedi.
@@ -4368,3 +4384,15 @@ Talep oluşunca (PWA createAvansTalebi/createIzinTalebi/createTalepBildirimi, ap
 - `sendInvoice`, taslakta boş kalan alıcı adres/il/ilçe/vergi dairesini gönderim öncesi e-Fatura carisinden tamamlayıp kaydeder (`taslakAlicisiniTamamla`).
 - Fatura tahsilatı: doğru cari, gelen faturada `gider`/alacak; tahsilat cari satırına `fatura_id` yazılmaz ve "cariye işle" bu satırları fatura hareketi saymaz.
 - SQL: `sql/2026_12_08_faturalar_cari_id_efatura_cariler.sql` (eski değerler `faturalar_cari_id_yedek` tablosunda; yerelde uygulandı, canlıya elle verilecek).
+
+## 2026-12-12 — Demirbaş Servis sayfası (demirbas/servis)
+- Sayfa AGENTS.md §15 standardına taşındı (başlık, 4 KPI kartı + aç/kapa, liste kartı, `row-index-badge`, `action-btn-group`); toggle ve hızlı filtre `views/demirbas/js/servis.js` içinde.
+- Yavaşlık: modal `PersonelModel::all()` (push/çalışma geçmişi join'li tüm personel) yerine `DemirbasServisModel::personelSecenekleri()`; filtresiz listede ikinci COUNT atlanıyor; stats tek sorgu; ön yükleme perdesi yerine `processing: true`.
+- `servis-sil` artık `findForCompany` ile firma doğrulaması yapıyor.
+- SQL: `sql/2026_12_12_servis_kayitlari_performans_indeksleri.sql` (yerelde uygulandı; canlıda çalıştırılmalı).
+
+- Son iş: PWA hastalık izni rapor belgesi zorunluluğu (api.php createIzinTalebi, pages/izin.php).
+
+- Personel PWA doğum günü konfetisi: `views/personel-pwa/index.php` doğum günü (ay-gün) eşleşirse `window.PWA_DOGUM_GUNU` ve `assets/js/dogum-gunu.js` yükler; canvas konfeti + tebrik kartı, günde bir kez (localStorage anahtarı hesap+tarih).
+
+- Doğum günü yönetici bildirimi: `DogumGunuBildirimModel::sendDogumGunuBildirimleri()` her personel için `personel_listesi` yetkili web kullanıcılarına (süper adminler dahil) zil bildirimi + push gönderir (`notifyManagers`). Yıllık tekil kayıt `dogum_gunu_bildirim_loglari` ile; `cron/dogum_gunu_bildirim.php` günlük zamanlanmalı ve SQL uygulanmalı.

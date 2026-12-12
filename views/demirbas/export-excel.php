@@ -134,12 +134,12 @@ try {
         } else {
             $in = buildInClause($catIds);
             $unionSql = "
-                SELECT DATE(COALESCE(edinme_tarihi, kayit_tarihi)) as tarih, 'Yeni Sayaç Girişi' as islem_tipi, COUNT(id) as adet, 'gelen' as yon
+                SELECT COALESCE(STR_TO_DATE(NULLIF(NULLIF(edinme_tarihi, ''), '0'), '%d.%m.%Y'), STR_TO_DATE(NULLIF(NULLIF(edinme_tarihi, ''), '0'), '%Y-%m-%d'), DATE(kayit_tarihi)) as tarih, 'Yeni Sayaç Girişi' as islem_tipi, COUNT(id) as adet, 'gelen' as yon
                 FROM demirbas
                 WHERE kategori_id IN ($in) AND firma_id = ? AND silinme_tarihi IS NULL
                     AND LOWER(COALESCE(durum,'')) NOT LIKE '%hurda%'
                     AND LOWER(COALESCE(demirbas_adi,'')) NOT LIKE '%hurda%'
-                GROUP BY DATE(COALESCE(edinme_tarihi, kayit_tarihi))
+                GROUP BY COALESCE(STR_TO_DATE(NULLIF(NULLIF(edinme_tarihi, ''), '0'), '%d.%m.%Y'), STR_TO_DATE(NULLIF(NULLIF(edinme_tarihi, ''), '0'), '%Y-%m-%d'), DATE(kayit_tarihi))
                 UNION ALL
                 SELECT DATE(h.tarih) as tarih, 'KASKİ İşlemi' as islem_tipi, SUM(h.miktar) as adet, 'giden' as yon
                 FROM demirbas_hareketler h

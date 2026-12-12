@@ -10,6 +10,8 @@ class DemirbasModel extends Model
 {
     protected $table = 'demirbas';
 
+    private const SAYAC_TARIH_SQL = "COALESCE(STR_TO_DATE(NULLIF(NULLIF(d.edinme_tarihi, ''), '0'), '%d.%m.%Y'), STR_TO_DATE(NULLIF(NULLIF(d.edinme_tarihi, ''), '0'), '%Y-%m-%d'), DATE(d.kayit_tarihi))";
+
     public function __construct()
     {
         parent::__construct($this->table);
@@ -183,7 +185,7 @@ class DemirbasModel extends Model
     {
         $searchTerm = '%' . $search . '%';
         // search terms count: 4 (demirbas_no, demirbas_adi, marka, seri_no)
-        $params = [$_SESSION['firma_id'], $searchTerm, $searchTerm, $searchTerm, $searchTerm];
+        $params = [$_SESSION['firma_id'], $_SESSION['firma_id'], $searchTerm, $searchTerm, $searchTerm, $searchTerm];
 
         $whereType = "";
 
@@ -206,7 +208,14 @@ class DemirbasModel extends Model
         $noSql = "CASE WHEN d.demirbas_no IS NOT NULL AND d.demirbas_no != '' THEN CONCAT(d.demirbas_no, ' - ') ELSE '' END";
         $kalanMiktarSql = "(COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(z2.teslim_miktar - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.zimmet_id = z2.id AND h2.hareket_tipi IN ('iade', 'sarf', 'kayip') AND h2.silinme_tarihi IS NULL), 0)) FROM demirbas_zimmet z2 WHERE z2.demirbas_id = d.id AND z2.durum = 'teslim' AND z2.silinme_tarihi IS NULL), 0))";
         $stokUygunlukSql = "(CASE WHEN (LOWER(k.tur_adi) LIKE '%aparat%' OR k.id = 645) THEN (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND (h2.aciklama LIKE '[DEPO_IADE]%' OR h2.aciklama LIKE '[IADE]%' OR h2.aciklama IS NULL OR h2.aciklama = '') AND h2.silinme_tarihi IS NULL), 0)) ELSE (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND h2.silinme_tarihi IS NULL), 0)) END)";
-        $mukerrerSeriSql = "(LOWER(TRIM(COALESCE(d.seri_no, ''))) NOT IN ('', '0', '-', '--', 'yok', 'yoktur', 'belirsiz', 'n/a', 'na') AND (SELECT COUNT(*) FROM demirbas d_dup WHERE d_dup.firma_id = d.firma_id AND d_dup.silinme_tarihi IS NULL AND LOWER(TRIM(d_dup.seri_no)) = LOWER(TRIM(d.seri_no))) > 1)";
+        $mukerrerSeriSql = "(LOWER(TRIM(COALESCE(d.seri_no, ''))) NOT IN ('', '0', '-', '--', 'yok', 'yoktur', 'belirsiz', 'n/a', 'na') AND dup.adet IS NOT NULL)";
+        $mukerrerJoinSql = "LEFT JOIN (
+                SELECT LOWER(TRIM(d_dup.seri_no)) AS seri_anahtar, COUNT(*) AS adet
+                FROM {$this->table} d_dup
+                WHERE d_dup.firma_id = ? AND d_dup.silinme_tarihi IS NULL
+                GROUP BY LOWER(TRIM(d_dup.seri_no))
+                HAVING COUNT(*) > 1
+            ) dup ON dup.seri_anahtar = LOWER(TRIM(d.seri_no))";
 
         // Sayaç ise seri numarasını da ekle
         $textSelect = "CONCAT($noSql, d.demirbas_adi, $markaModelSql, ' (', COALESCE(k.tur_adi, 'Kategorisiz'), ')')";
@@ -238,6 +247,7 @@ class DemirbasModel extends Model
                 CASE WHEN $mukerrerSeriSql THEN 1 ELSE 0 END AS mukerrer_seri
             FROM {$this->table} d
             LEFT JOIN tanimlamalar k ON d.kategori_id = k.id AND k.grup = 'demirbas_kategorisi'
+            $mukerrerJoinSql
             WHERE d.firma_id = ? AND d.silinme_tarihi IS NULL
                 AND (d.demirbas_no LIKE ? OR d.demirbas_adi LIKE ? OR d.marka LIKE ? OR d.seri_no LIKE ?)
                 AND d.durum NOT IN ('pasif', 'hurda')
@@ -271,6 +281,99 @@ class DemirbasModel extends Model
     /**
      * Toplu zimmet kontrolü için seri numaralarına ait tüm demirbaş kartlarını getirir.
      */
+    public function getSayacSeriDurumlari(array $seriler): array
+    {
+        $temiz = [];
+        foreach ($seriler as $seri) {
+            $seri = trim((string) $seri);
+            if ($seri === '') {
+                continue;
+            }
+            $temiz[mb_strtolower($seri, 'UTF-8')] = $seri;
+        }
+        if (empty($temiz)) {
+            return [];
+        }
+        $temiz = array_slice($temiz, 0, 1000, true);
+
+        $placeholders = implode(',', array_fill(0, count($temiz), '?'));
+        $sql = $this->db->prepare("
+            SELECT d.id, d.seri_no, d.demirbas_adi, d.durum, d.lokasyon,
+                (COALESCE(d.miktar, 1)
+                    - COALESCE((SELECT SUM(h.miktar) FROM demirbas_hareketler h WHERE h.demirbas_id = d.id AND h.hareket_tipi = 'zimmet' AND h.silinme_tarihi IS NULL), 0)
+                    + COALESCE((SELECT SUM(h.miktar) FROM demirbas_hareketler h WHERE h.demirbas_id = d.id AND h.hareket_tipi = 'iade' AND h.silinme_tarihi IS NULL), 0)
+                ) AS kalan_miktar,
+                (SELECT CONCAT(COALESCE(p.adi_soyadi, ''), '|', COALESCE(z.teslim_tarihi, ''))
+                    FROM demirbas_zimmet z
+                    LEFT JOIN personel p ON p.id = z.personel_id
+                    WHERE z.demirbas_id = d.id AND z.durum = 'teslim' AND z.silinme_tarihi IS NULL
+                    ORDER BY z.id DESC LIMIT 1) AS aktif_zimmet
+            FROM {$this->table} d
+            INNER JOIN tanimlamalar k ON k.id = d.kategori_id AND k.grup = 'demirbas_kategorisi'
+            WHERE d.firma_id = ?
+              AND d.silinme_tarihi IS NULL
+              AND (LOWER(k.tur_adi) LIKE '%sayaç%' OR LOWER(k.tur_adi) LIKE '%sayac%')
+              AND d.seri_no IN ($placeholders)
+            ORDER BY d.id DESC
+        ");
+        $sql->execute(array_merge([(int) ($_SESSION['firma_id'] ?? 0)], array_values($temiz)));
+
+        $kartlar = [];
+        foreach ($sql->fetchAll(PDO::FETCH_OBJ) as $kart) {
+            $kartlar[mb_strtolower(trim((string) $kart->seri_no), 'UTF-8')][] = $kart;
+        }
+
+        $sonuc = [];
+        foreach ($temiz as $anahtar => $seri) {
+            $adaylar = $kartlar[$anahtar] ?? [];
+            if (empty($adaylar)) {
+                $sonuc[$seri] = ['durum' => 'yok', 'mesaj' => 'Bu seride sayaç stoklarda bulunmamaktadır.'];
+                continue;
+            }
+
+            $uygun = null;
+            foreach ($adaylar as $kart) {
+                if ($this->sayacKartiDurumu($kart)['durum'] === 'uygun') {
+                    $uygun = $kart;
+                    break;
+                }
+            }
+
+            $kart = $uygun ?? $adaylar[0];
+            $sonuc[$seri] = $this->sayacKartiDurumu($kart) + ['id' => (int) $kart->id];
+        }
+
+        return $sonuc;
+    }
+
+    private function sayacKartiDurumu(object $kart): array
+    {
+        $durum = mb_strtolower(trim((string) ($kart->durum ?? '')), 'UTF-8');
+        $adi = mb_strtolower((string) ($kart->demirbas_adi ?? ''), 'UTF-8');
+
+        if ($durum === 'kaskiye teslim edildi' || ($kart->lokasyon ?? '') === 'kaski') {
+            return ['durum' => 'kaski', 'mesaj' => "KASKİ'ye teslim edilmiş, depoda değil."];
+        }
+        if (str_contains($durum, 'hurda') || str_contains($adi, 'hurda')) {
+            return ['durum' => 'hurda', 'mesaj' => 'Hurda sayaç olarak kayıtlı.'];
+        }
+        if (!empty($kart->aktif_zimmet)) {
+            [$personel, $tarih] = array_pad(explode('|', (string) $kart->aktif_zimmet, 2), 2, '');
+            $tarihMetni = $tarih !== '' && strtotime($tarih) ? ' (' . date('d.m.Y', strtotime($tarih)) . ')' : '';
+            return ['durum' => 'personelde', 'mesaj' => 'Personelde: ' . ($personel !== '' ? $personel : 'bilinmeyen personel') . $tarihMetni];
+        }
+        if ($durum === 'arizali') {
+            return ['durum' => 'arizali', 'mesaj' => 'Arızalı olarak kayıtlı.'];
+        }
+        if ($durum === 'pasif') {
+            return ['durum' => 'pasif', 'mesaj' => 'Pasif kayıt.'];
+        }
+        if ((int) ($kart->kalan_miktar ?? 0) <= 0) {
+            return ['durum' => 'stok_yok', 'mesaj' => 'Kayıtlı ancak depoda kalanı yok.'];
+        }
+        return ['durum' => 'uygun', 'mesaj' => 'Depoda, zimmetlenebilir.'];
+    }
+
     public function getZimmetCardsBySerials(array $serials): array
     {
         $serials = array_values(array_unique(array_filter(array_map('strval', $serials), static fn($serial) => trim($serial) !== '')));
@@ -438,19 +541,91 @@ class DemirbasModel extends Model
     {
         $start = $request['start'] ?? 0;
         $length = $request['length'] ?? 10;
-        $search = $request['search']['value'] ?? null;
         $orderCol = $request['order'][0]['column'] ?? null;
         $orderDir = $request['order'][0]['dir'] ?? 'DESC';
 
-        $selectCols = "SELECT 
+        $parca = $this->buildDatatableQuery($request, $tab);
+        $fromSql = $parca['from'];
+        $whereSql = $parca['where'];
+        $searchWhere = $parca['search'];
+        $params = $parca['params'];
+
+        $selectCols = "SELECT
                         d.*,
                         k.tur_adi as kategori_adi,
                         1 as miktar_val,
-                        CASE WHEN (LOWER(k.tur_adi) LIKE '%aparat%' OR k.id = 645) 
+                        " . $this->kalanMiktarSql() . " as kalan_miktar,
+                        (SELECT id FROM demirbas_servis_kayitlari WHERE demirbas_id = d.id AND iade_tarihi IS NULL AND silinme_tarihi IS NULL LIMIT 1) as active_servis_id";
+
+        $totalRecords = $this->fetchDatatableCount("SELECT COUNT(d.id)" . $fromSql . $whereSql, $params);
+
+        if ($searchWhere === '') {
+            $recordsFiltered = $totalRecords;
+        } else {
+            $recordsFiltered = $this->fetchDatatableCount("SELECT COUNT(d.id)" . $fromSql . $whereSql . $searchWhere, $params);
+        }
+
+        $colMapOrder = $parca['order_map'];
+        if ($orderCol !== null && isset($colMapOrder[$orderCol])) {
+            $orderSql = " ORDER BY " . $colMapOrder[$orderCol] . " " . ($orderDir === 'asc' ? 'ASC' : 'DESC');
+        } else {
+            $orderSql = " ORDER BY d.kayit_tarihi DESC";
+        }
+
+        $finalSql = $selectCols . $fromSql . $whereSql . $searchWhere . $orderSql . " LIMIT :start, :length";
+        $stmt = $this->db->prepare($finalSql);
+        $this->bindDatatableParams($stmt, $finalSql, $params);
+        $stmt->bindValue('start', (int) $start, PDO::PARAM_INT);
+        $stmt->bindValue('length', (int) $length, PDO::PARAM_INT);
+        $stmt->execute();
+        $data = $stmt->fetchAll(PDO::FETCH_OBJ);
+
+        return [
+            "recordsTotal" => intval($totalRecords),
+            "recordsFiltered" => intval($recordsFiltered),
+            "data" => $data
+        ];
+    }
+
+    public function getDatatableIds($request, $tab = 'demirbas'): array
+    {
+        $parca = $this->buildDatatableQuery($request, $tab);
+        $sql = "SELECT d.id" . $parca['from'] . $parca['where'] . $parca['search'];
+        $stmt = $this->db->prepare($sql);
+        $this->bindDatatableParams($stmt, $sql, $parca['params']);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    private function kalanMiktarSql(): string
+    {
+        return "CASE WHEN (LOWER(k.tur_adi) LIKE '%aparat%' OR k.id = 645)
                              THEN (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND (h2.aciklama LIKE '[DEPO_IADE]%' OR h2.aciklama LIKE '[IADE]%' OR h2.aciklama IS NULL OR h2.aciklama = '') AND h2.silinme_tarihi IS NULL), 0))
                              ELSE (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND h2.silinme_tarihi IS NULL), 0))
-                        END as kalan_miktar,
-                        (SELECT id FROM demirbas_servis_kayitlari WHERE demirbas_id = d.id AND iade_tarihi IS NULL AND silinme_tarihi IS NULL LIMIT 1) as active_servis_id";
+                        END";
+    }
+
+    private function fetchDatatableCount(string $sql, array $params): int
+    {
+        $stmt = $this->db->prepare($sql);
+        $this->bindDatatableParams($stmt, $sql, $params);
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
+    }
+
+    private function bindDatatableParams($stmt, string $sql, array $params): void
+    {
+        foreach ($params as $key => $val) {
+            if (preg_match('/:' . preg_quote($key, '/') . '(?![A-Za-z0-9_])/', $sql)) {
+                $stmt->bindValue($key, $val);
+            }
+        }
+    }
+
+    private function buildDatatableQuery($request, $tab): array
+    {
+        $search = $request['search']['value'] ?? null;
+        $isSayacDepo = ($tab === 'sayac' && ($request['lokasyon'] ?? '') === 'bizim_depo');
 
         $fromSql = " FROM {$this->table} d
                     LEFT JOIN tanimlamalar k ON d.kategori_id = k.id AND k.grup = 'demirbas_kategorisi'";
@@ -459,7 +634,6 @@ class DemirbasModel extends Model
 
         $params = ['firma_id' => $_SESSION['firma_id']];
 
-        // Tab filtremesi
         $sayacCondition = "(LOWER(k.tur_adi) LIKE '%sayaç%' OR LOWER(k.tur_adi) LIKE '%sayac%')";
         $aparatCondition = "(LOWER(k.tur_adi) LIKE '%aparat%' OR k.id = 645)";
 
@@ -467,8 +641,9 @@ class DemirbasModel extends Model
             $whereSql .= " AND " . $sayacCondition;
             if (!empty($request['lokasyon'])) {
                 if ($request['lokasyon'] === 'bizim_depo') {
-                    $whereSql .= " AND NOT EXISTS (SELECT 1 FROM demirbas_zimmet z2 WHERE z2.demirbas_id = d.id AND z2.durum = 'teslim' AND z2.silinme_tarihi IS NULL)
-                        AND NOT EXISTS (SELECT 1 FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.silinme_tarihi IS NULL AND (h2.aciklama LIKE '%KASKİ%' OR h2.aciklama LIKE '%KASKI%' OR h2.aciklama LIKE '%kaskiye%' OR h2.aciklama LIKE '%Kaskiye%'))
+                    $whereSql .= " AND d.silinme_tarihi IS NULL
+                        AND NOT EXISTS (SELECT 1 FROM demirbas_zimmet z2 WHERE z2.demirbas_id = d.id AND z2.durum = 'teslim' AND z2.silinme_tarihi IS NULL)
+                        AND NOT EXISTS (SELECT 1 FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.silinme_tarihi IS NULL AND h2.aciklama LIKE '%kask%' AND (h2.aciklama LIKE '%KASKİ%' OR h2.aciklama LIKE '%KASKI%' OR h2.aciklama LIKE '%kaskiye%' OR h2.aciklama LIKE '%Kaskiye%'))
                         AND (d.lokasyon = :lokasyon OR d.lokasyon IS NULL OR d.lokasyon = '')
                         AND (
                             (
@@ -500,17 +675,11 @@ class DemirbasModel extends Model
             $whereSql .= " AND NOT " . $sayacCondition . " AND NOT " . $aparatCondition;
         }
 
-        // Default warehouse behavior: only show items with stock (overridable by search/filters)
-        if (empty($search) && empty($statusFilter) && empty($inventoryKatAdi)) {
-            // Stok zorunluluğunu kaldırıyoruz (Kullanıcı depodaki her şeyi görmek istiyor)
-        }
-
         $searchWhere = "";
 
-        // Global Arama
         if (!empty($search)) {
-            $searchWhere .= " AND (d.demirbas_no LIKE :search 
-                            OR d.demirbas_adi LIKE :search 
+            $searchWhere .= " AND (d.demirbas_no LIKE :search
+                            OR d.demirbas_adi LIKE :search
                             OR k.tur_adi LIKE :search
                             OR d.marka LIKE :search
                             OR d.model LIKE :search
@@ -518,9 +687,8 @@ class DemirbasModel extends Model
             $params['search'] = "%$search%";
         }
 
-        // Sütun Bazlı Arama
+        $dateColIdx = null;
         if ($tab === 'demirbas') {
-            // indices: 0=>sira, 1=>no, 2=>kat, 3=>adi, 4=>marka, 5=>stok, 6=>durum, 7=>tutar, 8=>tarih
             $colSearchMap = [
                 2 => 'd.demirbas_no',
                 3 => 'k.tur_adi',
@@ -530,8 +698,39 @@ class DemirbasModel extends Model
                 8 => 'd.edinme_tutari',
                 9 => 'DATE_FORMAT(d.edinme_tarihi, "%d.%m.%Y")'
             ];
+            $colMapOrder = [
+                0 => 'd.id',
+                1 => 'd.id',
+                2 => 'd.demirbas_no',
+                3 => 'k.tur_adi',
+                4 => 'd.demirbas_adi',
+                5 => 'd.marka',
+                7 => 'd.durum',
+                8 => 'd.edinme_tutari',
+                9 => 'd.edinme_tarihi'
+            ];
+            $dateColIdx = 9;
+        } elseif ($isSayacDepo) {
+            $colSearchMap = [
+                1 => 'd.demirbas_adi',
+                2 => 'CONCAT_WS(" ", d.marka, d.model)',
+                3 => '(CASE WHEN d.seri_no IS NOT NULL AND d.seri_no != "" THEN d.seri_no ELSE d.demirbas_adi END)',
+                5 => 'd.durum',
+                6 => 'd.aciklama',
+                7 => self::SAYAC_TARIH_SQL
+            ];
+            $colMapOrder = [
+                0 => 'd.id',
+                1 => 'd.demirbas_adi',
+                2 => 'd.marka',
+                3 => 'd.seri_no',
+                4 => 'kalan_miktar',
+                5 => 'd.durum',
+                6 => 'd.aciklama',
+                7 => self::SAYAC_TARIH_SQL
+            ];
+            $dateColIdx = 7;
         } elseif ($tab === 'sayac') {
-            // sayac-deposu.js indices: 0=>cb, 1=>adi, 2=>marka_model, 3=>seri, 4=>stok, 5=>durum, 6=>tarih, 7=>islemler
             $colSearchMap = [
                 1 => 'd.demirbas_adi',
                 2 => 'CONCAT_WS(" ", d.marka, d.model)',
@@ -539,8 +738,17 @@ class DemirbasModel extends Model
                 5 => 'd.durum',
                 6 => 'd.edinme_tarihi'
             ];
+            $colMapOrder = [
+                0 => 'd.id',
+                1 => 'd.demirbas_adi',
+                2 => 'd.marka',
+                3 => 'd.seri_no',
+                4 => 'kalan_miktar',
+                5 => 'd.durum',
+                6 => 'd.edinme_tarihi'
+            ];
+            $dateColIdx = 6;
         } else {
-            // aparat: 0=>sira, 1=>adi, 2=>marka_model, 3=>seri, 4=>stok, 5=>durum, 6=>tarih, 7=>islemler
             $colSearchMap = [
                 1 => 'd.demirbas_adi',
                 2 => 'CONCAT_WS(" ", d.marka, d.model)',
@@ -548,6 +756,16 @@ class DemirbasModel extends Model
                 5 => 'd.durum',
                 6 => 'd.edinme_tarihi'
             ];
+            $colMapOrder = [
+                0 => 'd.id',
+                1 => 'd.demirbas_adi',
+                2 => 'd.marka',
+                3 => 'd.seri_no',
+                4 => 'kalan_miktar',
+                5 => 'd.durum',
+                6 => 'd.edinme_tarihi'
+            ];
+            $dateColIdx = 6;
         }
 
         if (isset($request['columns']) && is_array($request['columns'])) {
@@ -557,25 +775,21 @@ class DemirbasModel extends Model
                     $searchValue = $col['search']['value'];
                     $paramKey = "col_search_" . $colIdx;
 
-                    // Gelişmiş Filtre Ayrıştırıcı (mode:value)
                     if (strpos($searchValue, ':') !== false) {
                         list($mode, $val) = explode(':', $searchValue, 2);
 
-                        // Değerleri ayır
                         $vals = explode('|', $val);
                         $val = $vals[0];
                         $val2 = isset($vals[1]) ? $vals[1] : null;
 
                         if ($val !== '' || $val2 !== null || in_array($mode, ['null', 'not_null', 'multi'])) {
 
-                            // Tarih sütunu için d.m.Y -> Y-m-d dönüşümü
-                            if (($tab === 'demirbas' && $colIdx == 9) || ($tab === 'sayac' && $colIdx == 6) || ($tab === 'aparat' && $colIdx == 6)) {
-                                $field = 'd.edinme_tarihi';
+                            if ($colIdx == $dateColIdx) {
+                                $field = $isSayacDepo ? self::SAYAC_TARIH_SQL : 'd.edinme_tarihi';
                             }
 
                             $isDateColumn = (strpos(strtolower($field), 'tarih') !== false);
-                            
-                            // Durum sütunu için değer eşlemesi (Görünür isim -> Veritabanı değeri)
+
                             if (strpos(strtolower($field), 'durum') !== false) {
                                 $revMap = [
                                     'yeni' => 'aktif',
@@ -586,7 +800,7 @@ class DemirbasModel extends Model
                                 $val = $revMap[strtolower($val)] ?? $val;
                                 if ($val2) $val2 = $revMap[strtolower($val2)] ?? $val2;
                                 if (!empty($vals)) {
-                                    foreach($vals as $vKey => $vVal) {
+                                    foreach ($vals as $vKey => $vVal) {
                                         $vals[$vKey] = $revMap[strtolower($vVal)] ?? $vVal;
                                     }
                                 }
@@ -674,7 +888,6 @@ class DemirbasModel extends Model
                             }
                         }
                     } else {
-                        // Basit arama (colon yoksa varsayılan: 'contains')
                         $searchWhere .= " AND $field LIKE :$paramKey";
                         $params[$paramKey] = "%$searchValue%";
                     }
@@ -682,27 +895,21 @@ class DemirbasModel extends Model
             }
         }
 
-        // Durum Filtresi (Üst Buton)
+        $kalanSql = $this->kalanMiktarSql();
         $statusFilter = $request['status_filter'] ?? null;
         if (!empty($statusFilter)) {
             if ($statusFilter === 'bosta' || $statusFilter === 'yeni') {
                 $searchWhere .= " AND (
-                    CASE WHEN (LOWER(k.tur_adi) LIKE '%aparat%' OR k.id = 645) 
-                         THEN (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND (h2.aciklama LIKE '[DEPO_IADE]%' OR h2.aciklama LIKE '[IADE]%' OR h2.aciklama IS NULL OR h2.aciklama = '') AND h2.silinme_tarihi IS NULL), 0))
-                         ELSE (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND h2.silinme_tarihi IS NULL), 0))
-                    END
-                ) > 0 
-                    AND LOWER(TRIM(COALESCE(d.durum, ''))) NOT LIKE '%hurda%' 
+                    $kalanSql
+                ) > 0
+                    AND LOWER(TRIM(COALESCE(d.durum, ''))) NOT LIKE '%hurda%'
                     AND LOWER(TRIM(COALESCE(d.demirbas_adi, ''))) NOT LIKE '%hurda%'
                     AND LOWER(TRIM(COALESCE(d.durum, ''))) NOT LIKE 'kaskiye%'";
             } elseif ($statusFilter === 'zimmetli') {
                 $searchWhere .= " AND (
-                    CASE WHEN (LOWER(k.tur_adi) LIKE '%aparat%' OR k.id = 645) 
-                         THEN (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND (h2.aciklama LIKE '[DEPO_IADE]%' OR h2.aciklama LIKE '[IADE]%' OR h2.aciklama IS NULL OR h2.aciklama = '') AND h2.silinme_tarihi IS NULL), 0))
-                         ELSE (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND h2.silinme_tarihi IS NULL), 0))
-                    END
-                ) < COALESCE(d.miktar, 1) 
-                    AND LOWER(TRIM(COALESCE(d.durum, ''))) NOT LIKE '%hurda%' 
+                    $kalanSql
+                ) < COALESCE(d.miktar, 1)
+                    AND LOWER(TRIM(COALESCE(d.durum, ''))) NOT LIKE '%hurda%'
                     AND LOWER(TRIM(COALESCE(d.demirbas_adi, ''))) NOT LIKE '%hurda%'
                     AND LOWER(TRIM(COALESCE(d.durum, ''))) NOT LIKE 'kaskiye%'";
             } elseif ($statusFilter === 'hurda') {
@@ -712,7 +919,6 @@ class DemirbasModel extends Model
             }
         }
 
-        // Envanter Raporu Filtreleri (Sadece Demirbaş tabında kullanılır)
         $inventoryKatAdi = $request['inventory_kat_adi'] ?? null;
         $inventoryType = $request['inventory_type'] ?? null;
 
@@ -722,17 +928,11 @@ class DemirbasModel extends Model
 
             if ($inventoryType === 'bosta') {
                 $searchWhere .= " AND (
-                    CASE WHEN (LOWER(k.tur_adi) LIKE '%aparat%' OR k.id = 645) 
-                         THEN (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND (h2.aciklama LIKE '[DEPO_IADE]%' OR h2.aciklama LIKE '[IADE]%' OR h2.aciklama IS NULL OR h2.aciklama = '') AND h2.silinme_tarihi IS NULL), 0))
-                         ELSE (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND h2.silinme_tarihi IS NULL), 0))
-                    END
+                    $kalanSql
                 ) > 0";
             } elseif ($inventoryType === 'zimmetli') {
                 $searchWhere .= " AND (
-                    CASE WHEN (LOWER(k.tur_adi) LIKE '%aparat%' OR k.id = 645) 
-                         THEN (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND (h2.aciklama LIKE '[DEPO_IADE]%' OR h2.aciklama LIKE '[IADE]%' OR h2.aciklama IS NULL OR h2.aciklama = '') AND h2.silinme_tarihi IS NULL), 0))
-                         ELSE (COALESCE(d.miktar, 1) - COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'zimmet' AND h2.silinme_tarihi IS NULL), 0) + COALESCE((SELECT SUM(h2.miktar) FROM demirbas_hareketler h2 WHERE h2.demirbas_id = d.id AND h2.hareket_tipi = 'iade' AND h2.silinme_tarihi IS NULL), 0))
-                    END
+                    $kalanSql
                 ) < COALESCE(d.miktar, 1) AND d.durum NOT IN ('arizali', 'hurda')";
             } elseif ($inventoryType === 'arizali') {
                 $searchWhere .= " AND LOWER(d.durum) = 'arizali'";
@@ -741,91 +941,12 @@ class DemirbasModel extends Model
             }
         }
 
-        // Toplam kayıt sayısı (tab + lokasyon filtresi ile)
-        $totalSql = "SELECT COUNT(d.id)" . $fromSql . $whereSql;
-        $stmtTotal = $this->db->prepare($totalSql);
-        
-        // Sadece SQL'de bulunan parametreleri bind edelim
-        if (strpos($totalSql, ':firma_id') !== false) $stmtTotal->bindValue(':firma_id', $params['firma_id']);
-        if (strpos($totalSql, ':lokasyon') !== false) $stmtTotal->bindValue(':lokasyon', $params['lokasyon']);
-        
-        $stmtTotal->execute();
-        $totalRecords = $stmtTotal->fetchColumn();
-
-        // Filtrelenmiş kayıt sayısı
-        $filterSql = "SELECT COUNT(d.id)" . $fromSql . $whereSql . $searchWhere;
-        $stmtFilter = $this->db->prepare($filterSql);
-        foreach ($params as $key => $val) {
-            if (strpos($filterSql, $key) !== false) {
-                $stmtFilter->bindValue($key, $val);
-            }
-        }
-        $stmtFilter->execute();
-        $recordsFiltered = $stmtFilter->fetchColumn();
-
-        // Sıralama
-        if ($tab === 'demirbas') {
-            $colMapOrder = [
-                0 => 'd.id',
-                1 => 'd.id',
-                2 => 'd.demirbas_no',
-                3 => 'k.tur_adi',
-                4 => 'd.demirbas_adi',
-                5 => 'd.marka',
-                7 => 'd.durum',
-                8 => 'd.edinme_tutari',
-                9 => 'd.edinme_tarihi'
-            ];
-        } elseif ($tab === 'sayac') {
-            // sayac-deposu.js: 0=>cb, 1=>adi, 2=>marka_model, 3=>seri, 4=>stok, 5=>durum, 6=>tarih, 7=>islemler
-            $colMapOrder = [
-                0 => 'd.id',
-                1 => 'd.demirbas_adi',
-                2 => 'd.marka',
-                3 => 'd.seri_no',
-                4 => 'kalan_miktar',
-                5 => 'd.durum',
-                6 => 'd.edinme_tarihi'
-            ];
-        } else {
-            // aparat
-            $colMapOrder = [
-                0 => 'd.id',
-                1 => 'd.demirbas_adi',
-                2 => 'd.marka',
-                3 => 'd.seri_no',
-                4 => 'kalan_miktar',
-                5 => 'd.durum',
-                6 => 'd.edinme_tarihi'
-            ];
-        }
-
-        $orderSql = "";
-        if ($orderCol !== null && isset($colMapOrder[$orderCol])) {
-            $orderSql = " ORDER BY " . $colMapOrder[$orderCol] . " " . ($orderDir === 'asc' ? 'ASC' : 'DESC');
-        } else {
-            $orderSql = " ORDER BY d.kayit_tarihi DESC";
-        }
-
-        // Limit
-        $limitSql = " LIMIT :start, :length";
-
-        $finalSql = $selectCols . $fromSql . $whereSql . $searchWhere . $orderSql . $limitSql;
-        $stmt = $this->db->prepare($finalSql);
-        foreach ($params as $key => $val) {
-            if (strpos($finalSql, $key) !== false) {
-                $stmt->bindValue($key, $val);
-            }
-        }
-        $stmt->bindValue('start', (int) $start, PDO::PARAM_INT);
-        $stmt->bindValue('length', (int) $length, PDO::PARAM_INT);
-        $stmt->execute();
-        $data = $stmt->fetchAll(PDO::FETCH_OBJ);
-
         return [
-            "recordsTotal" => intval($totalRecords),
-            "recordsFiltered" => intval($recordsFiltered),
-            "data" => $data
+            'from' => $fromSql,
+            'where' => $whereSql,
+            'search' => $searchWhere,
+            'params' => $params,
+            'order_map' => $colMapOrder,
         ];
     }
 

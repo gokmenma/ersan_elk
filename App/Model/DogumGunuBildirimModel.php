@@ -89,6 +89,7 @@ class DogumGunuBildirimModel
                     'body' => ($ad !== '' ? "Sevgili $ad, " : '') . 'yeni yaşında sağlık, mutluluk ve başarı dileriz. Ersan Elektrik Ailesi',
                     'url' => '?page=home'
                 ];
+                $this->notifyManagers($firmaId, (string) $personel->adi_soyadi);
                 $basarili = $push->sendToPersonel($personel->id, $payload, true);
                 $this->log($firmaId, (int) $personel->id, $yil, $payload, $basarili);
                 if ($basarili) {
@@ -100,6 +101,25 @@ class DogumGunuBildirimModel
         }
 
         return $gonderilen;
+    }
+
+    private function notifyManagers(int $firmaId, string $adSoyad): void
+    {
+        try {
+            (new BildirimModel())->broadcastByPermissionForFirm(
+                $firmaId,
+                'personel_listesi',
+                '🎂 Bugün doğum günü: ' . $adSoyad,
+                $adSoyad . ' için bugün doğum günü. Tebrik etmeyi unutmayın.',
+                'index.php?p=personel/list',
+                'bx-cake',
+                'warning',
+                null,
+                true
+            );
+        } catch (\Throwable $e) {
+            error_log('Doğum günü yönetici bildirimi hatası: ' . $e->getMessage());
+        }
     }
 
     private function log(int $firmaId, int $personelId, int $yil, array $payload, bool $basarili): void
