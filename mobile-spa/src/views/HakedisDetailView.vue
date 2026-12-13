@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
+  Database,
   Download,
   FileSpreadsheet,
   FileText,
@@ -18,6 +19,7 @@ import {
   Percent,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Search,
   SlidersHorizontal,
@@ -134,10 +136,123 @@ const filteredItems = computed(() => {
 })
 
 function openEditMiktar(item) {
+  if (!isTaslak.value) {
+    showToast('Taslak olmayan hakedişte miktarlar kilitlidir.')
+    return
+  }
   editingItem.value = item
   editMiktarVal.value = item.bu_ay_miktar || 0
   editOncekiVal.value = item.onceki_miktar || 0
   isMiktarModalOpen.value = true
+}
+
+const isTaslak = computed(() => hakedisData.value?.hakedis?.durum === 'taslak')
+const sistemdenCekting = ref(false)
+
+function sistemMetni(value) {
+  return Number(value).toLocaleString('tr-TR')
+}
+
+async function sistemdenCek(item = null) {
+  if (sistemdenCekting.value) return
+  sistemdenCekting.value = true
+  try {
+    const res = await sozlesmeApi.fillHakedisFromSystem(
+      { hakedis_id: hakedisId.value, kalem_id: item ? item.id : 0 },
+      auth.state.csrfToken,
+    )
+    const o = res.ozet || {}
+    let msg = `${o.dolan || 0} kalem sistemden dolduruldu.`
+    if (o.korunan > 0) msg += ` ${o.korunan} elle girilen kalem korundu.`
+    if (o.sinirlanan > 0) msg += ` ${o.sinirlanan} kalem sözleşme miktarıyla sınırlandı.`
+    showToast(msg)
+    await loadHakedis()
+  } catch (err) {
+    alert(err.message || 'Sistemden veri çekilemedi.')
+  } finally {
+    sistemdenCekting.value = false
+  }
+}
+
+const isKaynakModalOpen = ref(false)
+const kaynakItem = ref(null)
+const kaynakSatirlari = ref([])
+const kaynakDegerler = ref({})
+const kaynakEtiketleri = ref({})
+const kaynakModlari = ref({})
+const kaynakLoading = ref(false)
+const kaynakSaving = ref(false)
+
+function degerAnahtar(deger) {
+  return String(deger).replace(/\s+/g, ' ').trim().toLocaleUpperCase('tr-TR')
+}
+
+function kaynakDegerListesi(satir) {
+  const liste = [...(kaynakDegerler.value[satir.kaynak] || [])]
+  satir.degerler.forEach(d => {
+    if (!liste.some(a => degerAnahtar(a) === degerAnahtar(d))) liste.push(d)
+  })
+  return liste
+}
+
+function kaynakDegerSecili(satir, deger) {
+  return satir.degerler.some(d => degerAnahtar(d) === degerAnahtar(deger))
+}
+
+function toggleKaynakDeger(satir, deger) {
+  if (kaynakDegerSecili(satir, deger)) {
+    satir.degerler = satir.degerler.filter(d => degerAnahtar(d) !== degerAnahtar(deger))
+  } else {
+    satir.degerler.push(deger)
+  }
+}
+
+function kaynakSatiriEkle() {
+  const ilk = Object.keys(kaynakEtiketleri.value)[0] || ''
+  kaynakSatirlari.value.push({ kaynak: ilk, secim_modu: 'secilenler', degerler: [], oran: 100 })
+}
+
+async function openKaynakModal(item) {
+  kaynakItem.value = item
+  kaynakSatirlari.value = []
+  isKaynakModalOpen.value = true
+  kaynakLoading.value = true
+  try {
+    const res = await sozlesmeApi.getKalemKaynak(item.id)
+    kaynakDegerler.value = res.degerler || {}
+    kaynakEtiketleri.value = res.kaynaklar || {}
+    kaynakModlari.value = res.modlar || {}
+    kaynakSatirlari.value = (res.satirlar || []).map(s => ({
+      kaynak: s.kaynak,
+      secim_modu: s.secim_modu,
+      degerler: [...(s.degerler || [])],
+      oran: s.oran,
+    }))
+  } catch (err) {
+    isKaynakModalOpen.value = false
+    alert(err.message || 'Veri kaynağı yüklenemedi.')
+  } finally {
+    kaynakLoading.value = false
+  }
+}
+
+async function submitKaynak() {
+  if (!kaynakItem.value) return
+  kaynakSaving.value = true
+  try {
+    const res = await sozlesmeApi.saveKalemKaynak(
+      { kalem_id: kaynakItem.value.id, satirlar: kaynakSatirlari.value },
+      auth.state.csrfToken,
+    )
+    isKaynakModalOpen.value = false
+    const uyari = Array.isArray(res.uyarilar) && res.uyarilar.length ? ' Aynı kaynağı sayan başka kalemler olabilir.' : ''
+    showToast('Veri kaynağı kaydedildi.' + uyari)
+    await loadHakedis()
+  } catch (err) {
+    alert(err.message || 'Veri kaynağı kaydedilemedi.')
+  } finally {
+    kaynakSaving.value = false
+  }
 }
 
 async function submitMiktar() {
@@ -346,6 +461,25 @@ function exportExcel() {
 
       <!-- TAB 1: İMALAT KALEMLERİ -->
       <section v-if="activeTab === 'kalemler'" class="tab-content-block">
+        <div class="sistem-banner">
+          <p>
+            <template v-if="isTaslak">
+              "Bu Ayki Miktar" alanları <b>{{ hakedisData.hakedis.sayim_araligi }}</b> tarihli saha kayıtlarından otomatik dolar; elle değiştirebilirsiniz.
+            </template>
+            <template v-else>Bu hakediş taslak olmadığı için miktarlar kilitlidir ve sistemden yeniden çekilmez.</template>
+          </p>
+          <button
+            v-if="isTaslak"
+            type="button"
+            class="btn-fetch-web"
+            :disabled="sistemdenCekting"
+            @click="sistemdenCek()"
+          >
+            <Database :size="14" />
+            <span>{{ sistemdenCekting ? 'Çekiliyor...' : 'Verileri Sistemden Çek' }}</span>
+          </button>
+        </div>
+
         <div class="kalem-search-row">
           <div class="clay-search-wrap">
             <Search :size="16" class="search-icon" />
@@ -406,14 +540,48 @@ function exportExcel() {
               </div>
             </div>
 
+            <div v-if="item.kaynak_var && item.otomatik_miktar !== null" class="k-sistem-row" @click.stop>
+              <template v-if="item.elle_duzenlendi">
+                <span class="k-badge k-badge-elle">Elle</span>
+                <span class="k-sistem-text">Sistemde: {{ sistemMetni(item.otomatik_miktar) }}</span>
+                <button
+                  v-if="isTaslak"
+                  type="button"
+                  class="k-mini-btn"
+                  title="Sistem sayısına dön"
+                  aria-label="Sistem sayısına dön"
+                  @click.stop="sistemdenCek(item)"
+                >
+                  <RotateCcw :size="14" />
+                </button>
+              </template>
+              <template v-else>
+                <span class="k-badge k-badge-oto">Otomatik</span>
+                <span v-if="item.otomatik_miktar > item.bu_ay_miktar" class="k-sistem-text text-danger-ink">
+                  Sistemde: {{ sistemMetni(item.otomatik_miktar) }}, aşan: {{ sistemMetni(item.otomatik_miktar - item.bu_ay_miktar) }}
+                </span>
+              </template>
+            </div>
+
             <div class="k-item-progress-row">
               <div class="k-prog-info">
                 <span>Gerçekleşme Oranı:</span>
                 <b>%{{ item.gerceklesme_yuzdesi }}</b>
               </div>
-              <div class="k-edit-pill">
-                <Pencil :size="12" />
-                <span>Miktar Düzenle</span>
+              <div class="k-actions" @click.stop>
+                <button
+                  type="button"
+                  class="k-edit-pill k-kaynak-pill"
+                  :class="{ 'has-kaynak': item.kaynak_var }"
+                  @click.stop="openKaynakModal(item)"
+                >
+                  <Database :size="12" />
+                  <span>Veri Kaynağı</span>
+                </button>
+                <div class="k-edit-pill" @click.stop="openEditMiktar(item)">
+                  <Pencil :size="12" />
+                  <span>Miktar Düzenle</span>
+                </div>
               </div>
             </div>
           </div>
@@ -543,6 +711,79 @@ function exportExcel() {
 
     <!-- Miktar Düzenleme Bottom Sheet -->
     <Transition name="ds-modal">
+      <div v-if="isKaynakModalOpen" class="ds-modal-layer" @click.self="isKaynakModalOpen = false">
+        <div class="ds-bottom-sheet kaynak-sheet" role="dialog" aria-modal="true">
+          <div class="sheet-header">
+            <div class="sheet-title">
+              <div class="sheet-icon-box bg-blue-soft text-blue">
+                <Database :size="18" />
+              </div>
+              <div>
+                <h3>Veri Kaynağı</h3>
+                <small>{{ kaynakItem?.poz_no }} - {{ kaynakItem?.kalem_adi }}</small>
+              </div>
+            </div>
+            <button type="button" class="sheet-close-btn" @click="isKaynakModalOpen = false">
+              <X :size="18" />
+            </button>
+          </div>
+
+          <form class="sheet-form" @submit.prevent="submitKaynak">
+            <p class="kaynak-help">Bu kalemin miktarı seçtiğiniz saha kayıtlarından sayılır. Tanım sözleşmenin sonraki hakedişlerinde de geçerlidir.</p>
+
+            <div v-if="kaynakLoading" class="kaynak-empty">Yükleniyor...</div>
+            <template v-else>
+              <div v-if="!kaynakSatirlari.length" class="kaynak-empty">Henüz veri kaynağı tanımlanmadı.</div>
+
+              <div v-for="(satir, idx) in kaynakSatirlari" :key="idx" class="kaynak-row">
+                <div class="kaynak-row-head">
+                  <b>Kaynak {{ idx + 1 }}</b>
+                  <button type="button" class="k-mini-btn danger" aria-label="Satırı kaldır" @click="kaynakSatirlari.splice(idx, 1)">
+                    <Trash2 :size="14" />
+                  </button>
+                </div>
+                <select v-model="satir.kaynak" class="kaynak-select" @change="satir.degerler = []">
+                  <option v-for="(etiket, key) in kaynakEtiketleri" :key="key" :value="key">{{ etiket }}</option>
+                </select>
+                <select v-model="satir.secim_modu" class="kaynak-select">
+                  <option v-for="(etiket, key) in kaynakModlari" :key="key" :value="key">{{ etiket }}</option>
+                </select>
+                <div class="kaynak-chips">
+                  <button
+                    v-for="deger in kaynakDegerListesi(satir)"
+                    :key="deger"
+                    type="button"
+                    class="kaynak-chip"
+                    :class="{ 'is-on': kaynakDegerSecili(satir, deger) }"
+                    @click="toggleKaynakDeger(satir, deger)"
+                  >{{ deger }}</button>
+                  <span v-if="!kaynakDegerListesi(satir).length" class="kaynak-empty">Seçilebilir değer yok.</span>
+                </div>
+                <div class="form-field">
+                  <label>Oran (%)</label>
+                  <input v-model="satir.oran" type="number" step="any" min="0.01" max="100" />
+                </div>
+              </div>
+
+              <button type="button" class="btn-add-kaynak" @click="kaynakSatiriEkle">
+                <Plus :size="14" />
+                <span>Kaynak Satırı Ekle</span>
+              </button>
+            </template>
+
+            <div class="sheet-actions">
+              <button type="button" class="btn-cancel" @click="isKaynakModalOpen = false">Vazgeç</button>
+              <button type="submit" class="btn-submit" :disabled="kaynakSaving || kaynakLoading">
+                <span v-if="kaynakSaving">Kaydediliyor...</span>
+                <span v-else>Kaydet</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Transition>
+
+    <Transition name="ds-modal">
       <div v-if="isMiktarModalOpen" class="ds-modal-layer" @click.self="isMiktarModalOpen = false">
         <div class="ds-bottom-sheet" role="dialog" aria-modal="true">
           <div class="sheet-header">
@@ -579,7 +820,7 @@ function exportExcel() {
             <div class="form-grid">
               <div class="form-field">
                 <label>Önceki Toplam Miktar</label>
-                <input v-model="editOncekiVal" type="number" step="any" placeholder="0" />
+                <input v-model="editOncekiVal" type="number" step="any" placeholder="0" :disabled="hakedisData?.hakedis?.hakedis_no > 1" />
               </div>
               <div class="form-field">
                 <label>Bu Ayki Miktar <span class="req">*</span></label>
@@ -1397,6 +1638,153 @@ function exportExcel() {
   font-weight: 600;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.sistem-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--ds-blue-soft);
+  border-radius: var(--ds-radius-tile);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.sistem-banner p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ds-blue-ink);
+}
+
+.sistem-banner .btn-fetch-web {
+  align-self: flex-start;
+  min-height: 44px;
+}
+
+.k-sistem-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 2px;
+  font-size: 11px;
+}
+
+.k-badge {
+  padding: 2px 8px;
+  border-radius: var(--ds-radius-pill);
+  font-weight: 700;
+}
+
+.k-badge-oto { background: var(--ds-emerald-soft, #dcfce7); color: #15803d; }
+.k-badge-elle { background: var(--ds-amber-soft); color: var(--ds-amber-ink); }
+.k-sistem-text { color: var(--ds-muted); }
+.text-danger-ink { color: #b91c1c; font-weight: 600; }
+
+.k-mini-btn {
+  width: 44px;
+  height: 44px;
+  margin: -12px 0;
+  border: none;
+  background: transparent;
+  color: var(--ds-blue-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.k-mini-btn.danger { color: #b91c1c; margin: 0; }
+
+.k-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.k-kaynak-pill {
+  border: none;
+  background: var(--ds-surface-subtle);
+  color: var(--ds-muted);
+  cursor: pointer;
+  min-height: 28px;
+}
+
+.k-kaynak-pill.has-kaynak {
+  background: var(--ds-blue-soft);
+  color: var(--ds-blue-ink);
+}
+
+.kaynak-sheet { max-height: 88vh; overflow-y: auto; }
+.kaynak-help { margin: 0; font-size: 12px; color: var(--ds-muted); }
+.kaynak-empty { font-size: 12px; color: var(--ds-muted); padding: 6px 0; }
+
+.kaynak-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-tile);
+  background: var(--ds-surface-subtle);
+}
+
+.kaynak-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.kaynak-select {
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--ds-radius-sm);
+  border: 1.5px solid var(--ds-border-subtle);
+  background: var(--ds-surface);
+  padding: 0 10px;
+  font-size: 14px;
+  color: var(--ds-ink);
+}
+
+.kaynak-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.kaynak-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--ds-radius-pill);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.kaynak-chip.is-on {
+  background: var(--ds-blue-soft);
+  border-color: var(--ds-blue, #0284c7);
+  color: var(--ds-blue-ink);
+  font-weight: 700;
+}
+
+.btn-add-kaynak {
+  min-height: 44px;
+  border-radius: var(--ds-radius-pill);
+  border: 1.5px dashed var(--ds-border);
+  background: transparent;
+  color: var(--ds-blue-ink);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
   cursor: pointer;
 }

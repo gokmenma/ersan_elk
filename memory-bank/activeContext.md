@@ -4405,3 +4405,7 @@ Talep oluşunca (PWA createAvansTalebi/createIzinTalebi/createTalepBildirimi, ap
 - Personel PWA doğum günü konfetisi: `views/personel-pwa/index.php` doğum günü (ay-gün) eşleşirse `window.PWA_DOGUM_GUNU` ve `assets/js/dogum-gunu.js` yükler; canvas konfeti + tebrik kartı, günde bir kez (localStorage anahtarı hesap+tarih).
 
 - Doğum günü yönetici bildirimi: `DogumGunuBildirimModel::sendDogumGunuBildirimleri()` her personel için `personel_listesi` yetkili web kullanıcılarına (süper adminler dahil) zil bildirimi + push gönderir (`notifyManagers`). Yıllık tekil kayıt `dogum_gunu_bildirim_loglari` ile; `cron/dogum_gunu_bildirim.php` günlük zamanlanmalı ve SQL uygulanmalı.
+
+## 2026-12-13 — Mobil SPA hakediş detayı: sistemden çekme ve veri kaynağı akışı
+- `HakedisDetailView.vue` masaüstü akışına eşitlendi: "Verileri Sistemden Çek", kalem başına Otomatik/Elle rozeti + "sistem sayısına dön", "Veri Kaynağı" alt sayfası (kaynak/mod/değer çipleri/oran). Taslak değilse miktarlar kilitli, hakediş no > 1 ise önceki miktar kilitli.
+- `mobile-spa/public/api/sozlesme-hakedis.php`: yeni `hakedis_otomatik_doldur`, `kalem_kaynak`, `save_kalem_kaynak`; `hakedis_detail` kalemlere `kaynak_var/otomatik_miktar/elle_duzenlendi`, hakedişe `sayim_araligi` döndürür. `update_kalem_miktar` artık `HakedisOtomatikMiktarModel::elleKaydet` kullanır (elle bayrağı, taslak kontrolü, log). Tümü `HakedisOtomatikMiktarModel` üzerinden; SQL değişikliği yok.

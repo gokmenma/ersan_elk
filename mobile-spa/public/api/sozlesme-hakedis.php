@@ -9,6 +9,7 @@ use App\Model\EFaturaCariModel;
 use App\Model\HakedisDonemModel;
 use App\Model\HakedisKalemModel;
 use App\Model\HakedisMiktarModel;
+use App\Model\HakedisOtomatikMiktarModel;
 use App\Model\HakedisSozlesmeModel;
 use App\Model\SystemLogModel;
 use App\Service\Gate;
@@ -90,6 +91,7 @@ try {
     $donemModel = new HakedisDonemModel();
     $kalemModel = new HakedisKalemModel();
     $miktarModel = new HakedisMiktarModel();
+    $otomatikModel = new HakedisOtomatikMiktarModel();
     $db = $sozlesmeModel->getDb();
 
     // 1. SÖZLEŞMELER LİSTESİ VE ÖZET
@@ -774,6 +776,8 @@ try {
             $baslangicMiktarlari[(int) $row['kalem_id']] = (float) $row['onceki_miktar'];
         }
 
+        $kaynakHaritasi = $otomatikModel->sozlesmeKaynaklari($sozlesmeId);
+
         $items = [];
         foreach ($kalemler as $k) {
             $kalemId = (int) $k['id'];
@@ -809,7 +813,10 @@ try {
                 'toplam_miktar' => $toplamMiktar,
                 'gerceklesme_yuzdesi' => round($gerceklesmeYuzdesi, 2),
                 'bu_ay_tutar' => $buAyTutar,
-                'bu_ay_tutar_formatted' => number_format($buAyTutar, 2, ',', '.') . ' ₺'
+                'bu_ay_tutar_formatted' => number_format($buAyTutar, 2, ',', '.') . ' ₺',
+                'kaynak_var' => isset($kaynakHaritasi[$kalemId]),
+                'otomatik_miktar' => ($curM && $curM['otomatik_miktar'] !== null) ? (float) $curM['otomatik_miktar'] : null,
+                'elle_duzenlendi' => (int) ($curM['elle_duzenlendi'] ?? 0) === 1
             ];
         }
 
@@ -831,6 +838,9 @@ try {
         $yil = (int) ($hakedis['hakedis_tarihi_yil'] ?? 0);
         $donemAdi = ($ay > 0 && isset($aylar[$ay])) ? $aylar[$ay] . ' ' . $yil : "$ay/$yil";
 
+        [$sayimBas, $sayimBit] = $otomatikModel->donemAraligi($hakedis);
+        $sayimAraligi = date('d.m.Y', strtotime($sayimBas)) . ' – ' . date('d.m.Y', strtotime($sayimBit));
+
         contractsApiResponse([
             'success' => true,
             'hakedis' => [
@@ -843,6 +853,7 @@ try {
                 'hakedis_tarihi_yil' => $yil,
                 'donem_adi' => $donemAdi,
                 'durum' => (string) ($hakedis['durum'] ?? 'taslak'),
+                'sayim_araligi' => $sayimAraligi,
                 'tutanak_tasdik_tarihi' => !empty($hakedis['tutanak_tasdik_tarihi']) ? date('d.m.Y', strtotime($hakedis['tutanak_tasdik_tarihi'])) : '',
                 'a1_katsayisi' => (float) $hakedis['a1_katsayisi'],
                 'b1_katsayisi' => (float) $hakedis['b1_katsayisi'],
@@ -1174,19 +1185,26 @@ try {
             contractsApiResponse(['success' => false, 'message' => 'Hakediş veya Kalem ID eksik.'], 422);
         }
 
-        $stmt = $db->prepare("SELECT id, miktar, onceki_miktar FROM hakedis_miktarlari WHERE hakedis_donem_id = ? AND kalem_id = ? AND bolge_adi = ?");
-        $stmt->execute([$hakedisId, $kalemId, $bolge]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($row) {
-            $mId = (int) $row['id'];
-            $om = $oncekiMiktar !== null ? $oncekiMiktar : (float) $row['onceki_miktar'];
-            $upM = $db->prepare("UPDATE hakedis_miktarlari SET miktar = ?, onceki_miktar = ? WHERE id = ?");
-            $upM->execute([$miktar, $om, $mId]);
-        } else {
-            $insM = $db->prepare("INSERT INTO hakedis_miktarlari (hakedis_donem_id, kalem_id, bolge_adi, miktar, onceki_miktar) VALUES (?, ?, ?, ?, ?)");
-            $insM->execute([$hakedisId, $kalemId, $bolge, $miktar, $oncekiMiktar ?? 0]);
+        $hakedisBilgi = $otomatikModel->hakedisBilgisi($hakedisId, $firmId);
+        if (!$hakedisBilgi) {
+            contractsApiResponse(['success' => false, 'message' => 'Hakediş bulunamadı veya yetkiniz yok.'], 404);
         }
+        if ((int) $hakedisBilgi['hakedis_no'] > 1) {
+            $oncekiMiktar = null;
+        }
+
+        try {
+            $otomatikModel->elleKaydet($hakedisId, $firmId, $kalemId, $miktar, $oncekiMiktar, $bolge);
+        } catch (\InvalidArgumentException $e) {
+            contractsApiResponse(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        (new SystemLogModel())->logAction(
+            $currentUserId,
+            'Hakediş Miktar Güncelleme',
+            "Hakediş #{$hakedisId}, kalem #{$kalemId}: bu ayki miktar {$miktar} olarak elle kaydedildi (mobil).",
+            SystemLogModel::LEVEL_IMPORTANT
+        );
 
         // Toplamları güncelle
         $totals = $donemModel->calculateTotals($hakedisId);
@@ -1200,6 +1218,80 @@ try {
             'message' => 'İmalat miktarı güncellendi.',
             'totals' => $totals
         ]);
+    }
+
+    if ($method === 'POST' && $action === 'hakedis_otomatik_doldur') {
+        verifyCsrfToken();
+
+        $input = json_decode((string) file_get_contents('php://input'), true) ?? $_POST;
+        $hakedisId = parseId($input['hakedis_id'] ?? 0);
+        $kalemId = parseId($input['kalem_id'] ?? 0) ?: null;
+        if ($hakedisId <= 0) {
+            contractsApiResponse(['success' => false, 'message' => 'Geçersiz Hakediş ID.'], 400);
+        }
+
+        try {
+            $ozet = $otomatikModel->doldur($hakedisId, $firmId, $kalemId);
+        } catch (\InvalidArgumentException $e) {
+            contractsApiResponse(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        $totals = $donemModel->calculateTotals($hakedisId);
+        if ($totals) {
+            $db->prepare("UPDATE hakedis_donemleri SET hakedi_tutari = ? WHERE id = ?")
+                ->execute([(float) ($totals['imalat_kumulatif'] ?? 0), $hakedisId]);
+        }
+
+        (new SystemLogModel())->logAction(
+            $currentUserId,
+            'Hakediş Otomatik Miktar',
+            "Hakediş #{$hakedisId}" . ($kalemId ? ", kalem #{$kalemId}" : '') . ": {$ozet['dolan']} kalem sistemden dolduruldu, {$ozet['korunan']} elle girilen korundu, {$ozet['sinirlanan']} sözleşme miktarıyla sınırlandı (mobil).",
+            SystemLogModel::LEVEL_IMPORTANT
+        );
+
+        contractsApiResponse(['success' => true, 'ozet' => $ozet]);
+    }
+
+    if ($method === 'GET' && $action === 'kalem_kaynak') {
+        $kalem = $otomatikModel->kalemBilgisi(parseId($_GET['kalem_id'] ?? 0), $firmId);
+        if (!$kalem) {
+            contractsApiResponse(['success' => false, 'message' => 'Kalem bulunamadı.'], 404);
+        }
+
+        contractsApiResponse([
+            'success' => true,
+            'kalem' => ['poz_no' => (string) $kalem['poz_no'], 'kalem_adi' => (string) $kalem['kalem_adi']],
+            'satirlar' => $otomatikModel->sozlesmeKaynaklari((int) $kalem['sozlesme_id'])[(int) $kalem['id']] ?? [],
+            'degerler' => $otomatikModel->degerListeleri($firmId),
+            'kaynaklar' => HakedisOtomatikMiktarModel::KAYNAKLAR,
+            'modlar' => HakedisOtomatikMiktarModel::SECIM_MODLARI,
+        ]);
+    }
+
+    if ($method === 'POST' && $action === 'save_kalem_kaynak') {
+        verifyCsrfToken();
+
+        $input = json_decode((string) file_get_contents('php://input'), true) ?? $_POST;
+        $kalemId = parseId($input['kalem_id'] ?? 0);
+        $satirlar = $input['satirlar'] ?? [];
+        if ($kalemId <= 0 || !is_array($satirlar)) {
+            contractsApiResponse(['success' => false, 'message' => 'Veri kaynağı bilgisi okunamadı.'], 422);
+        }
+
+        try {
+            $uyarilar = $otomatikModel->kaydet($kalemId, $firmId, $satirlar);
+        } catch (\InvalidArgumentException $e) {
+            contractsApiResponse(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        (new SystemLogModel())->logAction(
+            $currentUserId,
+            'Hakediş Veri Kaynağı',
+            "Kalem #{$kalemId} veri kaynağı güncellendi (mobil): " . json_encode($satirlar, JSON_UNESCAPED_UNICODE),
+            SystemLogModel::LEVEL_IMPORTANT
+        );
+
+        contractsApiResponse(['success' => true, 'uyarilar' => $uyarilar, 'message' => 'Veri kaynağı kaydedildi.']);
     }
 
     // 12. WEB'DEN ENDEKSLERİ ÇEK (TÜİK & EPDK)

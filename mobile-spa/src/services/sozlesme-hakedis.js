@@ -85,6 +85,15 @@ export const sozlesmeApi = {
   updateKalemMiktar(data, csrfToken) {
     return request('update_kalem_miktar', { method: 'POST', body: data, csrfToken })
   },
+  fillHakedisFromSystem(data, csrfToken) {
+    return request('hakedis_otomatik_doldur', { method: 'POST', body: data, csrfToken })
+  },
+  getKalemKaynak(kalemId) {
+    return request('kalem_kaynak', { params: { kalem_id: kalemId } })
+  },
+  saveKalemKaynak(data, csrfToken) {
+    return request('save_kalem_kaynak', { method: 'POST', body: data, csrfToken })
+  },
   fetchEndeks(params = {}) {
     return request('fetch_endeks', { params })
   },
