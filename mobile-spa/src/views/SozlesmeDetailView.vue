@@ -613,7 +613,7 @@ function getHakedisBadgeLabel(durum) {
                 >
                   <Trash2 :size="14" />
                 </button>
-                <div class="btn-enter-arrow">
+                <div class="btn-enter-arrow" @click="goToHakedis(d.id)">
                   <span>Detaya Git</span>
                   <ChevronRight :size="16" />
                 </div>

@@ -2588,3 +2588,4 @@
 - Personel PWA hastalık izni: rapor belgesi (JPG/PNG/PDF, 5 MB) zorunlu; istemci + sunucu doğrulaması, `personel_izinleri.rapor_belgesi_yolu` (sql/2026_12_12_personel_izinleri_rapor_belgesi.sql), dosyalar uploads/izin_raporlari/ (.htaccess ile kapalı).
 - [x] Personel PWA doğum günü konfeti animasyonu (günde bir kez).
 - [x] Doğum günü yönetici (web) bildirimi.
+- [x] Mobil SPA ana sayfa "Göreve Başlamayanlar" kartı eklendi, dist yeniden derlendi.

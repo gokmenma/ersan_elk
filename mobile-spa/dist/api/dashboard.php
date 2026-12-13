@@ -140,6 +140,10 @@ try {
         $data['birthdays'] = $model->birthdays();
     }
 
+    if (dashboardCan(['personel-takip/list']) || Gate::isSuperAdmin()) {
+        $data['not_started'] = $model->notStartedField();
+    }
+
     if ($permissions['vehicles']) {
         $data['vehicles'] = $model->vehicles();
     }

@@ -4409,3 +4409,7 @@ Talep oluşunca (PWA createAvansTalebi/createIzinTalebi/createTalepBildirimi, ap
 ## 2026-12-13 — Mobil SPA hakediş detayı: sistemden çekme ve veri kaynağı akışı
 - `HakedisDetailView.vue` masaüstü akışına eşitlendi: "Verileri Sistemden Çek", kalem başına Otomatik/Elle rozeti + "sistem sayısına dön", "Veri Kaynağı" alt sayfası (kaynak/mod/değer çipleri/oran). Taslak değilse miktarlar kilitli, hakediş no > 1 ise önceki miktar kilitli.
 - `mobile-spa/public/api/sozlesme-hakedis.php`: yeni `hakedis_otomatik_doldur`, `kalem_kaynak`, `save_kalem_kaynak`; `hakedis_detail` kalemlere `kaynak_var/otomatik_miktar/elle_duzenlendi`, hakedişe `sayim_araligi` döndürür. `update_kalem_miktar` artık `HakedisOtomatikMiktarModel::elleKaydet` kullanır (elle bayrağı, taslak kontrolü, log). Tümü `HakedisOtomatikMiktarModel` üzerinden; SQL değişikliği yok.
+
+## Mobil SPA — Göreve Başlamayanlar kartı
+- `MobileDashboardModel::notStartedField()` (PersonelHareketleriModel::getSahaGunPersonelleri 'baslamadi') + `mobile-spa/public/api/dashboard.php` `not_started` alanı; yalnız `personel-takip/list` yetkisinde döner.
+- `HomeView.vue`: yeni `not_started` kartı (ilk 4 kişi + "Tümünü Gör" bottom sheet); mesai saatini geçenler "Geç" rozetli.

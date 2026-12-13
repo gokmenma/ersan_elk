@@ -72,6 +72,55 @@ class MobileDashboardModel
         ];
     }
 
+    public function notStartedField(): array
+    {
+        $firmaId = (int) ($_SESSION['firma_id'] ?? 0);
+        $empty = ['total' => 0, 'late' => 0, 'started' => 0, 'field_total' => 0, 'items' => []];
+        if ($firmaId <= 0) {
+            return $empty;
+        }
+
+        return $this->safely(function () use ($firmaId, $empty): array {
+            $depts = (new PersonelModel())->getRestrictedDeptArray();
+            $hareket = new PersonelHareketleriModel();
+            $ozet = $hareket->getSahaGunOzeti($firmaId, null, null, $depts);
+            $empty['started'] = (int) ($ozet['gorevde'] ?? 0) + (int) ($ozet['tamamladi'] ?? 0);
+            $empty['field_total'] = (int) ($ozet['toplam'] ?? 0);
+            $rows = $hareket->getSahaGunPersonelleri($firmaId, 'baslamadi', null, null, $depts);
+            if (!$rows) {
+                return $empty;
+            }
+
+            $items = [];
+            $late = 0;
+            foreach ($rows as $row) {
+                $p = $row['p'];
+                $name = trim((string) ($p->adi_soyadi ?? ''));
+                $words = preg_split('/\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                $initials = count($words) >= 2
+                    ? mb_strtoupper(mb_substr($words[0], 0, 1, 'UTF-8') . mb_substr(end($words), 0, 1, 'UTF-8'), 'UTF-8')
+                    : mb_strtoupper(mb_substr($name, 0, 2, 'UTF-8'), 'UTF-8');
+                $isLate = (bool) $row['gec'];
+                if ($isLate) {
+                    $late++;
+                }
+                $items[] = [
+                    'id' => (int) $p->personel_id,
+                    'name' => $name,
+                    'initials' => $initials ?: 'PR',
+                    'department' => trim((string) ($p->departman ?? '')),
+                    'shift_start' => (string) ($row['limit_saat'] ?? ''),
+                    'late' => $isLate,
+                    'photo' => !empty($p->foto) ? '/api/personnel-photo.php?id=' . rawurlencode(Security::encryptStable((string) (int) $p->personel_id)) . '&w=96' : null,
+                ];
+            }
+
+            usort($items, static fn(array $a, array $b): int => [$b['late'], $a['name']] <=> [$a['late'], $b['name']]);
+
+            return ['total' => count($items), 'late' => $late, 'started' => $empty['started'], 'field_total' => $empty['field_total'], 'items' => $items];
+        }, $empty);
+    }
+
     public function onLeaveList(): array
     {
         $firmaId = (int) ($_SESSION['firma_id'] ?? 0);

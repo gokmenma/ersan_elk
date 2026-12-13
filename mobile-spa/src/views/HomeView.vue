@@ -50,6 +50,7 @@ import {
   Trash2,
   TrendingDown,
   TrendingUp,
+  UserX,
   UsersRound,
   Wrench,
   X,
@@ -76,6 +77,7 @@ watch(quickActionsModalTab, async () => {
 })
 const selectedAnnouncement = ref(null)
 const leaveSheetOpen = ref(false)
+const notStartedSheetOpen = ref(false)
 const operationsMode = ref('daily') // 'daily' | 'monthly' | 'contract'
 const contractData = ref(null)
 const contractLoading = ref(false)
@@ -458,6 +460,7 @@ const evrakSignatureLink = computed(() => {
 })
 const uetsUnread = computed(() => (auth.state.permissions.documents ? dashboard.value.uets_unread || null : null))
 const personnel = computed(() => (auth.state.permissions.personnel ? dashboard.value.personnel : null))
+const notStarted = computed(() => (auth.state.permissions.personnel_tracking ? dashboard.value.not_started || null : null))
 const vehicles = computed(() => (auth.state.permissions.vehicles ? dashboard.value.vehicles : null))
 const shifts = computed(() => (auth.state.permissions.shift_schedule ? (dashboard.value.shifts || []) : []))
 const pendingApprovals = computed(() => (auth.state.permissions.requests ? (dashboard.value.pending_approvals || { requests: 0, advances: 0, leaves: 0, total: 0 }) : null))
@@ -1176,6 +1179,10 @@ function openLeaveSheet() {
   if (Number(personnel.value?.on_leave || 0) > 0) leaveSheetOpen.value = true
 }
 
+function openNotStartedSheet() {
+  if (Number(notStarted.value?.total || 0) > 0) notStartedSheetOpen.value = true
+}
+
 function openAnnouncementDetail(announcement) {
   selectedAnnouncement.value = announcement
 }
@@ -1394,7 +1401,18 @@ onMounted(() => {
 
               <!-- 3'lü Kompakt Alt Metrik -->
               <div class="personnel-minimal-stats">
-                <RouterLink :to="{ path: '/personel', query: { durum: 'working' } }" class="personnel-stat-col">
+                <button
+                  v-if="notStarted"
+                  type="button"
+                  class="personnel-stat-col personnel-stat-btn"
+                  aria-haspopup="dialog"
+                  :aria-label="`Göreve başlayan ${notStarted.started}, saha personeli ${notStarted.field_total}`"
+                  @click="openNotStartedSheet"
+                >
+                  <span><i class="ds-dot ds-dot--blue"></i>Göreve Başlayan</span>
+                  <strong>{{ notStarted.started }}/{{ notStarted.field_total }}</strong>
+                </button>
+                <RouterLink v-else :to="{ path: '/personel', query: { durum: 'working' } }" class="personnel-stat-col">
                   <span><i class="ds-dot ds-dot--blue"></i>Sahada</span>
                   <strong>{{ personnel.working }}</strong>
                 </RouterLink>
@@ -2356,6 +2374,44 @@ onMounted(() => {
             <div class="leave-sheet-side">
               <span class="leave-sheet-days">{{ formatLeaveDays(item.total_days) }} gün</span>
               <span class="leave-sheet-type" :style="{ background: item.leave_bg, color: item.leave_color }">{{ item.leave_type }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="notStartedSheetOpen" class="home-sheet-backdrop" @click.self="notStartedSheetOpen = false">
+      <div class="home-sheet-modal" role="dialog" aria-modal="true" aria-label="Göreve başlamayan personeller">
+        <div class="home-sheet-handle"></div>
+        <header class="home-sheet-head">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+              <UserX :size="17" />
+            </span>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-primary">GÖREVE BAŞLAMAYANLAR</span>
+              <p class="text-xs text-muted">Bugün {{ notStarted?.total || 0 }} saha personeli başlamadı<span v-if="notStarted?.late"> · {{ notStarted.late }} geç</span></p>
+            </div>
+          </div>
+          <button type="button" class="clay-circle-btn" aria-label="Kapat" @click="notStartedSheetOpen = false">
+            <X :size="18" />
+          </button>
+        </header>
+
+        <div class="home-sheet-body">
+          <p v-if="!(notStarted?.items || []).length" class="text-sm text-muted">Bugün tüm saha personeli göreve başladı.</p>
+          <div v-for="item in notStarted?.items || []" :key="item.id" class="leave-sheet-item">
+            <span class="leave-sheet-avatar">
+              <img v-if="item.photo" :src="item.photo" alt="" @error="item.photo = null" />
+              <template v-else>{{ item.initials }}</template>
+            </span>
+            <div class="leave-sheet-info">
+              <strong>{{ item.name }}</strong>
+              <small v-if="item.department">{{ item.department }}</small>
+            </div>
+            <div class="leave-sheet-side">
+              <span class="leave-sheet-dates">Mesai {{ item.shift_start }}</span>
+              <span v-if="item.late" class="leave-sheet-type" style="background: #fee2e2; color: #dc2626">Geç</span>
             </div>
           </div>
         </div>
