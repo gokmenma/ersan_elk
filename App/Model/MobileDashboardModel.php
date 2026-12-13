@@ -75,14 +75,23 @@ class MobileDashboardModel
     public function notStartedField(): array
     {
         $firmaId = (int) ($_SESSION['firma_id'] ?? 0);
-        $empty = ['total' => 0, 'late' => 0, 'started' => 0, 'field_total' => 0, 'on_leave' => 0, 'items' => []];
+        $empty = ['total' => 0, 'late' => 0, 'started' => 0, 'field_total' => 0, 'on_leave' => 0, 'office' => 0, 'items' => []];
         if ($firmaId <= 0) {
             return $empty;
         }
 
         return $this->safely(function () use ($firmaId, $empty): array {
             $depts = (new PersonelModel())->getRestrictedDeptArray();
+            $personelModel = new PersonelModel();
             $hareket = new PersonelHareketleriModel();
+            $stmt = $personelModel->getDb()->prepare("SELECT TRIM(departman) AS departman, COUNT(*) AS adet FROM personel
+                WHERE firma_id = :firma_id AND aktif_mi = 1 AND saha_takibi = 0 AND silinme_tarihi IS NULL AND departman LIKE :dept GROUP BY TRIM(departman)");
+            $stmt->execute([':firma_id' => $firmaId, ':dept' => '%BÜRO%']);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                if (empty($depts) || in_array($row['departman'], $depts, true)) {
+                    $empty['office'] += (int) $row['adet'];
+                }
+            }
             $ozet = $hareket->getSahaGunOzeti($firmaId, null, null, $depts);
             $empty['started'] = (int) ($ozet['gorevde'] ?? 0) + (int) ($ozet['tamamladi'] ?? 0);
             $empty['field_total'] = (int) ($ozet['toplam'] ?? 0);
@@ -118,7 +127,7 @@ class MobileDashboardModel
 
             usort($items, static fn(array $a, array $b): int => [$b['late'], $a['name']] <=> [$a['late'], $b['name']]);
 
-            return ['total' => count($items), 'late' => $late, 'started' => $empty['started'], 'field_total' => $empty['field_total'], 'on_leave' => $empty['on_leave'], 'items' => $items];
+            return ['total' => count($items), 'late' => $late, 'started' => $empty['started'], 'field_total' => $empty['field_total'], 'on_leave' => $empty['on_leave'], 'office' => $empty['office'], 'items' => $items];
         }, $empty);
     }
 

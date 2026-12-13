@@ -1388,7 +1388,14 @@ onMounted(() => {
 
               <!-- Minimal Ana Metrik ve Ekip Linki -->
               <div class="personnel-minimal-body">
-                <div class="personnel-minimal-stat">
+                <div
+                  class="personnel-minimal-stat"
+                  :class="{ 'personnel-minimal-stat--link': notStarted }"
+                  :role="notStarted ? 'button' : undefined"
+                  :tabindex="notStarted ? 0 : undefined"
+                  @click="notStarted && openNotStartedSheet()"
+                  @keydown.enter="notStarted && openNotStartedSheet()"
+                >
                   <template v-if="notStarted">
                     <strong>{{ notStarted.started }}</strong>
                     <span>/ {{ notStarted.field_total }} saha personeli göreve başladı (%{{ personnelRate }})</span>
@@ -1416,22 +1423,15 @@ onMounted(() => {
               </div>
 
               <p v-if="notStarted" class="personnel-minimal-check">
-                Toplam {{ personnel.total }} aktif personel = {{ notStarted.field_total }} saha + {{ Math.max(0, personnel.total - notStarted.field_total) }} saha dışı
+                Toplam {{ personnel.total }} aktif personel
               </p>
 
               <!-- 3'lü Kompakt Alt Metrik -->
               <div class="personnel-minimal-stats">
-                <button
-                  v-if="notStarted"
-                  type="button"
-                  class="personnel-stat-col personnel-stat-btn"
-                  aria-haspopup="dialog"
-                  :aria-label="`Göreve başlayan ${notStarted.started}, saha personeli ${notStarted.field_total}`"
-                  @click="openNotStartedSheet"
-                >
-                  <span><i class="ds-dot ds-dot--blue"></i>Göreve Başlayan</span>
-                  <strong>{{ notStarted.started }}/{{ notStarted.field_total }}</strong>
-                </button>
+                <div v-if="notStarted" class="personnel-stat-col">
+                  <span><i class="ds-dot ds-dot--blue"></i>Büro</span>
+                  <strong>{{ notStarted.office }}</strong>
+                </div>
                 <RouterLink v-else :to="{ path: '/personel', query: { durum: 'working' } }" class="personnel-stat-col">
                   <span><i class="ds-dot ds-dot--blue"></i>Sahada</span>
                   <strong>{{ personnel.working }}</strong>

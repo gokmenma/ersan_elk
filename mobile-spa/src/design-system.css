@@ -2813,6 +2813,10 @@ body.is-card-dragging {
   gap: 6px;
 }
 
+.personnel-minimal-stat--link {
+  cursor: pointer;
+}
+
 .personnel-minimal-stat strong {
   font-size: 26px;
   line-height: 1;
