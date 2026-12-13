@@ -1416,11 +1416,7 @@ onMounted(() => {
               </div>
 
               <p v-if="notStarted" class="personnel-minimal-check">
-                <span><i class="ds-dot ds-dot--blue"></i>Başladı {{ notStarted.started }}</span>
-                <span><i class="ds-dot ds-dot--coral"></i>Başlamadı {{ notStarted.total }}</span>
-                <span><i class="ds-dot ds-dot--yellow"></i>İzinli {{ notStarted.on_leave }}</span>
-                <span>= {{ notStarted.field_total }}</span>
-                <span class="w-full">Geç kalan {{ personnel.late || 0 }} = {{ notStarted.late }} başlamayan + {{ Math.max(0, (personnel.late || 0) - notStarted.late) }} geç başlayan</span>
+                Toplam {{ personnel.total }} aktif personel = {{ notStarted.field_total }} saha + {{ Math.max(0, personnel.total - notStarted.field_total) }} saha dışı
               </p>
 
               <!-- 3'lü Kompakt Alt Metrik -->
