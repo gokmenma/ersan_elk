@@ -75,7 +75,7 @@ class MobileDashboardModel
     public function notStartedField(): array
     {
         $firmaId = (int) ($_SESSION['firma_id'] ?? 0);
-        $empty = ['total' => 0, 'late' => 0, 'started' => 0, 'field_total' => 0, 'items' => []];
+        $empty = ['total' => 0, 'late' => 0, 'started' => 0, 'field_total' => 0, 'on_leave' => 0, 'items' => []];
         if ($firmaId <= 0) {
             return $empty;
         }
@@ -86,6 +86,7 @@ class MobileDashboardModel
             $ozet = $hareket->getSahaGunOzeti($firmaId, null, null, $depts);
             $empty['started'] = (int) ($ozet['gorevde'] ?? 0) + (int) ($ozet['tamamladi'] ?? 0);
             $empty['field_total'] = (int) ($ozet['toplam'] ?? 0);
+            $empty['on_leave'] = (int) ($ozet['izinli'] ?? 0) + (int) ($ozet['molada'] ?? 0);
             $rows = $hareket->getSahaGunPersonelleri($firmaId, 'baslamadi', null, null, $depts);
             if (!$rows) {
                 return $empty;
@@ -117,7 +118,7 @@ class MobileDashboardModel
 
             usort($items, static fn(array $a, array $b): int => [$b['late'], $a['name']] <=> [$a['late'], $b['name']]);
 
-            return ['total' => count($items), 'late' => $late, 'started' => $empty['started'], 'field_total' => $empty['field_total'], 'items' => $items];
+            return ['total' => count($items), 'late' => $late, 'started' => $empty['started'], 'field_total' => $empty['field_total'], 'on_leave' => $empty['on_leave'], 'items' => $items];
         }, $empty);
     }
 

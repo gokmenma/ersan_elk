@@ -578,11 +578,21 @@ async function handleSyncOperations() {
 
 // Personel Metrikleri
 const personnelRate = computed(() => {
+  if (notStarted.value) {
+    const fieldTotal = Number(notStarted.value.field_total || 0)
+    return fieldTotal ? Math.round((Number(notStarted.value.started || 0) / fieldTotal) * 100) : 0
+  }
   const total = Number(personnel.value?.total || 0)
   return total ? Math.min(100, Math.round((Number(personnel.value?.working || 0) / total) * 100)) : 0
 })
 
 const personnelSegments = computed(() => {
+  if (notStarted.value) {
+    const fieldTotal = Number(notStarted.value.field_total || 0)
+    if (!fieldTotal) return { working: 0, leave: 0, late: 0, other: 0 }
+    const pct = (value) => (Math.max(0, Number(value || 0)) / fieldTotal) * 100
+    return { working: pct(notStarted.value.started), leave: pct(notStarted.value.on_leave), late: pct(notStarted.value.total), other: 0 }
+  }
   const total = Number(personnel.value?.total || 0)
   if (!total) return { working: 0, leave: 0, late: 0, other: 0 }
   const working = Math.max(0, Number(personnel.value?.working || 0))
@@ -1379,8 +1389,14 @@ onMounted(() => {
               <!-- Minimal Ana Metrik ve Ekip Linki -->
               <div class="personnel-minimal-body">
                 <div class="personnel-minimal-stat">
-                  <strong>{{ personnel.working }}</strong>
-                  <span>/ {{ personnel.total }} sahada aktif (%{{ personnelRate }})</span>
+                  <template v-if="notStarted">
+                    <strong>{{ notStarted.started }}</strong>
+                    <span>/ {{ notStarted.field_total }} saha personeli göreve başladı (%{{ personnelRate }})</span>
+                  </template>
+                  <template v-else>
+                    <strong>{{ personnel.working }}</strong>
+                    <span>/ {{ personnel.total }} sahada aktif (%{{ personnelRate }})</span>
+                  </template>
                 </div>
                 <RouterLink to="/personel" class="personnel-minimal-link">
                   <span>Ekip detayı</span>
@@ -1398,6 +1414,14 @@ onMounted(() => {
                 <span class="seg-pill seg-pill--yellow" :style="{ width: `${personnelSegments.leave}%` }"></span>
                 <span class="seg-pill seg-pill--coral" :style="{ width: `${personnelSegments.late}%` }"></span>
               </div>
+
+              <p v-if="notStarted" class="personnel-minimal-check">
+                <span><i class="ds-dot ds-dot--blue"></i>Başladı {{ notStarted.started }}</span>
+                <span><i class="ds-dot ds-dot--coral"></i>Başlamadı {{ notStarted.total }}</span>
+                <span><i class="ds-dot ds-dot--yellow"></i>İzinli {{ notStarted.on_leave }}</span>
+                <span>= {{ notStarted.field_total }}</span>
+                <span class="w-full">Geç kalan {{ personnel.late || 0 }} = {{ notStarted.late }} başlamayan + {{ Math.max(0, (personnel.late || 0) - notStarted.late) }} geç başlayan</span>
+              </p>
 
               <!-- 3'lü Kompakt Alt Metrik -->
               <div class="personnel-minimal-stats">

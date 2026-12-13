@@ -2827,6 +2827,22 @@ body.is-card-dragging {
   font-weight: 600;
 }
 
+.personnel-minimal-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 8px 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.personnel-minimal-check span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .personnel-minimal-link {
   display: inline-flex;
   align-items: center;
