@@ -5,6 +5,9 @@ use App\Model\PersonelTutanakModel;
 
 $tutanakTurOptions = [];
 foreach (PersonelTutanakModel::TURLER as $anahtar => $tur) {
+    if ($anahtar === 'savunma_istemi') {
+        continue;
+    }
     $tutanakTurOptions[$anahtar] = $tur['etiket'];
 }
 $tutanakPersonelOptions = $tutanakPersonelOptions ?? ['' => 'Personel Seçiniz...'];
@@ -20,7 +23,7 @@ $tutanakSabitPersonel = $tutanakSabitPersonel ?? '';
                     </div>
                     <div>
                         <h5 class="modal-title fw-bold mb-1" id="tutanakModalLabel">Yeni Tutanak</h5>
-                        <p class="text-muted small mb-0" data-modal-subtitle>Kayıt evrak takipte otomatik oluşturulur.</p>
+                        <p class="text-muted small mb-0" data-modal-subtitle>İmzalı nüsha yüklenince evrak takibe kaydedilir.</p>
                     </div>
                 </div>
                 <button type="button" class="btn-close mt-1" data-bs-dismiss="modal" aria-label="Kapat"></button>
@@ -40,10 +43,10 @@ $tutanakSabitPersonel = $tutanakSabitPersonel ?? '';
                         </div>
 
                         <div class="col-md-4">
-                            <?= Form::FormFloatInput('date', 'duzenleme_tarihi', date('Y-m-d'), 'Düzenleme Tarihi', 'Düzenleme Tarihi', 'calendar', 'form-control', true) ?>
+                            <?= Form::FormFloatInput('text', 'duzenleme_tarihi', date('d.m.Y'), 'gg.aa.yyyy', 'Düzenleme Tarihi', 'calendar', 'form-control tutanak-tarih', true, 10, 'off') ?>
                         </div>
                         <div class="col-md-3">
-                            <?= Form::FormFloatInput('time', 'duzenleme_saati', date('H:i'), 'Saat', 'Düzenleme Saati', 'clock', 'form-control') ?>
+                            <?= Form::FormFloatInput('text', 'duzenleme_saati', date('H:i'), 'ss:dd', 'Düzenleme Saati', 'clock', 'form-control tutanak-saat', false, 5, 'off') ?>
                         </div>
                         <div class="col-md-5">
                             <?= Form::FormFloatInput('text', 'duzenleme_yeri', '', 'Düzenlendiği Yer / Departman', 'Düzenlendiği Yer / Departman', 'map-pin', 'form-control', false, 255) ?>
@@ -54,10 +57,10 @@ $tutanakSabitPersonel = $tutanakSabitPersonel ?? '';
                         </div>
 
                         <div class="col-md-4 tutanak-grup" data-turler="olay_tespit,savunma_istemi">
-                            <?= Form::FormFloatInput('date', 'olay_tarihi', '', 'Olay Tarihi', 'Olay Tarihi', 'calendar', 'form-control') ?>
+                            <?= Form::FormFloatInput('text', 'olay_tarihi', '', 'gg.aa.yyyy', 'Olay Tarihi', 'calendar', 'form-control tutanak-tarih', false, 10, 'off') ?>
                         </div>
                         <div class="col-md-3 tutanak-grup" data-turler="olay_tespit,savunma_istemi">
-                            <?= Form::FormFloatInput('time', 'olay_saati', '', 'Olay Saati', 'Olay Saati', 'clock', 'form-control') ?>
+                            <?= Form::FormFloatInput('text', 'olay_saati', '', 'ss:dd', 'Olay Saati', 'clock', 'form-control tutanak-saat', false, 5, 'off') ?>
                         </div>
                         <div class="col-md-5 tutanak-grup" data-turler="olay_tespit,savunma_istemi,savunma_imtina,tebellug_imtina">
                             <?= Form::FormFloatInput('text', 'konu', '', 'Kısa Konu (boşsa otomatik)', 'Kısa Konu', 'tag', 'form-control', false, 255) ?>
@@ -71,10 +74,10 @@ $tutanakSabitPersonel = $tutanakSabitPersonel ?? '';
                         </div>
 
                         <div class="col-md-4 tutanak-grup" data-turler="savunma_istemi,tebellug_imtina,savunma_imtina">
-                            <?= Form::FormFloatInput('date', 'teblig_tarihi', '', 'Tebliğ Tarihi', 'Tebliğ Tarihi', 'calendar', 'form-control') ?>
+                            <?= Form::FormFloatInput('text', 'teblig_tarihi', '', 'gg.aa.yyyy', 'Tebliğ Tarihi', 'calendar', 'form-control tutanak-tarih', false, 10, 'off') ?>
                         </div>
                         <div class="col-md-3 tutanak-grup" data-turler="savunma_istemi,tebellug_imtina">
-                            <?= Form::FormFloatInput('time', 'teblig_saati', '', 'Tebliğ Saati', 'Tebliğ Saati', 'clock', 'form-control') ?>
+                            <?= Form::FormFloatInput('text', 'teblig_saati', '', 'ss:dd', 'Tebliğ Saati', 'clock', 'form-control tutanak-saat', false, 5, 'off') ?>
                         </div>
                         <div class="col-md-5 tutanak-grup" data-turler="savunma_istemi,tebellug_imtina,savunma_imtina">
                             <?= Form::FormFloatInput('number', 'savunma_suresi_gun', '3', 'Savunma Süresi (iş günü)', 'Savunma Süresi (iş günü)', 'hash', 'form-control', false, null, 'off', false, 'min="1" max="30"') ?>
@@ -143,7 +146,7 @@ $tutanakSabitPersonel = $tutanakSabitPersonel ?? '';
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                 </div>
                 <div class="modal-body pt-0">
-                    <p class="text-muted font-size-12" data-modal-subtitle>İmzalı taranmış tutanağı (PDF, JPG, PNG, WEBP; en fazla 10 MB) yükleyin. Evrak takip kaydına işlenir.</p>
+                    <p class="text-muted font-size-12" data-modal-subtitle>Islak imzalı taranmış tutanağı (PDF, JPG, PNG, WEBP; en fazla 10 MB) yükleyin. Yüklenince evrak takipte gelen evrak olarak numara alır; sonrasında tutanak düzenlenemez.</p>
                     <input type="file" class="form-control" name="dosya" id="tutanak_dosya" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
                 </div>
                 <div class="modal-footer border-top-0">

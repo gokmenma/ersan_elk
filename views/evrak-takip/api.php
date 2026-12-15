@@ -326,6 +326,30 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 if (empty(trim((string) ($data['kurum_adi'] ?? '')))) {
                     throw new Exception('Muhatap Kurum / Kişi alanını doldurunuz.');
                 }
+                if (($data['muhatap_tipi'] ?? 'kurum') === 'gercek_kisi') {
+                    $data['muhatap_tipi'] = 'gercek_kisi';
+                    $muhatapPersonelId = (int) ($data['muhatap_personel_id'] ?? 0);
+                    $muhatapTc = preg_replace('/\D/', '', (string) ($data['muhatap_tc'] ?? ''));
+                    if ($muhatapPersonelId > 0) {
+                        $muhatapPersonel = (new PersonelModel())->find($muhatapPersonelId);
+                        if (!$muhatapPersonel || (int) $muhatapPersonel->firma_id !== (int) $_SESSION['firma_id']) {
+                            throw new Exception('Muhatap personel bulunamadı.');
+                        }
+                        $muhatapTc = preg_replace('/\D/', '', (string) $muhatapPersonel->tc_kimlik_no);
+                        $data['kurum_adi'] = trim((string) $muhatapPersonel->adi_soyadi);
+                        $data['muhatap_personel_id'] = $muhatapPersonelId;
+                    } else {
+                        $data['muhatap_personel_id'] = null;
+                    }
+                    if (!\App\Helper\Validator::tcKimlik($muhatapTc)) {
+                        throw new Exception('Gerçek kişi muhatap için geçerli bir T.C. Kimlik No zorunludur.');
+                    }
+                    $data['muhatap_tc'] = Security::encrypt($muhatapTc);
+                } else {
+                    $data['muhatap_tipi'] = 'kurum';
+                    $data['muhatap_tc'] = null;
+                    $data['muhatap_personel_id'] = null;
+                }
                 $ustYaziGerekliDegil = !empty($data['ust_yazi_gerekli_degil']) ? 1 : 0;
                 $data['ust_yazi_gerekli_degil'] = $ustYaziGerekliDegil;
 
@@ -1234,6 +1258,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 if (\App\Model\EvrakSevkModel::isRestricted($deleteDocument)) {
                     throw new Exception('UETS ile gelen tebligat evrakı silinemez.');
                 }
+                if ((new \App\Model\PersonelTutanakModel())->mapByEvrakIds([$id]) !== []) {
+                    throw new Exception('Tutanağa bağlı evrak, tutanak silme işlemiyle silinir.');
+                }
                 if (!empty($deleteDocument->kep_mesaj_id) || (($deleteDocument->evrak_tipi ?? '') === 'gelen' && ($deleteDocument->kaynak_tipi ?? '') === 'kep')) {
                     throw new Exception('KEP ile gönderilmiş veya KEP\'ten alınmış evrak silinemez.');
                 }
@@ -1437,6 +1464,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 ], JSON_UNESCAPED_UNICODE);
                 break;
 
+            case 'evrak-muhatap-personel-bilgi':
+                $muhatapPersonel = (new PersonelModel())->find((int) ($_POST['personel_id'] ?? 0));
+                if (!$muhatapPersonel || (int) $muhatapPersonel->firma_id !== (int) $_SESSION['firma_id']) {
+                    throw new Exception('Personel bulunamadı.');
+                }
+                (new SystemLogModel())->logAction($currentUserId, 'Evrak Muhatap Personel Bilgisi', 'Personel: ' . $muhatapPersonel->adi_soyadi, SystemLogModel::LEVEL_INFO);
+                echo json_encode(['status' => 'success', 'data' => [
+                    'adi_soyadi' => trim((string) $muhatapPersonel->adi_soyadi),
+                    'tc' => preg_replace('/\D/', '', (string) $muhatapPersonel->tc_kimlik_no),
+                    'gorev' => trim((string) ($muhatapPersonel->gorev ?? '')),
+                    'adres' => trim((string) ($muhatapPersonel->adres ?? '')),
+                ]], JSON_UNESCAPED_UNICODE);
+                exit;
+
             case 'evrak-detay':
                 $encryptedId = (string) ($_POST['id'] ?? '');
                 $id = $decryptId($encryptedId);
@@ -1539,6 +1580,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $ids = array_map(static fn(object $row): int => (int) $row->id, $result['rows']);
                 $attachmentMap = $Model->getAttachmentMap($ids);
                 $replyMap = $Model->getCevapYazilariMap($ids);
+                $canTutanak = Gate::allows('evrak-takip/tutanaklar');
+                $tutanakMap = $canTutanak ? (new \App\Model\PersonelTutanakModel())->mapByEvrakIds($ids) : [];
                 $approvalMap = $Model->getApprovalSummaryMap($currentUserId, $ids);
                 $approvalDetailMap = $Model->getApprovalDetailMap($ids);
                 $latestKepEvidenceMap = (new KepDelilModel())->getLatestByEvrakIds($ids, (int) $_SESSION['firma_id']);
@@ -1600,6 +1643,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $detailUrl = ($type === 'gelen' || $isKep) ? 'javascript:void(0);' : 'index?p=evrak-takip/giden-evrak&amp;id=' . $esc($encryptedId);
                     $detailClass = $isKep ? ' btn-kep-onizle' : ($type === 'gelen' ? ' evrak-duzenle' : '');
                     $subjectHtml = '<div class="d-flex flex-column"><a href="' . $detailUrl . '" class="fw-bold text-dark font-size-13 text-decoration-none evrak-konu-text' . $detailClass . '" data-id="' . $esc($encryptedId) . '" title="' . $esc($evrak->konu ?: '-') . '">' . $esc($evrak->konu ?: '-') . '</a><span class="text-muted font-size-11"><i class="bx bx-hash"></i> ' . $esc($evrak->evrak_no ?: '-') . '</span>' . (($type === 'giden' && !empty($evrak->karsi_evrak_no)) ? '<span class="text-success font-size-11 fw-semibold" title="' . $esc($evrak->karsi_evrak_aciklama ?? '') . '"><i class="bx bx-link-alt"></i> Karşı No: ' . $esc($evrak->karsi_evrak_no) . (!empty($evrak->karsi_evrak_tarihi) ? ' (' . date('d.m.Y', strtotime((string) $evrak->karsi_evrak_tarihi)) . ')' : '') . '</span>' : '') . '</div>';
+                    if (isset($tutanakMap[(int) $evrak->id])) {
+                        $tutanakRozet = '<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 font-size-10 fw-semibold align-self-start mb-1"><i class="bx bx-error-circle"></i> TUTANAK' . (empty($tutanakMap[(int) $evrak->id]->imzali_dosya_yolu) ? ' · İMZA BEKLİYOR' : '') . '</span>';
+                        $subjectHtml = preg_replace('/^<div class="d-flex flex-column">/', '<div class="d-flex flex-column">' . $tutanakRozet, $subjectHtml, 1);
+                    }
                     if ($type === 'gelen') $subjectHtml = '<div class="d-flex align-items-center gap-2"><button type="button" class="btn p-0 border-0 d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger flex-shrink-0 evrak-ekler-pdf-goruntule" style="width:30px;height:30px" data-id="' . $esc($encryptedId) . '" title="Evrakı ve tüm eklerini tek PDF olarak göster"><i class="bx bx-file-blank font-size-16"></i></button>' . $subjectHtml . '</div>';
                     elseif ($type === 'giden' && !$isKep && empty($evrak->ust_yazi_gerekli_degil)) $subjectHtml = '<div class="d-flex align-items-center gap-2"><button type="button" class="btn p-0 border-0 d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger flex-shrink-0 evrak-pdf-goruntule" style="width:30px;height:30px" data-id="' . $esc($encryptedId) . '" title="Evrakı PDF olarak önizle"><i class="bx bx-file-blank font-size-16"></i></button>' . $subjectHtml . '</div>';
                     $personHtml = static function ($name, $personId, $kind, $lastDate, $encryptedId, $esc): string {
@@ -1706,6 +1753,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     if ($type === 'giden' && !$isKep) $actionItems .= '<button type="button" class="dropdown-item d-flex align-items-center gap-2 btn-onay-tarihce" data-id="' . $esc($encryptedId) . '" data-subject="' . $esc($evrak->konu ?: 'Resmî Yazı') . '" title="Onay Tarihçesi"><i class="bx bx-history text-secondary"></i><span>Onay Tarihçesi</span></button>';
                     if ($locked && $approvalStatus === 'onay_bekliyor' && (int) ($evrak->olusturan_kullanici_id ?? 0) === $currentUserId) $actionItems .= '<button type="button" class="dropdown-item d-flex align-items-center gap-2 evrak-e-imza-geri-al" data-id="' . $esc($encryptedId) . '" title="Evrakı Üzerime Geri Al"><i class="bx bx-revision text-info"></i><span>Evrakı Üzerime Geri Al</span></button>';
                     if (!$locked && !\App\Model\EvrakSevkModel::isRestricted($evrak) && (!$isKep || ($type === 'giden' && empty($evrak->kep_mesaj_id)))) $actionItems .= '<div class="dropdown-divider"></div><button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger evrak-sil cm-danger" data-id="' . $esc($encryptedId) . '" title="Sil"><i class="bx bx-trash"></i><span>Sil</span></button>';
+                    if (isset($tutanakMap[(int) $evrak->id])) {
+                        $tk = $tutanakMap[(int) $evrak->id];
+                        $tkId = $esc(Security::encrypt((int) $tk->id));
+                        $actionItems = '<a href="views/evrak-takip/tutanak-yazdir.php?id=' . $tkId . '" target="_blank" rel="noopener" class="dropdown-item d-flex align-items-center gap-2"><i class="bx bx-printer text-primary"></i> Tutanağı Yazdır</a>'
+                            . '<button type="button" class="dropdown-item d-flex align-items-center gap-2 evrak-pdf-goruntule" data-id="' . $esc($encryptedId) . '"><i class="bx bx-show text-info"></i> Önizleme</button>'
+                            . '<button type="button" class="dropdown-item d-flex align-items-center gap-2 tutanak-dosya-btn" data-id="' . $tkId . '"><i class="bx bx-upload text-success"></i> İmzalı Nüsha Yükle</button>';
+                        if (!empty($tk->imzali_dosya_yolu)) {
+                            $actionItems .= '<a href="views/evrak-takip/tutanak-yazdir.php?dosya=1&amp;id=' . $tkId . '" target="_blank" rel="noopener" class="dropdown-item d-flex align-items-center gap-2"><i class="bx bx-paperclip text-success"></i> İmzalı Nüshayı Aç</a>';
+                        } else {
+                            $actionItems .= '<button type="button" class="dropdown-item d-flex align-items-center gap-2 tutanak-duzenle-btn" data-id="' . $tkId . '"><i class="bx bx-edit text-warning"></i> Düzenle</button>';
+                        }
+                        $actionItems .= '<div class="dropdown-divider"></div><button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger tutanak-sil-btn" data-id="' . $tkId . '"><i class="bx bx-trash"></i> Sil</button>';
+                    }
                     $actions = '<div class="action-btn-group d-flex align-items-center justify-content-center"><div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary bg-white dropdown-toggle" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-expanded="false" title="İşlemler"><i class="bx bx-cog me-1"></i> İşlemler</button><div class="dropdown-menu dropdown-menu-end shadow-lg border-0 py-1">' . $actionItems . '</div></div></div>';
                     $createdTime = !empty($evrak->olusturma_tarihi) ? date('H:i', strtotime((string) $evrak->olusturma_tarihi)) : '-';
                     $operatorName = trim((string) ($evrak->islem_yapan_adi ?? ''));

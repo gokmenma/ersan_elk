@@ -62,6 +62,39 @@ class PersonelTutanakModel extends Model
         return ['kayit' => $kayit, 'personel' => $this->personelFirmaDogrula((int) $kayit->personel_id), 'ust' => $ust];
     }
 
+    public function mapByEvrakIds(array $evrakIds): array
+    {
+        $evrakIds = array_values(array_filter(array_map('intval', $evrakIds)));
+        if ($evrakIds === []) {
+            return [];
+        }
+        $yer = implode(',', array_fill(0, count($evrakIds), '?'));
+        $stmt = $this->db->prepare("SELECT id, evrak_takip_id, tutanak_turu, personel_id, imzali_dosya_yolu FROM {$this->table}
+            WHERE firma_id = ? AND is_active = 1 AND deleted_at IS NULL AND evrak_takip_id IN ($yer)");
+        $stmt->execute(array_merge([$this->firmaId()], $evrakIds));
+        $map = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_OBJ) as $r) {
+            $map[(int) $r->evrak_takip_id] = $r;
+        }
+        return $map;
+    }
+
+    public function evrakNoMap(array $evrakIds): array
+    {
+        $evrakIds = array_values(array_filter(array_map('intval', $evrakIds)));
+        if ($evrakIds === []) {
+            return [];
+        }
+        $yer = implode(',', array_fill(0, count($evrakIds), '?'));
+        $stmt = $this->db->prepare("SELECT id, evrak_no FROM evrak_takip WHERE firma_id = ? AND silinme_tarihi IS NULL AND id IN ($yer)");
+        $stmt->execute(array_merge([$this->firmaId()], $evrakIds));
+        $map = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_OBJ) as $r) {
+            $map[(int) $r->id] = htmlspecialchars((string) $r->evrak_no, ENT_QUOTES, 'UTF-8');
+        }
+        return $map;
+    }
+
     public function getByPersonel(int $personelId): array
     {
         $stmt = $this->db->prepare("SELECT t.*, u.adi_soyadi AS olusturan_adi
@@ -113,10 +146,12 @@ class PersonelTutanakModel extends Model
         $where = "t.firma_id = :firma_id AND t.is_active = 1 AND t.deleted_at IS NULL";
         $bind = ['firma_id' => $firmaId];
 
-        $tur = (string) ($params['tur_filtre'] ?? '');
-        if (isset(self::TURLER[$tur])) {
-            $where .= " AND t.tutanak_turu = :tur_filtre";
-            $bind['tur_filtre'] = $tur;
+        $durum = (string) ($params['durum_filtre'] ?? '');
+        if ($durum === 'imza_bekleyen') {
+            $where .= " AND (t.imzali_dosya_yolu IS NULL OR t.imzali_dosya_yolu = '')";
+        } elseif ($durum === 'sure_devam') {
+            $where .= " AND t.tutanak_turu = 'savunma_istemi' AND t.savunma_son_tarihi >= CURDATE()
+                AND NOT EXISTS (SELECT 1 FROM {$this->table} s WHERE s.ust_tutanak_id = t.id AND s.tutanak_turu = 'savunma_imtina' AND s.is_active = 1 AND s.deleted_at IS NULL)";
         }
 
         $arama = trim((string) ($params['search']['value'] ?? ''));
@@ -252,7 +287,7 @@ class PersonelTutanakModel extends Model
             return (int) $tutanak->evrak_takip_id;
         }
 
-        $sifreliId = (new EvrakTakipModel())->createWithSequentialNo([
+        $sifreliId = (new EvrakTakipModel())->saveWithAttr([
             'firma_id' => $this->firmaId(),
             'evrak_tipi' => 'gelen',
             'gelen_tur' => 'bilgi',
@@ -273,16 +308,20 @@ class PersonelTutanakModel extends Model
         return $evrakId;
     }
 
-    public function dosyaKaydet(int $id, string $yol, string $ad): void
+    public function dosyaKaydet(int $id, string $yol, string $ad, int $kullaniciId): int
     {
         $stmt = $this->db->prepare("UPDATE {$this->table} SET imzali_dosya_yolu = :yol, imzali_dosya_adi = :ad
             WHERE id = :id AND firma_id = :firma_id AND is_active = 1 AND deleted_at IS NULL");
         $stmt->execute(['yol' => $yol, 'ad' => $ad, 'id' => $id, 'firma_id' => $this->firmaId()]);
 
+        $evrakId = $this->evrakTakipKaydi($this->findForFirm($id), $kullaniciId);
+        (new EvrakTakipModel())->evrakNoAta($evrakId, $this->firmaId());
+
         $evrak = $this->db->prepare("UPDATE evrak_takip e INNER JOIN {$this->table} t ON t.evrak_takip_id = e.id
             SET e.dosya_yolu = :yol, e.onay_durumu = 'onaylandi', e.onay_turu = 'islak_imza'
             WHERE t.id = :id AND t.firma_id = :firma_id AND e.firma_id = t.firma_id");
         $evrak->execute(['yol' => $yol, 'id' => $id, 'firma_id' => $this->firmaId()]);
+        return $evrakId;
     }
 
     public function sil(int $id): ?object

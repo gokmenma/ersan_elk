@@ -128,6 +128,11 @@ $title = "Evrak Listesi";
                     <button type="button" class="dropdown-item d-flex align-items-start gap-2 py-2" id="btnYeniEvrak">
                         <i class="bx bx-down-arrow-circle text-success font-size-20 mt-1"></i><span><strong class="d-block">Gelen Evrak</strong><small class="text-muted">Kuruma ulaşan evrakı kaydedin</small></span>
                     </button>
+                    <?php if (Gate::allows('evrak-takip/tutanaklar')): ?>
+                    <button type="button" class="dropdown-item d-flex align-items-start gap-2 py-2" id="btnYeniTutanakMenu" onclick="Tutanak.yeni()">
+                        <i class="bx bx-error-circle text-danger font-size-20 mt-1"></i><span><strong class="d-block">Tutanak</strong><small class="text-muted">Olay tespit, savunma ve imtina tutanağı</small></span>
+                    </button>
+                    <?php endif; ?>
                     <a href="index?p=evrak-takip/giden-evrak" class="dropdown-item d-flex align-items-start gap-2 py-2">
                         <i class="bx bx-up-arrow-circle text-warning font-size-20 mt-1"></i><span><strong class="d-block">Giden Evrak</strong><small class="text-muted">Resmî üst yazı hazırlayın</small></span>
                     </a>
@@ -319,6 +324,11 @@ $title = "Evrak Listesi";
                     <button type="button" class="btn btn-sm btn-outline-secondary bg-white px-2.5 py-1.5 d-flex align-items-center gap-1 rounded-3 fw-semibold approval-quick-filter" data-approval="taslak" aria-pressed="false">
                         <i class="bx bx-edit-alt text-secondary font-size-15"></i> <span class="font-size-12">Taslak</span>
                     </button>
+                    <?php if (Gate::allows('evrak-takip/tutanaklar')): ?>
+                    <button type="button" class="btn btn-sm btn-outline-secondary bg-white px-2.5 py-1.5 d-flex align-items-center gap-1 rounded-3 fw-semibold approval-quick-filter" data-approval="tutanak">
+                        <i class="bx bx-error-circle text-danger font-size-15"></i> <span class="font-size-12">Tutanaklar</span>
+                    </button>
+                    <?php endif; ?>
                 </div>
                 <span class="d-inline-block" data-dt-colman-for="evrakTable" data-dt-colman-style="outline"></span>
             </div>
@@ -642,6 +652,8 @@ $title = "Evrak Listesi";
             </div>
         </div>
     </div>
+
+    <?php if (Gate::allows('evrak-takip/tutanaklar')) { include __DIR__ . '/tutanak-kart.php'; } ?>
 </div>
 
 <style>

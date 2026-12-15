@@ -2590,3 +2590,4 @@
 - [x] Doğum günü yönetici (web) bildirimi.
 - [x] Mobil SPA ana sayfa "Göreve Başlamayanlar" kartı eklendi, dist yeniden derlendi.
 - [x] 2026-12-15 Personel tutanakları modülü (evrak takip kaydı + personel detay sekmesi + yazdırma); canlıya SQL uygulanacak.
+- [x] 2026-12-16 Giden evrakta Gerçek Kişi muhatap (TC zorunlu) + Savunma İstemi içerik şablonu; canlıya SQL uygulanacak.

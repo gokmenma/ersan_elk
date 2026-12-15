@@ -14,6 +14,7 @@ $tarihTr = static fn($v): string => $v ? date('d.m.Y', strtotime((string) $v)) :
 
 $TutanakModel = new PersonelTutanakModel();
 $tutanaklar = $TutanakModel->getByPersonel((int) $id);
+$evrakNolar = $TutanakModel->evrakNoMap(array_map(static fn($t) => (int) $t->evrak_takip_id, $tutanaklar));
 $tutanakSabitPersonel = Security::encrypt((int) $id);
 $tutanakPersonelOptions = [$tutanakSabitPersonel => (string) ($personel->adi_soyadi ?? '')];
 ?>
@@ -30,7 +31,7 @@ $tutanakPersonelOptions = [$tutanakSabitPersonel => (string) ($personel->adi_soy
                             <h5 class="card-title mb-0 text-dark fw-bold">Tutanaklar</h5>
                             <span class="badge bg-primary"><?= count($tutanaklar) ?> Tutanak</span>
                         </div>
-                        <div class="small text-muted">Personel hakkında düzenlenen tutanaklar; her biri evrak takipte kayıtlıdır.</div>
+                        <div class="small text-muted">Islak imzalı nüsha yüklenince evrak takipte gelen evrak olarak kaydedilir.</div>
                     </div>
                 </div>
                 <button type="button" class="btn btn-sm btn-primary" id="btnYeniTutanakTab"><i class="bx bx-plus"></i> Yeni Tutanak</button>
@@ -47,6 +48,7 @@ $tutanakPersonelOptions = [$tutanakSabitPersonel => (string) ($personel->adi_soy
                                     <th style="width:170px;">Tür</th>
                                     <th>Konu</th>
                                     <th style="width:120px;">Savunma Son</th>
+                                    <th style="width:100px;">Evrak No</th>
                                     <th style="width:90px;" class="text-center">İmzalı</th>
                                     <th style="width:170px;" class="text-center">İşlemler</th>
                                 </tr>
@@ -61,18 +63,21 @@ $tutanakPersonelOptions = [$tutanakSabitPersonel => (string) ($personel->adi_soy
                                         <td><span class="badge bg-<?= $h($tur['renk']) ?>-subtle text-<?= $h($tur['renk']) ?> border border-<?= $h($tur['renk']) ?>-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold"><?= $h($tur['kisa']) ?></span></td>
                                         <td class="text-secondary font-size-12"><?= $h($t->konu) ?></td>
                                         <td><?= $h($tarihTr($t->savunma_son_tarihi)) ?></td>
+                                        <td><?= $evrakNolar[(int) $t->evrak_takip_id] ?? '<span class="text-muted font-size-11">Kayıt yok</span>' ?></td>
                                         <td class="text-center">
                                             <?php if (!empty($t->imzali_dosya_yolu)): ?>
                                                 <a href="views/evrak-takip/tutanak-yazdir.php?dosya=1&id=<?= $h($sifreliId) ?>" target="_blank" rel="noopener" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">Yüklü</a>
                                             <?php else: ?>
-                                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">Bekliyor</span>
+                                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">İmza bekliyor</span>
                                             <?php endif; ?>
                                         </td>
                                         <td class="text-center">
                                             <div class="action-btn-group d-flex justify-content-center gap-1">
                                                 <a href="views/evrak-takip/tutanak-yazdir.php?id=<?= $h($sifreliId) ?>" target="_blank" rel="noopener" class="btn btn-subtle-primary table-action-btn" title="Yazdır"><i class="bx bx-printer"></i></a>
                                                 <button type="button" class="btn btn-subtle-info table-action-btn tutanak-dosya-btn" data-id="<?= $h($sifreliId) ?>" title="İmzalı Dosya Yükle"><i class="bx bx-upload"></i></button>
-                                                <button type="button" class="btn btn-subtle-warning table-action-btn tutanak-duzenle-btn" data-id="<?= $h($sifreliId) ?>" title="Düzenle"><i class="bx bx-edit"></i></button>
+                                                <?php if (empty($t->imzali_dosya_yolu)): ?>
+                                                    <button type="button" class="btn btn-subtle-warning table-action-btn tutanak-duzenle-btn" data-id="<?= $h($sifreliId) ?>" title="Düzenle"><i class="bx bx-edit"></i></button>
+                                                <?php endif; ?>
                                                 <button type="button" class="btn btn-subtle-danger table-action-btn tutanak-sil-btn" data-id="<?= $h($sifreliId) ?>" title="Sil"><i class="bx bx-trash"></i></button>
                                             </div>
                                         </td>

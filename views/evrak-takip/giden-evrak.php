@@ -514,6 +514,25 @@ $gonderimTuruOptions += [
                                     <?php echo Form::FormFloatInput('text', 'evrak_no', $defaultEvrakNo, 'Sayı', 'Sayı / Evrak No', 'hash', 'form-control', false, null, 'off', true); ?>
                                     <?php echo Form::FormFloatInput('text', 'konu', $value('konu'), 'Konu', 'Konu', 'type', 'form-control', true); ?>
                                     <?php echo Form::FormFloatInput('text', 'kurum_adi', $value('kurum_adi'), 'Muhatap', 'Muhatap Kurum / Kişi', 'home', 'form-control', true); ?>
+                                    <?php
+                                    $muhatapTipi = (string) $value('muhatap_tipi', 'kurum') === 'gercek_kisi' ? 'gercek_kisi' : 'kurum';
+                                    $muhatapTcDuz = '';
+                                    if ($muhatapTipi === 'gercek_kisi' && (string) $value('muhatap_tc') !== '') {
+                                        $muhatapTcCozulen = Security::decrypt((string) $value('muhatap_tc'));
+                                        $muhatapTcDuz = $muhatapTcCozulen ? (string) $muhatapTcCozulen : '';
+                                    }
+                                    echo Form::FormSelect2('muhatap_tipi', ['kurum' => 'Kurum / Firma', 'gercek_kisi' => 'Gerçek Kişi (Personel / Şahıs)'], $muhatapTipi, 'Muhatap Türü', 'users', 'key', '', 'form-select giden-select2');
+                                    ?>
+                                    <div id="gidenGercekKisiPanel" class="border rounded-3 p-2 d-none">
+                                        <div class="d-flex align-items-center justify-content-between gap-2">
+                                            <div class="small" id="gidenGercekKisiOzet"></div>
+                                            <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" id="btnGercekKisiSec"><i class="bx bx-user-plus me-1"></i>Kişi Seç</button>
+                                        </div>
+                                        <div class="form-text">Gerçek kişi muhatapta T.C. Kimlik No zorunludur.</div>
+                                    </div>
+                                    <input type="hidden" name="muhatap_tc" id="muhatap_tc" value="<?php echo htmlspecialchars($muhatapTcDuz, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <input type="hidden" name="muhatap_personel_id" id="muhatap_personel_id" value="<?php echo htmlspecialchars((string) $value('muhatap_personel_id'), ENT_QUOTES, 'UTF-8'); ?>">
+                                    <input type="hidden" id="muhatap_gorev" value="">
                                     <?php echo Form::FormSelect2('gonderim_turu_secimi', $gonderimTuruOptions, $gonderimKanali, 'Evrak Gönderim Türü', 'send', 'key', '', 'form-select giden-select2'); ?>
                                     <div id="gidenDisGonderimPanel" class="gonderim-dis-panel <?php echo in_array($gonderimKanali, ['posta', 'uyap', 'elden'], true) ? '' : 'd-none'; ?>">
                                         <div id="gidenDisGonderimBilgi" class="small mb-2"></div>
@@ -993,6 +1012,32 @@ window.gidenKepAutoStart = <?php echo $canSendKep && (string) ($_GET['kep_gonder
     </div></div>
 </div>
 
+<div class="modal fade" id="gercekKisiModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
+        <div class="modal-header"><div><h5 class="modal-title">Gerçek Kişi Muhatap</h5><div class="small text-muted mt-1">Personel seçin veya kişiyi elle girin. T.C. Kimlik No zorunludur.</div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <ul class="nav nav-pills nav-justified mb-3" role="tablist">
+                <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="pill" data-bs-target="#gkPersonelTab"><i class="bx bx-id-card me-1"></i>Personel</button></li>
+                <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="pill" data-bs-target="#gkSahisTab"><i class="bx bx-user me-1"></i>Diğer Kişi</button></li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="gkPersonelTab">
+                    <?php echo Form::FormSelect2('gk_personel', $personelOptions, '', 'Personel', 'user', 'key', '', 'form-select gk-select2', false, 'width:100%', '', 'gk_personel'); ?>
+                    <div class="form-text">T.C. Kimlik No personel kaydından alınır.</div>
+                </div>
+                <div class="tab-pane fade" id="gkSahisTab">
+                    <div class="d-grid gap-2">
+                        <?php echo Form::FormFloatInput('text', 'gk_ad', '', 'Adı Soyadı', 'Adı Soyadı', 'user', 'form-control', false, 150, 'off'); ?>
+                        <?php echo Form::FormFloatInput('text', 'gk_tc', '', 'T.C. Kimlik No', 'T.C. Kimlik No', 'credit-card', 'form-control', false, 11, 'off', false, 'inputmode="numeric"'); ?>
+                        <?php echo Form::FormFloatTextarea('gk_adres', '', 'Adres', 'Adres', 'map-pin', 'form-control', false, '80px', 3); ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Vazgeç</button><button type="button" class="btn btn-primary" id="btnGercekKisiUygula">Uygula</button></div>
+    </div></div>
+</div>
+
 <div class="modal fade" id="icerikSablonModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content border-0 shadow">
         <div class="modal-header"><div><h5 class="modal-title"><i data-feather="file-text" class="icon-sm text-primary me-1"></i> İçerik Şablonları</h5><div class="small text-muted mt-1">Yalnızca yazı metnini yükler; konu, muhatap, imzacı ve ekler değişmez.</div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
@@ -1095,3 +1140,4 @@ window.gidenKepAutoStart = <?php echo $canSendKep && (string) ($_GET['kep_gonder
 <script src="<?php echo \App\Helper\Helper::assetVersion('views/evrak-takip/js/mobil-imza.js'); ?>"></script>
 <script>window.gidenCevapBaglam = <?= json_encode($cevapBaglam, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;</script>
 <script src="<?php echo \App\Helper\Helper::assetVersion('views/evrak-takip/js/giden-evrak.js'); ?>"></script>
+<script src="<?php echo \App\Helper\Helper::assetVersion('views/evrak-takip/js/giden-muhatap.js'); ?>"></script>

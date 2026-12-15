@@ -245,6 +245,9 @@ class EvrakTakipModel extends Model
         } elseif ($quickFilter === 'cevap_bekleyen') {
             $where[] = "et.evrak_tipi = 'gelen' AND et.gelen_tur = 'islem' AND (et.cevap_verildi_mi = 0 OR et.cevap_verildi_mi IS NULL)";
         }
+        if ((string) ($params['approval_filter'] ?? '') === 'tutanak') {
+            $where[] = "EXISTS (SELECT 1 FROM personel_tutanaklari pt WHERE pt.evrak_takip_id = et.id AND pt.is_active = 1 AND pt.deleted_at IS NULL)";
+        }
         $approvalFilter = ['bekleyen' => 'onay_bekliyor', 'onayli' => 'onaylandi', 'taslak' => 'taslak'][(string) ($params['approval_filter'] ?? '')] ?? null;
         if ($approvalFilter !== null) {
             $where[] = "et.evrak_tipi = 'giden' AND et.onay_durumu = :approval_filter";
@@ -1652,6 +1655,18 @@ class EvrakTakipModel extends Model
             $release = $this->db->prepare('SELECT RELEASE_LOCK(:name)');
             $release->execute(['name' => $lockName]);
         }
+    }
+
+    public function evrakNoAta(int $evrakId, int $firmaId): string
+    {
+        return $this->withEvrakNoLock($firmaId, function (string $evrakNo) use ($evrakId, $firmaId) {
+            $stmt = $this->db->prepare("UPDATE {$this->table} SET evrak_no = :no
+                WHERE id = :id AND firma_id = :firma_id AND (evrak_no IS NULL OR evrak_no = '')");
+            $stmt->execute(['no' => $evrakNo, 'id' => $evrakId, 'firma_id' => $firmaId]);
+            $oku = $this->db->prepare("SELECT evrak_no FROM {$this->table} WHERE id = :id AND firma_id = :firma_id");
+            $oku->execute(['id' => $evrakId, 'firma_id' => $firmaId]);
+            return (string) $oku->fetchColumn();
+        });
     }
 
     public function createWithSequentialNo(array $data)

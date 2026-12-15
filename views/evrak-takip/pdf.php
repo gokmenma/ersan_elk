@@ -269,6 +269,8 @@ try {
             'kurum_adi' => trim((string) ($_POST['kurum_adi'] ?? '')),
             'muhatap_alt_birim' => trim((string) ($_POST['muhatap_alt_birim'] ?? '')),
             'muhatap_adres' => trim((string) ($_POST['muhatap_adres'] ?? '')),
+            'muhatap_tipi' => ($_POST['muhatap_tipi'] ?? '') === 'gercek_kisi' ? 'gercek_kisi' : 'kurum',
+            'muhatap_tc' => ($_POST['muhatap_tipi'] ?? '') === 'gercek_kisi' ? preg_replace('/\D/', '', (string) ($_POST['muhatap_tc'] ?? '')) : '',
             'personel_adi' => $model->getPersonelName($personelId),
             'ilgili_personel_adi' => $model->getPersonelName($ilgiliPersonelId),
             'aciklama' => RichTextSanitizer::sanitize($_POST['aciklama'] ?? ''),

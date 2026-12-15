@@ -41,8 +41,13 @@ $tarih = static function ($deger): ?string {
     if ($deger === '') {
         return null;
     }
-    $d = \DateTimeImmutable::createFromFormat('Y-m-d', $deger);
-    return $d && $d->format('Y-m-d') === $deger ? $deger : null;
+    foreach (['Y-m-d', 'd.m.Y'] as $bicim) {
+        $d = \DateTimeImmutable::createFromFormat('!' . $bicim, $deger);
+        if ($d && $d->format($bicim) === $deger) {
+            return $d->format('Y-m-d');
+        }
+    }
+    return null;
 };
 $saat = static function ($deger): ?string {
     $deger = trim((string) $deger);
@@ -116,6 +121,9 @@ try {
             if ($id > 0 && !$mevcut) {
                 $cevap(['status' => 'error', 'message' => 'Tutanak bulunamadı.'], 404);
             }
+            if ($mevcut && !empty($mevcut->imzali_dosya_yolu)) {
+                $cevap(['status' => 'error', 'message' => 'İmzalı nüshası yüklenmiş tutanak düzenlenemez.'], 422);
+            }
 
             $personelId = $cozId($_POST['personel_id'] ?? '');
             $personel = $personelId > 0 ? $Model->personelFirmaDogrula($personelId) : null;
@@ -159,7 +167,7 @@ try {
                 $sonTarih = $ust->savunma_son_tarihi;
                 $teblig = $teblig ?? $ust->teblig_tarihi;
                 $sure = (int) $ust->savunma_suresi_gun;
-            } elseif ($turu === 'tebellug_imtina' && $teblig !== null) {
+            } elseif (in_array($turu, ['tebellug_imtina', 'savunma_imtina'], true) && $teblig !== null) {
                 $sonTarih = PersonelTutanakModel::isGunuEkle($teblig, $sure);
             }
 
@@ -207,7 +215,7 @@ try {
                 'Personel: ' . $personel->adi_soyadi . ' | Tür: ' . PersonelTutanakModel::TURLER[$turu]['etiket'] . ' | Tutanak ID: ' . $yeniId . ' | Evrak ID: ' . $evrakId,
                 SystemLogModel::LEVEL_INFO
             );
-            $cevap(['status' => 'success', 'message' => $id > 0 ? 'Tutanak güncellendi.' : 'Tutanak oluşturuldu ve evrak takibe kaydedildi.', 'id' => Security::encrypt($yeniId)]);
+            $cevap(['status' => 'success', 'message' => $id > 0 ? 'Tutanak güncellendi.' : 'Tutanak oluşturuldu ve evrak takipte taslak olarak kaydedildi. İmzalı nüsha yüklenince evrak numarası verilir.', 'id' => Security::encrypt($yeniId)]);
 
         case 'tutanak-sil':
             $silinen = $Model->sil($cozId($_POST['id'] ?? ''));
@@ -245,9 +253,9 @@ try {
             if (!move_uploaded_file($dosya['tmp_name'], $klasor . $saklanan)) {
                 throw new RuntimeException('Dosya kaydedilemedi.');
             }
-            $Model->dosyaKaydet($id, 'uploads/evrak-takip/tutanak/' . $saklanan, mb_substr(basename((string) $dosya['name']), 0, 255));
-            $Log->logAction($kullaniciId, 'Personel Tutanağı İmzalı Dosya', 'Personel: ' . $kayit->personel_adi . ' | Tutanak ID: ' . $id, SystemLogModel::LEVEL_INFO);
-            $cevap(['status' => 'success', 'message' => 'İmzalı tutanak yüklendi.']);
+            $evrakId = $Model->dosyaKaydet($id, 'uploads/evrak-takip/tutanak/' . $saklanan, mb_substr(basename((string) $dosya['name']), 0, 255), $kullaniciId);
+            $Log->logAction($kullaniciId, 'Personel Tutanağı İmzalı Dosya', 'Personel: ' . $kayit->personel_adi . ' | Tutanak ID: ' . $id . ' | Evrak ID: ' . $evrakId, SystemLogModel::LEVEL_INFO);
+            $cevap(['status' => 'success', 'message' => 'İmzalı tutanak yüklendi ve evrak takibe gelen evrak olarak kaydedildi.']);
 
         default:
             $cevap(['status' => 'error', 'message' => 'Geçersiz işlem.'], 400);

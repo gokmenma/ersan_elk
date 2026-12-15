@@ -112,6 +112,9 @@ final class EvrakPdfService
         }
 
         $recipientLines = ['<div>' . $escape($recipient) . '</div>'];
+        if (($data['muhatap_tipi'] ?? '') === 'gercek_kisi' && !empty($data['muhatap_tc'])) {
+            $recipientLines[] = '<div class="recipient-address">T.C. Kimlik No: ' . $escape($data['muhatap_tc']) . '</div>';
+        }
         if (!empty($data['muhatap_alt_birim'])) {
             $altBirim = mb_strtoupper(trim((string) $data['muhatap_alt_birim']), 'UTF-8');
             $recipientLines[] = '<div>' . $escape($altBirim) . '</div>';
@@ -677,6 +680,8 @@ final class EvrakPdfService
             'kurum_adi' => $evrak->kurum_adi,
             'muhatap_alt_birim' => $evrak->muhatap_alt_birim ?? '',
             'muhatap_adres' => $evrak->muhatap_adres ?? '',
+            'muhatap_tipi' => $evrak->muhatap_tipi ?? 'kurum',
+            'muhatap_tc' => (($evrak->muhatap_tipi ?? '') === 'gercek_kisi' && !empty($evrak->muhatap_tc)) ? (string) (\App\Helper\Security::decrypt((string) $evrak->muhatap_tc) ?: '') : '',
             'aciklama' => $evrak->aciklama ?? '',
             'ust_yazi_gerekli_degil' => !empty($evrak->ust_yazi_gerekli_degil) ? 1 : 0,
             'yazi_tipi' => $evrak->yazi_tipi ?? 'times_new_roman',
