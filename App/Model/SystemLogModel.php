@@ -1045,7 +1045,7 @@ class SystemLogModel extends Model
             $params[':search'] = '%' . $search . '%';
         }
 
-        $sql = "SELECT p.adi_soyadi, pg.id, pg.giris_tarihi as tarih, pg.ip_adresi, pg.tarayici
+        $sql = "SELECT STRAIGHT_JOIN p.adi_soyadi, pg.id, pg.giris_tarihi as tarih, pg.ip_adresi, pg.tarayici
                 FROM personel_giris_loglari pg 
                 JOIN personel p ON p.id = pg.personel_id
                 WHERE {$where}

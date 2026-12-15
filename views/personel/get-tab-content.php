@@ -195,6 +195,10 @@ switch ($tab) {
         include_once __DIR__ . "/icerik/vergi_matrahlari.php";
         break;
 
+    case 'tutanaklar':
+        include_once __DIR__ . "/icerik/tutanaklar.php";
+        break;
+
     case 'puantaj':
         include_once __DIR__ . "/icerik/puantaj.php";
         break;

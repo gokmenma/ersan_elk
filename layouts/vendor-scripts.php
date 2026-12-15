@@ -147,7 +147,7 @@ if ($page == "hakedisler/hakedis-detay") {
     $page == "temsilcilik/list" || $page == "temsilcilik/talep" || $page == "temsilcilik/duzenle" ||
     $page == "tanimlamalar/gelir-gider-turu" ||
     $page == "demirbas/list" || $page == "demirbas/sayac-deposu" || $page == "demirbas/aparat-deposu" || $page == "demirbas/servis" || $page == "demirbas/zimmet" || $page == "rehber/list" ||
-    $page == "evrak-takip/list" || $page == "evrak-takip/giden-evrak" ||
+    $page == "evrak-takip/list" || $page == "evrak-takip/giden-evrak" || $page == "evrak-takip/tutanaklar" ||
     $page == "slider/list" ||
     $page == "kullanici/list" || $page == "kullanici-gruplari/list" || $page == "kullanici-gruplari/yetki-denetimi" || $page == "kullanici-gruplari/yetki-katalogu" ||
     $page == "mail-sms/sms-gonder" ||

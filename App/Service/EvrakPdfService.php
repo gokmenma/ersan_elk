@@ -252,6 +252,14 @@ final class EvrakPdfService
 
         $defaultConfig = (new ConfigVariables())->getDefaults();
         $fontDirs = $defaultConfig['fontDir'];
+        $tutanakSablonu = !empty($data['tutanak_sablonu']);
+        if ($tutanakSablonu) {
+            $eImzaOnayli = false;
+            $footerHtml = '';
+            $ustYaziGerekliDegil = false;
+            $html = '<!doctype html><html lang="tr"><head><meta charset="UTF-8"><style>body{line-height:1.45;} p{margin:0 0 8pt;}</style></head><body>' . $content . '</body></html>';
+        }
+
         $defaultFontConfig = (new FontVariables())->getDefaults();
         $fontData = $defaultFontConfig['fontdata'];
         $projectRoot = dirname(__DIR__, 2);
@@ -259,7 +267,7 @@ final class EvrakPdfService
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4',
-            'margin_top' => 5,
+            'margin_top' => $tutanakSablonu ? 15 : 5,
             'margin_right' => 15,
             'margin_bottom' => $eImzaOnayli ? 40 : 30,
             'margin_left' => 15,
@@ -704,6 +712,18 @@ final class EvrakPdfService
             'pades_imzalama_kopyasi' => $padesSigningCopy ? 1 : 0,
             'ek_dosya_yollari' => $ekDosyaYollari,
         ];
+
+        $tutanak = (new \App\Model\PersonelTutanakModel())->findByEvrak((int) $evrak->id, $firmId);
+        if ($tutanak) {
+            $pdfEvrak->tutanak_sablonu = 1;
+            if (!empty($evrak->dosya_yolu)) {
+                $imzaliYol = dirname(__DIR__, 2) . '/' . ltrim((string) $evrak->dosya_yolu, '/');
+                if (is_file($imzaliYol)) {
+                    array_unshift($pdfEvrak->ek_dosya_yollari, ['path' => $imzaliYol, 'name' => basename($imzaliYol), 'type' => mime_content_type($imzaliYol) ?: '']);
+                }
+            }
+            $pdfEvrak->aciklama = \App\Service\TutanakMetinService::govde($tutanak['kayit'], $tutanak['personel'], \App\Service\TutanakMetinService::firmaBilgi(), $tutanak['ust']);
+        }
 
         $pdfContent = $this->render($pdfEvrak);
         $tmpFile = sys_get_temp_dir() . '/evrak_' . $evrakId . '_' . bin2hex(random_bytes(6)) . '.pdf';

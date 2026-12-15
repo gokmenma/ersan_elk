@@ -2589,3 +2589,4 @@
 - [x] Personel PWA doğum günü konfeti animasyonu (günde bir kez).
 - [x] Doğum günü yönetici (web) bildirimi.
 - [x] Mobil SPA ana sayfa "Göreve Başlamayanlar" kartı eklendi, dist yeniden derlendi.
+- [x] 2026-12-15 Personel tutanakları modülü (evrak takip kaydı + personel detay sekmesi + yazdırma); canlıya SQL uygulanacak.

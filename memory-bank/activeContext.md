@@ -4413,3 +4413,10 @@ Talep oluşunca (PWA createAvansTalebi/createIzinTalebi/createTalepBildirimi, ap
 ## Mobil SPA — Göreve Başlamayanlar kartı
 - `MobileDashboardModel::notStartedField()` (PersonelHareketleriModel::getSahaGunPersonelleri 'baslamadi') + `mobile-spa/public/api/dashboard.php` `not_started` alanı; yalnız `personel-takip/list` yetkisinde döner.
 - `HomeView.vue`: yeni `not_started` kartı (ilk 4 kişi + "Tümünü Gör" bottom sheet); mesai saatini geçenler "Geç" rozetli.
+
+## 2026-12-15 — Personel tutanakları (evrak takip + personel detay sekmesi)
+- Avukat şablonundaki 4 belge türü kayıt altına alındı: Olay/Durum Tespit, Yazılı Savunmaya Davet ve İhtar, Tebellüğden İmtina, Savunma Vermekten İmtina. Tablo `personel_tutanaklari` (soft delete), `ust_tutanak_id` ile zincirlenir.
+- Her tutanak `PersonelTutanakModel::evrakTakipKaydi()` ile `evrak_takip`'e gelen (bilgi amaçlı) evrak olarak sıra no alır (`createWithSequentialNo`); imzalı tarama yüklenince evrak `onaylandi/islak_imza` olur. Silme tutanak + evrak kaydını soft delete eder.
+- Savunma son tarihi `isGunuEkle()` ile hafta sonu atlanarak hesaplanır (resmî tatil dikkate alınmaz).
+- Sayfa `evrak-takip/tutanaklar` (views/evrak-takip/tutanaklar.php, js/tutanaklar.js, modal/tutanak-modal.php), API `views/evrak-takip/tutanak-api.php`, yazdırma + imzalı dosya servisi `tutanak-yazdir.php`; personel detayında `Tutanaklar` sekmesi (`views/personel/icerik/tutanaklar.php`, `tutanaklar.js` manage.php'de yüklenir).
+- Yetki `evrak-takip/tutanaklar` (menü, sayfa+API politikaları, rol 1-2 ataması). SQL: `sql/2026_12_15_personel_tutanaklari.sql` (yerelde uygulandı; canlıda çalıştırılmalı).

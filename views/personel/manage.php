@@ -93,9 +93,14 @@ if ($id > 0) {
             'izinler' => ['label' => 'İzin / Rapor / Eksik Gün', 'icon' => 'bx bx-calendar-event'],
             'zimmetler' => ['label' => 'Zimmetler', 'icon' => 'bx bx-devices'],
             'evraklar' => ['label' => 'Evraklar', 'icon' => 'bx bx-file'],
+            'tutanaklar' => ['label' => 'Tutanaklar', 'icon' => 'bx bx-error-circle'],
             'giris_loglari' => ['label' => 'Giriş Logları', 'icon' => 'bx bx-history'],
         ]
     ];
+}
+
+if (isset($tabCategories['operasyon']['tabs']['tutanaklar']) && !Gate::allows('evrak-takip/tutanaklar')) {
+    unset($tabCategories['operasyon']['tabs']['tutanaklar']);
 }
 
 $tabs = [];
@@ -1616,6 +1621,16 @@ foreach ($tabCategories as $catKey => $cat) {
                             </div>
                         </div>
 
+                        <div class="tab-pane <?php echo $activeTab === 'tutanaklar' ? 'active show' : ''; ?>" id="tutanaklar"
+                            role="tabpanel" data-loaded="false"
+                            data-url="views/personel/get-tab-content.php?tab=tutanaklar&id=<?php echo $id; ?>">
+                            <div class="text-center p-5">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Yükleniyor...</span>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="tab-pane <?php echo $activeTab === 'puantaj' ? 'active show' : ''; ?>" id="puantaj"
                             role="tabpanel" data-loaded="false"
                             data-url="views/personel/get-tab-content.php?tab=puantaj&id=<?php echo $id; ?>">
@@ -2150,6 +2165,9 @@ foreach ($tabCategories as $catKey => $cat) {
 <script src="views/personel/js/ek_odeme.js?v=<?= filemtime(__DIR__ . '/js/ek_odeme.js') ?>"></script>
 <script src="views/personel/js/icra.js?v=<?= filemtime(__DIR__ . '/js/icra.js') ?>"></script>
 <script src="views/personel/js/evrak.js?v=<?= filemtime(__DIR__ . '/js/evrak.js') ?>"></script>
+<?php if ($id > 0 && Gate::allows('evrak-takip/tutanaklar')): ?>
+<script src="views/evrak-takip/js/tutanaklar.js?v=<?= (int) filemtime(dirname(__DIR__) . '/evrak-takip/js/tutanaklar.js') ?>"></script>
+<?php endif; ?>
 <script src="assets/libs/pdfjs/pdf.min.js"></script>
 <script src="assets/libs/tesseract.js/tesseract.min.js"></script>
 <script src="views/personel/js/belge-ocr-ayristirici.js?v=<?= filemtime(__DIR__ . '/js/belge-ocr-ayristirici.js') ?>"></script>

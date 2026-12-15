@@ -191,6 +191,20 @@ try {
         if (!$gelenEvrak || ($gelenEvrak->evrak_tipi ?? '') !== 'gelen') {
             throw new RuntimeException('Evrak bulunamadı.');
         }
+        if ((new \App\Model\PersonelTutanakModel())->findByEvrak($birlesikId, $firmaId)) {
+            $tutanakPdf = (new EvrakPdfService())->generateTempPdf($birlesikId);
+            try {
+                $tutanakBytes = (string) file_get_contents($tutanakPdf);
+            } finally {
+                @unlink($tutanakPdf);
+            }
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: inline; filename="tutanak.pdf"');
+            header('Content-Length: ' . strlen($tutanakBytes));
+            header('Cache-Control: private, no-store, max-age=0');
+            echo $tutanakBytes;
+            exit;
+        }
         $parcalar = $model->getBirlesikEkParcalari($birlesikId);
         $ozetAciklama = null;
         if ($parcalar === []) {

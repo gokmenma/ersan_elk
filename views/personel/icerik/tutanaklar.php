@@ -1,0 +1,104 @@
+<?php
+
+use App\Helper\Security;
+use App\Model\PersonelTutanakModel;
+use App\Service\Gate;
+
+if (!Gate::allows('evrak-takip/tutanaklar')) {
+    echo '<div class="alert alert-warning m-3">Bu bölümü görüntüleme yetkiniz yok.</div>';
+    return;
+}
+
+$h = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+$tarihTr = static fn($v): string => $v ? date('d.m.Y', strtotime((string) $v)) : '';
+
+$TutanakModel = new PersonelTutanakModel();
+$tutanaklar = $TutanakModel->getByPersonel((int) $id);
+$tutanakSabitPersonel = Security::encrypt((int) $id);
+$tutanakPersonelOptions = [$tutanakSabitPersonel => (string) ($personel->adi_soyadi ?? '')];
+?>
+<div class="row" id="tutanaklarTab">
+    <div class="col-12">
+        <div class="card border">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-2" style="width:34px;height:34px;font-size:18px;flex-shrink:0;">
+                        <i class="bx bx-file"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <h5 class="card-title mb-0 text-dark fw-bold">Tutanaklar</h5>
+                            <span class="badge bg-primary"><?= count($tutanaklar) ?> Tutanak</span>
+                        </div>
+                        <div class="small text-muted">Personel hakkında düzenlenen tutanaklar; her biri evrak takipte kayıtlıdır.</div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-primary" id="btnYeniTutanakTab"><i class="bx bx-plus"></i> Yeni Tutanak</button>
+            </div>
+            <div class="card-body p-0">
+                <?php if (!$tutanaklar): ?>
+                    <div class="text-center text-muted p-5">Bu personel için kayıtlı tutanak bulunmuyor.</div>
+                <?php else: ?>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:110px;">Tarih</th>
+                                    <th style="width:170px;">Tür</th>
+                                    <th>Konu</th>
+                                    <th style="width:120px;">Savunma Son</th>
+                                    <th style="width:90px;" class="text-center">İmzalı</th>
+                                    <th style="width:170px;" class="text-center">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($tutanaklar as $t):
+                                    $tur = PersonelTutanakModel::TURLER[$t->tutanak_turu];
+                                    $sifreliId = Security::encrypt((int) $t->id);
+                                ?>
+                                    <tr>
+                                        <td><?= $h($tarihTr($t->duzenleme_tarihi)) ?></td>
+                                        <td><span class="badge bg-<?= $h($tur['renk']) ?>-subtle text-<?= $h($tur['renk']) ?> border border-<?= $h($tur['renk']) ?>-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold"><?= $h($tur['kisa']) ?></span></td>
+                                        <td class="text-secondary font-size-12"><?= $h($t->konu) ?></td>
+                                        <td><?= $h($tarihTr($t->savunma_son_tarihi)) ?></td>
+                                        <td class="text-center">
+                                            <?php if (!empty($t->imzali_dosya_yolu)): ?>
+                                                <a href="views/evrak-takip/tutanak-yazdir.php?dosya=1&id=<?= $h($sifreliId) ?>" target="_blank" rel="noopener" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">Yüklü</a>
+                                            <?php else: ?>
+                                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">Bekliyor</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="action-btn-group d-flex justify-content-center gap-1">
+                                                <a href="views/evrak-takip/tutanak-yazdir.php?id=<?= $h($sifreliId) ?>" target="_blank" rel="noopener" class="btn btn-subtle-primary table-action-btn" title="Yazdır"><i class="bx bx-printer"></i></a>
+                                                <button type="button" class="btn btn-subtle-info table-action-btn tutanak-dosya-btn" data-id="<?= $h($sifreliId) ?>" title="İmzalı Dosya Yükle"><i class="bx bx-upload"></i></button>
+                                                <button type="button" class="btn btn-subtle-warning table-action-btn tutanak-duzenle-btn" data-id="<?= $h($sifreliId) ?>" title="Düzenle"><i class="bx bx-edit"></i></button>
+                                                <button type="button" class="btn btn-subtle-danger table-action-btn tutanak-sil-btn" data-id="<?= $h($sifreliId) ?>" title="Sil"><i class="bx bx-trash"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php include dirname(__DIR__, 2) . '/evrak-takip/modal/tutanak-modal.php'; ?>
+<script>
+    (function () {
+        Tutanak.init(function () {
+            if (typeof window.reloadTab === 'function') {
+                window.reloadTab('tutanaklar');
+                return;
+            }
+            $('#tutanaklar').attr('data-loaded', 'false');
+            $('a[href="#tutanaklar"]').trigger('click');
+        });
+        Tutanak.satirOlaylari('#tutanaklarTab');
+        $('#btnYeniTutanakTab').on('click', function () { Tutanak.yeni(); });
+    })();
+</script>
