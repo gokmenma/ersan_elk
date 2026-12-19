@@ -166,8 +166,8 @@ if (Gate::canWithMessage("personel_listesi")) {
 
         /* Dark Mode Overrides for Personel List */
         [data-bs-theme="dark"] .status-filter-group {
-            background: #2a3042 !important;
-            border-color: #32394e !important;
+            background: var(--dark-ui-surface, #25282d) !important;
+            border-color: var(--dark-ui-border, rgba(255,255,255,.10)) !important;
         }
 
         [data-bs-theme="dark"] .status-filter-group .btn-check + .btn {
@@ -190,7 +190,7 @@ if (Gate::canWithMessage("personel_listesi")) {
 
         [data-bs-theme="dark"] .personel-hover-preview {
             border-color: #3e4556 !important;
-            background: #2a3042 !important;
+            background: var(--dark-ui-surface, #25282d) !important;
         }
 
         #membersTable {
@@ -233,7 +233,7 @@ if (Gate::canWithMessage("personel_listesi")) {
         }
 
         [data-bs-theme="dark"] .personel-preloader .loader-content {
-            background: #2a3042;
+            background: var(--dark-ui-surface, #25282d);
             box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
         }
 

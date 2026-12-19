@@ -246,6 +246,7 @@ html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body table.dataTable.table-bordered thead th { border-left: 1px solid var(--border-default) !important; border-right: 1px solid var(--border-default) !important; }
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body table.dataTable tbody td { font-weight: 400; }
 .cari-ad-text { font-size: 13px; font-weight: 500; color: var(--text-title); }
+[data-bs-theme="dark"] .cari-ad-text, [data-theme-preset="macos-dark"] .cari-ad-text { color: #e2e8f0; }
 
 /* Başlık satırı üst çizgisi yumuşak; filtre satırı kenar boşluğu dar */
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body table.dataTable thead tr { border-color: #eef2f6 !important; }

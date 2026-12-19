@@ -1,6 +1,7 @@
 <?php
 
 use App\Helper\Security;
+use App\Model\EvrakTakipModel;
 use App\Model\PersonelTutanakModel;
 use App\Service\Gate;
 
@@ -15,6 +16,8 @@ $tarihTr = static fn($v): string => $v ? date('d.m.Y', strtotime((string) $v)) :
 $TutanakModel = new PersonelTutanakModel();
 $tutanaklar = $TutanakModel->getByPersonel((int) $id);
 $evrakNolar = $TutanakModel->evrakNoMap(array_map(static fn($t) => (int) $t->evrak_takip_id, $tutanaklar));
+$evrakListeYetkisi = Gate::allows('evrak-takip/list');
+$atananEvraklar = $evrakListeYetkisi ? (new EvrakTakipModel())->getByPersonelAtama((int) $id, (int) ($_SESSION['firma_id'] ?? 0)) : [];
 $tutanakSabitPersonel = Security::encrypt((int) $id);
 $tutanakPersonelOptions = [$tutanakSabitPersonel => (string) ($personel->adi_soyadi ?? '')];
 ?>
@@ -90,6 +93,63 @@ $tutanakPersonelOptions = [$tutanakSabitPersonel => (string) ($personel->adi_soy
             </div>
         </div>
     </div>
+    <?php if ($evrakListeYetkisi): ?>
+    <div class="col-12 mt-3">
+        <div class="card border">
+            <div class="card-header bg-transparent border-bottom d-flex align-items-center gap-2 py-3">
+                <div class="d-flex align-items-center justify-content-center bg-info-subtle text-info rounded-2" style="width:34px;height:34px;font-size:18px;flex-shrink:0;">
+                    <i class="bx bx-folder-open"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="card-title mb-0 text-dark fw-bold">Personele Yazılan / Zimmetlenen Evraklar</h5>
+                        <span class="badge bg-info"><?= count($atananEvraklar) ?> Evrak</span>
+                    </div>
+                    <div class="small text-muted">Evrak takipte bu personele zimmetli veya ilgili personel olarak atanmış kayıtlar.</div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <?php if (!$atananEvraklar): ?>
+                    <div class="text-center text-muted p-4">Bu personele zimmetlenmiş veya yazılmış evrak bulunmuyor.</div>
+                <?php else: ?>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:110px;">Tarih</th>
+                                    <th style="width:90px;">Tip</th>
+                                    <th style="width:110px;">Evrak No</th>
+                                    <th>Konu</th>
+                                    <th>Gelen/Giden Kurum</th>
+                                    <th style="width:130px;">İlişki</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($atananEvraklar as $e):
+                                    $gelen = $e->evrak_tipi === 'gelen';
+                                    $zimmetli = (int) $e->personel_id === (int) $id;
+                                    $ilgili = (int) $e->ilgili_personel_id === (int) $id;
+                                ?>
+                                    <tr>
+                                        <td><?= $h($tarihTr($e->tarih)) ?></td>
+                                        <td><span class="badge bg-<?= $gelen ? 'success' : 'danger' ?>-subtle text-<?= $gelen ? 'success' : 'danger' ?> border border-<?= $gelen ? 'success' : 'danger' ?>-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold"><?= $gelen ? 'Gelen' : 'Giden' ?></span></td>
+                                        <td class="text-nowrap"><a href="index?p=evrak-takip/list" target="_blank" rel="noopener"><?= $h($e->evrak_no) ?></a></td>
+                                        <td class="text-secondary font-size-12"><?= $h($e->konu) ?></td>
+                                        <td class="text-secondary font-size-12"><?= $h($e->kurum_adi) ?></td>
+                                        <td>
+                                            <?php if ($zimmetli): ?><span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">Zimmetli</span><?php endif; ?>
+                                            <?php if ($ilgili): ?><span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">İlgili Personel</span><?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
 </div>
 
 <?php include dirname(__DIR__, 2) . '/evrak-takip/modal/tutanak-modal.php'; ?>

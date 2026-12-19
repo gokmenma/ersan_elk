@@ -269,13 +269,13 @@
 }
 
 [data-bs-theme="dark"] .dash-mini-wrap {
-    background: #1b2030;
-    border-color: #3a4256;
+    background: #202327;
+    border-color: var(--dark-ui-border, rgba(255,255,255,.10));
 }
 
 [data-bs-theme="dark"] .dash-mini-grid > .grid-stack-item > .grid-stack-item-content {
-    background: #2a3042;
-    border-color: #3a4256;
+    background: var(--dark-ui-surface, #25282d);
+    border-color: var(--dark-ui-border, rgba(255,255,255,.10));
     color: #e2e8f0;
 }
 
@@ -312,8 +312,8 @@
 }
 
 [data-bs-theme="dark"] .dash-mini-fixed {
-    background: #232838;
-    border-color: #3a4256;
+    background: #1f2226;
+    border-color: var(--dark-ui-border, rgba(255,255,255,.10));
     color: #94a3b8;
 }
 

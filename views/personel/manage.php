@@ -92,8 +92,8 @@ if ($id > 0) {
             'puantaj' => ['label' => 'İş Takip', 'icon' => 'bx bx-time-five'],
             'izinler' => ['label' => 'İzin / Rapor / Eksik Gün', 'icon' => 'bx bx-calendar-event'],
             'zimmetler' => ['label' => 'Zimmetler', 'icon' => 'bx bx-devices'],
-            'evraklar' => ['label' => 'Evraklar', 'icon' => 'bx bx-file'],
-            'tutanaklar' => ['label' => 'Tutanaklar', 'icon' => 'bx bx-error-circle'],
+            'evraklar' => ['label' => 'Özlük Belgeleri', 'icon' => 'bx bx-file'],
+            'tutanaklar' => ['label' => 'Tutanaklar/Evraklar', 'icon' => 'bx bx-error-circle'],
             'giris_loglari' => ['label' => 'Giriş Logları', 'icon' => 'bx bx-history'],
         ]
     ];
@@ -743,13 +743,13 @@ foreach ($tabCategories as $catKey => $cat) {
 
                     /* Dark Mode Overrides */
                     html[data-bs-theme="dark"] .personel-category-pills .btn-category-pill {
-                        background-color: #2a3042;
-                        border-color: #32394e;
+                        background-color: var(--dark-ui-surface, #25282d);
+                        border-color: var(--dark-ui-border, rgba(255,255,255,.10));
                         color: #a6b0cf;
                     }
 
                     html[data-bs-theme="dark"] .personel-category-pills .btn-category-pill:hover {
-                        background-color: #32394e;
+                        background-color: var(--dark-ui-border, rgba(255,255,255,.10));
                         color: #ffffff;
                     }
 
@@ -760,8 +760,8 @@ foreach ($tabCategories as $catKey => $cat) {
                     }
 
                     html[data-bs-theme="dark"] .personel-subtabs-container {
-                        background-color: #2a3042 !important;
-                        border-color: #32394e !important;
+                        background-color: var(--dark-ui-surface, #25282d) !important;
+                        border-color: var(--dark-ui-border, rgba(255,255,255,.10)) !important;
                     }
 
                     html[data-bs-theme="dark"] .subtab-nav-link {
@@ -780,26 +780,26 @@ foreach ($tabCategories as $catKey => $cat) {
                     }
 
                     html[data-bs-theme="dark"] .btn-tab-settings {
-                        background-color: #2a3042;
-                        border-color: #32394e;
+                        background-color: var(--dark-ui-surface, #25282d);
+                        border-color: var(--dark-ui-border, rgba(255,255,255,.10));
                         color: #a6b0cf;
                     }
 
                     html[data-bs-theme="dark"] .btn-tab-settings:hover,
                     html[data-bs-theme="dark"] .btn-tab-settings:focus,
                     html[data-bs-theme="dark"] .btn-tab-settings[aria-expanded="true"] {
-                        background-color: #32394e;
+                        background-color: var(--dark-ui-border, rgba(255,255,255,.10));
                         color: #ffffff;
                     }
 
                     html[data-bs-theme="dark"] .tab-nav-container {
-                        background: #2a3042 !important;
-                        border-color: #32394e !important;
+                        background: var(--dark-ui-surface, #25282d) !important;
+                        border-color: var(--dark-ui-border, rgba(255,255,255,.10)) !important;
                     }
 
                     html[data-bs-theme="dark"] .tab-scroll-btn {
-                        background: #2a3042 !important;
-                        border-color: #32394e !important;
+                        background: var(--dark-ui-surface, #25282d) !important;
+                        border-color: var(--dark-ui-border, rgba(255,255,255,.10)) !important;
                         color: #ffffff !important;
                     }
 
@@ -1276,13 +1276,13 @@ foreach ($tabCategories as $catKey => $cat) {
                     /* Dark & macOS Dark Mode Overrides for Sidebar Tabs */
                     html[data-bs-theme="dark"] #personelWorkspaceShell.is-sidebar-mode #personelTabLayoutSidebar,
                     html[data-bs-theme="dark"].personel-tabs-sidebar-mode #personelTabLayoutSidebar {
-                        background-color: #232837;
-                        border-right-color: #32394e;
+                        background-color: var(--dark-ui-surface, #25282d);
+                        border-right-color: var(--dark-ui-border, rgba(255,255,255,.10));
                     }
 
                     html[data-bs-theme="dark"] .personel-sidebar-profile,
                     html[data-bs-theme="dark"] .personel-sidebar-header {
-                        border-bottom-color: #32394e;
+                        border-bottom-color: var(--dark-ui-border, rgba(255,255,255,.10));
                     }
 
                     html[data-bs-theme="dark"] .personel-sidebar-title,
@@ -1362,7 +1362,7 @@ foreach ($tabCategories as $catKey => $cat) {
                         }
 
                         html[data-bs-theme="dark"].personel-sidebar-collapsed #personelTabLayoutSidebar .personel-sidebar-group + .personel-sidebar-group {
-                            border-top-color: #32394e;
+                            border-top-color: var(--dark-ui-border, rgba(255,255,255,.10));
                         }
 
                         html.personel-sidebar-collapsed #personelTabLayoutSidebar .sidebar-tab-link {

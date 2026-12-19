@@ -285,6 +285,26 @@ class EvrakTakipModel extends Model
         return ['draw' => $draw, 'recordsTotal' => $total, 'recordsFiltered' => $filtered, 'rows' => $stmt->fetchAll(PDO::FETCH_OBJ), 'start' => $start];
     }
 
+    public function getByPersonelAtama(int $personelId, int $firmaId): array
+    {
+        $bindings = ['firma_id' => $firmaId, 'personel_id' => $personelId, 'personel_id2' => $personelId, 'personel_id3' => $personelId];
+        $visibilityBindings = [];
+        $visibilitySql = (new EvrakSevkModel())->visibilitySql('et', $visibilityBindings);
+        $bindings += $visibilityBindings;
+        $stmt = $this->db->prepare("SELECT et.id, et.evrak_no, et.evrak_tipi, et.tarih, et.konu, et.kurum_adi,
+                et.personel_id, et.ilgili_personel_id, et.onay_durumu
+            FROM {$this->table} et
+            WHERE et.firma_id = :firma_id AND et.silinme_tarihi IS NULL
+              AND (et.personel_id = :personel_id OR et.ilgili_personel_id = :personel_id2)
+              AND NOT EXISTS (SELECT 1 FROM personel_tutanaklari pt
+                  WHERE pt.evrak_takip_id = et.id AND pt.personel_id = :personel_id3
+                    AND pt.is_active = 1 AND pt.deleted_at IS NULL)
+              AND {$visibilitySql}
+            ORDER BY et.tarih DESC, et.id DESC LIMIT 200");
+        $stmt->execute($bindings);
+        return $stmt->fetchAll(PDO::FETCH_OBJ);
+    }
+
     public function countPendingSignatureForUser(int $userId): int
     {
         $sql = $this->db->prepare("SELECT COUNT(*) FROM {$this->table} et

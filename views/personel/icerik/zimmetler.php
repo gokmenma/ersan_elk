@@ -127,7 +127,7 @@ sort($kategoriler);
 
     [data-bs-theme="dark"] .zimmet-stat-chip {
         background: rgba(255, 255, 255, .04);
-        border-color: #32394e;
+        border-color: var(--dark-ui-border, rgba(255,255,255,.10));
     }
 </style>
 

@@ -108,9 +108,9 @@ if (!$aktifCalismaVar && empty($calismaGecmisi) && $id > 0 && !empty($personel->
     #modalCalismaBilgi .work-guide-step { border-left: 2px solid rgba(85, 110, 230, .2); padding: 0 0 1.25rem 1.25rem; position: relative; }
     #modalCalismaBilgi .work-guide-step:last-child { border-left-color: transparent; padding-bottom: 0; }
     #modalCalismaBilgi .work-guide-step::before { background: #556ee6; border: 4px solid #eef0fd; border-radius: 50%; content: ''; height: 14px; left: -8px; position: absolute; top: 3px; width: 14px; }
-    [data-bs-theme="dark"] #calisma .work-overview { background: #232837; border-color: #32394e; }
+    [data-bs-theme="dark"] #calisma .work-overview { background: var(--dark-ui-surface, #25282d); border-color: var(--dark-ui-border, rgba(255,255,255,.10)); }
     [data-bs-theme="dark"] #calisma .work-stat-chip,
-    [data-bs-theme="dark"] #calisma .work-summary-card { background: rgba(255, 255, 255, .04); border-color: #32394e !important; }
+    [data-bs-theme="dark"] #calisma .work-summary-card { background: rgba(255, 255, 255, .04); border-color: var(--dark-ui-border, rgba(255,255,255,.10)) !important; }
     @media (max-width: 767.98px) {
         #calisma .work-table-card .card-header { align-items: stretch !important; flex-direction: column; gap: .75rem; }
         #calisma .work-table-card .card-header .btn { width: 100%; }

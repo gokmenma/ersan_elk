@@ -74,8 +74,8 @@ use App\Helper\Helper;
     #finansal .history-card { border: 1px solid rgba(128, 137, 150, .18) !important; border-radius: 14px; overflow: hidden; }
     #finansal .history-card .table > :not(caption) > * > * { padding: .8rem .9rem; }
     #finansal .history-card .table thead th { color: #74788d; font-size: .73rem; letter-spacing: .025em; text-transform: uppercase; white-space: nowrap; }
-    [data-bs-theme="dark"] #finansal .finance-overview { background: #232837; border-color: #32394e; }
-    [data-bs-theme="dark"] #finansal .finance-group, [data-bs-theme="dark"] #finansal .social-benefit-card { background: rgba(255,255,255,.035); border-color: #32394e; }
+    [data-bs-theme="dark"] #finansal .finance-overview { background: var(--dark-ui-surface, #25282d); border-color: var(--dark-ui-border, rgba(255,255,255,.10)); }
+    [data-bs-theme="dark"] #finansal .finance-group, [data-bs-theme="dark"] #finansal .social-benefit-card { background: rgba(255,255,255,.035); border-color: var(--dark-ui-border, rgba(255,255,255,.10)); }
     @media (max-width: 767.98px) { #finansal .finance-section-card .card-header, #finansal .finance-section-card .card-body { padding: .85rem; } }
 
     /* Select2 Multiple Floating Label Fix */

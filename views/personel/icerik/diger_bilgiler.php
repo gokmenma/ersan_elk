@@ -30,7 +30,7 @@ use App\Helper\Form;
     #diger .other-help { background: rgba(116, 120, 141, .055); border-radius: 9px; color: #74788d; font-size: .78rem; padding: .65rem .8rem; }
     #diger .password-toggle { height: 38px; margin-right: 8px; padding: .35rem .55rem; width: 38px; }
     #diger .form-floating-custom { margin-bottom: 0 !important; }
-    [data-bs-theme="dark"] #diger .other-overview { background: #232837; border-color: #32394e; }
+    [data-bs-theme="dark"] #diger .other-overview { background: var(--dark-ui-surface, #25282d); border-color: var(--dark-ui-border, rgba(255,255,255,.10)); }
     @media (max-width: 767.98px) {
         #diger .other-section-card .card-header, #diger .other-section-card .card-body { padding: .85rem; }
     }

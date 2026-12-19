@@ -247,8 +247,8 @@ use App\Helper\Security;
     #home .general-section-icon.physical { background: rgba(52,195,143,.12); color: #34c38f; }
     #home .general-subtitle { color: #74788d; font-size: 11.5px; line-height: 1.2; margin-top: 2px; }
     [data-bs-theme="dark"] #home .general-overview {
-        background: #232837;
-        border-color: #32394e;
+        background: var(--dark-ui-surface, #25282d);
+        border-color: var(--dark-ui-border, rgba(255,255,255,.10));
     }
     [data-bs-theme="dark"] #home .personel-ocr-trigger {
         background: rgba(var(--bs-primary-rgb), 0.16);
