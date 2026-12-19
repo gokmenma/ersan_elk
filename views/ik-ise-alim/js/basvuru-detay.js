@@ -322,53 +322,91 @@ $(document).ready(function () {
 
     const yazdirHtml = () => {
         const d = Object.assign({}, veri, veri.guncel || {});
-        const satir = (e, v) => (v === null || v === undefined || v === '' ? '' : `<tr><th>${esc(e)}</th><td>${esc(v)}</td></tr>`);
-        const liste2 = (b, dizi) => (dizi && dizi.length ? `<h3>${b}</h3><ul>${dizi.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : '');
-        const foto = d.foto_var ? `<img class="foto" src="${location.origin}${location.pathname.replace(/[^/]*$/, '')}${API}?action=basvuru-foto&id=${encodeURIComponent(d.id)}" alt="">` : '';
-        let genel = satir('Telefon', d.telefon) + satir('E-posta', d.email) + satir('Şehir', d.sehir) + satir('Pozisyon', d.ilan_baslik)
-            + satir('Başvuru tarihi', tarihSaat(d.created_at).replace(/&amp;/g, '&')) + satir('Durum', durumAd[d.durum] || d.durum)
-            + satir('Eğitim', d.egitim) + satir('Deneyim (yıl)', alanGoster('deneyim_yili', d.deneyim_yili)) + satir('Ehliyet', d.ehliyet)
-            + satir('İşe başlama', d.ise_baslama) + satir('Maaş beklentisi', alanGoster('maas_beklentisi', d.maas_beklentisi))
-            + satir('Deneyim özeti', d.deneyim_ozet);
-        Object.keys(d.cevaplar || {}).forEach((s) => { genel += satir(s, d.cevaplar[s]); });
-        let bolumler = '';
-        (d.form_bolumleri || []).forEach((bolum) => {
-            bolumler += `<h3>${esc(bolum.baslik)}</h3><table>${(bolum.alanlar || []).map((a) => satir(a.etiket, a.deger)).join('')}</table>`;
-            (bolum.tablolar || []).forEach((t) => {
-                bolumler += `<div class="alt">${esc(t.etiket)}</div><table class="grid"><thead><tr>${t.kolonlar.map((k) => `<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${t.satirlar.map((r) => `<tr>${r.map((h) => `<td>${esc(h)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+        const bos = (v) => v === null || v === undefined || v === '';
+        const kutuY = (e, v) => (bos(v) ? '' : `<div class="kutu"><div class="et">${esc(e)}</div><div class="dg">${esc(v)}</div></div>`);
+        const sat = (e, v) => (bos(v) ? '' : `<tr><th>${esc(e)}</th><td>${esc(v)}</td></tr>`);
+        const bolum = (baslik, icerik) => (icerik ? `<section><h2>${esc(baslik)}</h2>${icerik}</section>` : '');
+        const maddeler = (b, dizi, sinif) => (dizi && dizi.length ? `<div class="kart ${sinif}"><h3>${b}</h3><ul>${dizi.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>` : '');
+        const tarih = (v) => (v ? String(v).substring(0, 16).split(' ').map((x, i) => (i === 0 ? x.split('-').reverse().join('.') : x)).join(' ') : '');
+        const yol = location.origin + location.pathname.replace(/[^/]*$/, '');
+        const foto = d.foto_var ? `<img class="foto" src="${yol}${API}?action=basvuru-foto&id=${encodeURIComponent(d.id)}" alt="">` : '';
+        const iletisim = [d.telefon && `Tel: ${d.telefon}`, d.email, d.sehir].filter(Boolean).map((x) => `<span class="chip">${esc(x)}</span>`).join('');
+
+        const ozet = kutuY('Eğitim', d.egitim) + kutuY('Deneyim', bos(d.deneyim_yili) ? '' : alanGoster('deneyim_yili', d.deneyim_yili) + ' yıl')
+            + kutuY('Ehliyet', d.ehliyet) + kutuY('İşe başlama', d.ise_baslama)
+            + kutuY('Maaş beklentisi', alanGoster('maas_beklentisi', d.maas_beklentisi)) + kutuY('Başvuru durumu', durumAd[d.durum] || d.durum);
+        let genel = `<div class="kutular">${ozet}</div>`;
+        if (d.deneyim_ozet) genel += `<div class="not"><b>Deneyim özeti:</b> ${esc(d.deneyim_ozet)}</div>`;
+        const sorular = Object.keys(d.cevaplar || {});
+        let html = bolum('Aday Özeti', genel);
+        if (sorular.length) html += bolum('Başvuru Soruları', `<table class="liste">${sorular.map((q) => sat(q, d.cevaplar[q])).join('')}</table>`);
+        (d.form_bolumleri || []).forEach((b) => {
+            let ic = (b.alanlar || []).length ? `<table class="liste">${b.alanlar.map((a) => sat(a.etiket, a.deger)).join('')}</table>` : '';
+            (b.tablolar || []).forEach((t) => {
+                ic += `<div class="alt">${esc(t.etiket)}</div><table class="grid"><thead><tr>${t.kolonlar.map((k) => `<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${t.satirlar.map((r) => `<tr>${r.map((h) => `<td>${esc(h)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
             });
+            html += bolum(b.baslik, ic);
         });
-        let ai = '';
         if (d.ai_durum === 'tamam') {
-            ai = `<h2>Yapay Zekâ Ön Değerlendirmesi</h2><p><b>Puan:</b> ${esc(d.ai_puan)}/100 — ${esc(etiketAd[d.ai_etiket] || '')} aday önerisi</p><p>${esc(d.ai_ozet)}</p>`
-                + liste2('Güçlü yönler', d.ai_guclu) + liste2('Zayıf yönler', d.ai_zayif) + liste2('Riskler / eksik bilgi', d.ai_riskler) + liste2('Önerilen mülakat soruları', d.ai_mulakat_sorulari);
+            const puan = Math.max(0, Math.min(100, Number(d.ai_puan) || 0));
+            html += bolum('Yapay Zekâ Ön Değerlendirmesi', `<div class="ai-ust"><div class="puan ${esc(d.ai_etiket)}">${esc(puan)}<small>/100</small></div><div><b>${esc(etiketAd[d.ai_etiket] || '')} aday önerisi</b><div class="ozet">${esc(d.ai_ozet)}</div></div></div>
+                <div class="kartlar">${maddeler('Güçlü yönler', d.ai_guclu, 'g')}${maddeler('Zayıf yönler', d.ai_zayif, 'z')}${maddeler('Riskler / eksik bilgi', d.ai_riskler, 'r')}${maddeler('Önerilen mülakat soruları', d.ai_mulakat_sorulari, 's')}</div>`);
         }
-        let ml = '';
         if (veri.mulakat_yetki && (veri.mulakatlar || []).length) {
-            ml = '<h2>Mülakatlar</h2>' + veri.mulakatlar.map((m) => `<div class="blok"><b>${tarihSaat(m.mulakat_tarihi)}</b> — ${esc(turAd[m.tur] || m.tur)} — ${esc(sonucAd[m.sonuc] || m.sonuc)}${m.genel_puan ? ` — ${esc(m.genel_puan)}/5` : ''}${m.yapan ? ` — ${esc(m.yapan)}` : ''}${m.genel_not ? `<p>${esc(m.genel_not)}</p>` : ''}${(m.sorular || []).map((q) => `<p><i>${esc(q.soru)}${q.puan ? ` (${esc(q.puan)}/5)` : ''}</i><br>${esc(q.cevap || '-')}</p>`).join('')}</div>`).join('');
+            html += bolum('Mülakatlar', veri.mulakatlar.map((m) => `<div class="blok"><div class="blok-ust"><b>${esc(tarih(m.mulakat_tarihi))}</b><span>${esc(turAd[m.tur] || m.tur)}</span><span>${esc(sonucAd[m.sonuc] || m.sonuc)}</span>${m.genel_puan ? `<span>${esc(m.genel_puan)}/5</span>` : ''}${m.yapan ? `<span class="sag">${esc(m.yapan)}</span>` : ''}</div>${m.genel_not ? `<p>${esc(m.genel_not)}</p>` : ''}${(m.sorular || []).map((q) => `<div class="qa"><div class="q">${esc(q.soru)}${q.puan ? ` (${esc(q.puan)}/5)` : ''}</div><div>${esc(q.cevap || '-')}</div></div>`).join('')}</div>`).join(''));
         }
-        const not = d.ik_notu ? `<h2>İK Notu</h2><p>${esc(d.ik_notu)}</p>` : '';
+        if (d.ik_notu) html += bolum('İK Notu', `<div class="not">${esc(d.ik_notu)}</div>`);
+
         return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Başvuru - ${esc(d.ad_soyad)}</title><style>
-            @page { size: A4; margin: 14mm; }
-            body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #111; }
-            .ust { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 12px; }
-            .ust h1 { font-size: 20px; margin: 0 0 4px; } .ust .alt-b { color: #555; }
-            .foto { width: 110px; height: 140px; object-fit: cover; border: 1px solid #999; }
-            h2 { font-size: 14px; margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #bbb; }
-            h3 { font-size: 12.5px; margin: 10px 0 4px; }
+            @page { size: A4; margin: 12mm 14mm 14mm; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.45; color: #1e293b; margin: 0; }
+            .ust { display: flex; justify-content: space-between; align-items: center; gap: 18px; background: #f1f5f9; border-left: 6px solid #475569; border-radius: 8px; padding: 14px 18px; margin-bottom: 14px; }
+            .ust h1 { font-size: 22px; margin: 0 0 3px; color: #0f172a; }
+            .ust .alt-b { color: #64748b; font-size: 12px; margin-bottom: 8px; }
+            .chip { display: inline-block; background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px 10px; margin: 0 6px 4px 0; font-size: 11.5px; }
+            .foto { width: 96px; height: 124px; object-fit: cover; border-radius: 6px; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e1; flex-shrink: 0; }
+            section { margin-bottom: 14px; }
+            h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #334155; margin: 0 0 8px; padding: 0 0 4px 8px; border-left: 4px solid #475569; border-bottom: 1px solid #e2e8f0; page-break-after: avoid; }
+            h3 { font-size: 12px; margin: 0 0 4px; }
+            .kutular { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .kutu { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 6px; padding: 6px 10px; }
+            .et { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #64748b; }
+            .dg { font-size: 13px; font-weight: 600; color: #0f172a; white-space: pre-line; }
+            .not { margin-top: 8px; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; white-space: pre-line; }
             table { width: 100%; border-collapse: collapse; }
-            th { text-align: left; width: 30%; vertical-align: top; color: #444; padding: 3px 6px 3px 0; }
-            td { padding: 3px 0; white-space: pre-line; }
-            table.grid th, table.grid td { border: 1px solid #999; padding: 3px 5px; width: auto; white-space: normal; }
-            .alt { font-weight: bold; margin: 8px 0 3px; }
-            ul { margin: 0; padding-left: 18px; }
-            .blok { border: 1px solid #ccc; padding: 6px 10px; margin-bottom: 6px; page-break-inside: avoid; }
+            table.liste { border: 1px solid #e2e8f0; border-radius: 6px; }
+            table.liste tr { page-break-inside: avoid; }
+            table.liste tr:nth-child(even) { background: #f8fafc; }
+            table.liste th { text-align: left; width: 42%; vertical-align: top; font-weight: 500; color: #64748b; padding: 5px 10px; border-bottom: 1px solid #eef2f6; }
+            table.liste td { padding: 5px 10px; font-weight: 600; color: #0f172a; border-bottom: 1px solid #eef2f6; white-space: pre-line; }
+            .alt { font-weight: 700; margin: 8px 0 3px; color: #475569; }
+            table.grid th { background: #f1f5f9; text-align: left; font-size: 11px; }
+            table.grid th, table.grid td { border: 1px solid #cbd5e1; padding: 4px 7px; }
+            .ai-ust { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+            .puan { width: 64px; height: 64px; border-radius: 50%; border: 5px solid #94a3b8; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; flex-shrink: 0; line-height: 1; }
+            .puan small { font-size: 9px; font-weight: 500; color: #64748b; margin-top: 2px; }
+            .puan.olumlu { border-color: #34c38f; } .puan.belirsiz { border-color: #f1b44c; } .puan.olumsuz { border-color: #f46a6a; }
+            .ozet { margin-top: 3px; color: #334155; }
+            .kartlar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+            .kart { border: 1px solid; border-radius: 6px; padding: 8px 12px; page-break-inside: avoid; }
+            .kart ul { margin: 0; padding-left: 16px; }
+            .kart.g { background: #ecfdf5; border-color: #a7f3d0; } .kart.g h3 { color: #047857; }
+            .kart.z { background: #fef2f2; border-color: #fecaca; } .kart.z h3 { color: #b91c1c; }
+            .kart.r { background: #fffbeb; border-color: #fde68a; } .kart.r h3 { color: #b45309; }
+            .kart.s { background: #eef2ff; border-color: #c7d2fe; } .kart.s h3 { color: #4338ca; }
+            .blok { border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; page-break-inside: avoid; }
+            .blok-ust { display: flex; gap: 10px; align-items: center; margin-bottom: 4px; }
+            .blok-ust span { background: #f1f5f9; border-radius: 999px; padding: 1px 9px; font-size: 11px; }
+            .blok-ust .sag { margin-left: auto; background: none; color: #64748b; }
+            .qa { background: #f8fafc; border-radius: 5px; padding: 5px 9px; margin-top: 5px; white-space: pre-line; }
+            .qa .q { font-weight: 700; }
             p { margin: 4px 0; white-space: pre-line; }
-            .alt-yazi { margin-top: 18px; color: #777; font-size: 10px; text-align: right; }
+            .alt-yazi { margin-top: 16px; padding-top: 6px; border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 10px; display: flex; justify-content: space-between; }
         </style></head><body>
-        <div class="ust"><div><h1>${esc(d.ad_soyad)}</h1><div class="alt-b">${esc(d.ilan_baslik)} • Başvuru: ${esc((d.created_at || '').substring(0, 16))}</div></div>${foto}</div>
-        <h2>Aday Bilgileri</h2><table>${genel}</table>${bolumler}${ai}${ml}${not}
-        <div class="alt-yazi">Yazdırma tarihi: ${esc(new Date().toLocaleString('tr-TR'))}</div>
+        <div class="ust"><div><h1>${esc(d.ad_soyad)}</h1><div class="alt-b">${esc(d.ilan_baslik)} • Başvuru tarihi: ${esc(tarih(d.created_at))}</div>${iletisim}</div>${foto}</div>
+        ${html}
+        <div class="alt-yazi"><span>İşe Alım Başvuru Formu</span><span>Yazdırma tarihi: ${esc(new Date().toLocaleString('tr-TR'))}</span></div>
         </body></html>`;
     };
 
