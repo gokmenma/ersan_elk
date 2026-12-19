@@ -37,10 +37,23 @@ $mulakatPuanOptions = ['' => 'Puan verilmedi', '1' => '1 - Çok zayıf', '2' => 
 .ik-ozet { background: rgba(116,120,141,.07); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; }
 .ik-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(116,120,141,.1); color: #495057; text-decoration: none; border: 1px solid rgba(116,120,141,.15); }
 a.ik-chip:hover { background: rgba(85,110,230,.12); color: #556ee6; }
-.ik-bilgi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+.ik-bilgi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ik-bilgi-grid .ik-tam { grid-column: 1 / -1; }
 .ik-bilgi-oge .et { font-size: 11px; font-weight: 600; color: #74788d; text-transform: uppercase; letter-spacing: .03em; display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
 .ik-bilgi-oge .dg { font-size: 14px; font-weight: 500; white-space: pre-line; word-break: break-word; }
+.ik-bolum-baslik { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }
+.ik-bolum-baslik::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
+.ik-bolum-baslik i { font-size: 16px; color: #64748b; }
+.ik-kare { display: flex; gap: 10px; align-items: flex-start; background: #f8fafc; border: 1px solid #eef2f6; border-radius: 10px; padding: 10px 12px; }
+.ik-kare-ikon { width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; background: #e2e8f0; color: #475569; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.ik-kare-ic { min-width: 0; }
+.ik-kare .et, .ik-soru-oge .et { font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+.ik-kare .dg { font-size: 14px; font-weight: 600; color: #0f172a; white-space: pre-line; word-break: break-word; }
+.ik-soru-liste { border: 1px solid #eef2f6; border-radius: 10px; overflow: hidden; }
+.ik-soru-oge { padding: 9px 12px; border-left: 3px solid #cbd5e1; }
+.ik-soru-oge + .ik-soru-oge { border-top: 1px solid #eef2f6; }
+.ik-soru-oge:nth-child(even) { background: #f8fafc; }
+.ik-soru-oge .dg { font-size: 13.5px; font-weight: 600; color: #0f172a; white-space: pre-line; word-break: break-word; }
 .ik-zaman { position: relative; padding-left: 22px; }
 .ik-zaman::before { content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: rgba(116,120,141,.2); }
 .ik-zaman-oge { position: relative; padding-bottom: 14px; }
@@ -77,6 +90,7 @@ a.ik-chip:hover { background: rgba(85,110,230,.12); color: #556ee6; }
         </div>
         <div class="personel-action-toolbar col-md-5 col-12 d-flex align-items-center justify-content-md-end gap-2 mt-2 mt-md-0">
             <a href="index.php?p=ik-ise-alim/basvurular" class="btn btn-outline-secondary bg-white top-action-btn shadow-sm"><i class="bx bx-arrow-back font-size-16"></i> Listeye Dön</a>
+            <button type="button" class="btn btn-outline-secondary bg-white top-action-btn shadow-sm" id="btnBasvuruYazdir"><i class="bx bx-printer font-size-16"></i> Yazdır</button>
             <?php if ($donusturYetki): ?>
             <button type="button" class="btn btn-success top-action-btn shadow-sm text-white d-none" id="btnPersoneleDonustur"><i class="bx bx-user-plus font-size-16"></i> Personel Olarak Ekle</button>
             <?php endif; ?>
@@ -157,6 +171,20 @@ a.ik-chip:hover { background: rgba(85,110,230,.12); color: #556ee6; }
                         <div id="cvAlani" class="mt-3"></div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="fotoModal" tabindex="-1" aria-labelledby="fotoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold font-size-15" id="fotoModalLabel">Vesikalık Fotoğraf</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="fotoBuyuk" src="" alt="Vesikalık fotoğraf" class="img-fluid rounded-3" style="max-height:75vh">
             </div>
         </div>
     </div>

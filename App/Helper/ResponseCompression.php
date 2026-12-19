@@ -25,6 +25,16 @@ class ResponseCompression
             return false;
         }
 
+        while (ob_get_level() > 0 && (int) ob_get_length() === 0) {
+            if (!@ob_end_flush()) {
+                break;
+            }
+        }
+
+        if (ob_get_level() > 0) {
+            return false;
+        }
+
         ini_set('zlib.output_compression_level', '5');
 
         return ini_set('zlib.output_compression', '1') !== false;

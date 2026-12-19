@@ -1,6 +1,10 @@
 # Progress
 
 
+## 2026-12-19 — Ana Sayfa: Canlıda Boş İçerik Alanı
+- [x] Gzip altında akışlı gönderim düzeltildi; iskelet ağır sorgulardan önce gönderiliyor; istatistikler önbellekten; `.env` tekrar ayrıştırma kaldırıldı
+- [ ] Canlıya deploy ve `request_metrics.log` içindeki `home_iskelet_ms` / `home_icerik_ms` değerlerinin kontrolü
+
 ## 2026-12-18 — Ana Sayfa Yükleme Performansı
 - [x] Gridstack toplu güncelleme, yüklemede gereksiz kayıt isteği, satır içi JS/CSS'in önbelleklenebilir dosyalara taşınması, gzip, geç kalan sorgusu, gereksiz kütüphaneler, widget verisinin önceden getirilmesi
 - [x] Eski sürümle yerleşim/etkileşim/konsol/diğer sayfalar karşılaştırıldı; API verisi aynı
@@ -2596,3 +2600,4 @@
 - [x] Mobil SPA ana sayfa "Göreve Başlamayanlar" kartı eklendi, dist yeniden derlendi.
 - [x] 2026-12-15 Personel tutanakları modülü (evrak takip kaydı + personel detay sekmesi + yazdırma); canlıya SQL uygulanacak.
 - [x] 2026-12-16 Giden evrakta Gerçek Kişi muhatap (TC zorunlu) + Savunma İstemi içerik şablonu; canlıya SQL uygulanacak.
+- [x] 2026-12-19 İşe alım başvuru detayı: vesikalık fotoğraf tıklanınca büyük modalda açılır; 'Yazdır' butonu başvuruyu A4 çıktı olarak (foto, bilgiler, YZ değerlendirmesi, mülakat, İK notu) yazdırır.

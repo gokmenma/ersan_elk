@@ -31,7 +31,7 @@ $(document).ready(function () {
             ? `<div class="ik-degisti"><i class="bx bx-edit-alt"></i> Mülakatta güncellendi • başvuruda: ${esc(alanGoster(alan, orj[alan]) || '-')}</div>` : '');
         $('#dAd').text(d.ad_soyad);
         if (d.foto_var) {
-            $('#dFoto').addClass('p-0').css({ width: '56px', height: '72px' }).html(`<img src="${API}?action=basvuru-foto&id=${encodeURIComponent(d.id)}" alt="Vesikalık fotoğraf" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`);
+            $('#dFoto').addClass('p-0').css({ width: '56px', height: '72px', cursor: 'zoom-in' }).attr('title', 'Büyütmek için tıklayın').html(`<img src="${API}?action=basvuru-foto&id=${encodeURIComponent(d.id)}" alt="Vesikalık fotoğraf" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">`);
         }
         $('#dAlt').text(`${d.ilan_baslik} • Başvuru: ${(d.created_at || '').substring(0, 16)}`);
 
@@ -73,15 +73,21 @@ $(document).ready(function () {
         }
         $('#aiAlani').html(ai);
 
-        let b = '';
-        b += bilgi('Eğitim', d.egitim, 'bx-book-reader', false, duzeltmeNotu('egitim')) + bilgi('Deneyim (yıl)', d.deneyim_yili, 'bx-briefcase', false, duzeltmeNotu('deneyim_yili'));
-        b += bilgi('Ehliyet', d.ehliyet, 'bx-id-card', false, duzeltmeNotu('ehliyet')) + bilgi('İşe başlama', d.ise_baslama, 'bx-calendar-check', false, duzeltmeNotu('ise_baslama'));
-        b += bilgi('Maaş beklentisi', alanGoster('maas_beklentisi', d.maas_beklentisi), 'bx-lira', true, duzeltmeNotu('maas_beklentisi'));
-        b += bilgi('Deneyim özeti', d.deneyim_ozet, 'bx-notepad', true, duzeltmeNotu('deneyim_ozet'));
-        Object.keys(d.cevaplar || {}).forEach((soru) => { b += bilgi(soru, d.cevaplar[soru], 'bx-message-square-detail', true); });
+        const kare = (etiket, deger, ikon, tam, ek) => `<div class="ik-kare${tam ? ' ik-tam' : ''}"><span class="ik-kare-ikon"><i class="bx ${ikon}"></i></span><div class="ik-kare-ic"><div class="et">${esc(etiket)}</div><div class="dg">${deger === null || deger === undefined || deger === '' ? '<span class="text-muted">-</span>' : esc(deger)}</div>${ek || ''}</div></div>`;
+        const soruSatir = (etiket, deger) => `<div class="ik-soru-oge"><div class="et">${esc(etiket)}</div><div class="dg">${deger === null || deger === undefined || deger === '' ? '<span class="text-muted">-</span>' : esc(deger)}</div></div>`;
+        const baslikSatir = (ikon, metin) => `<div class="ik-tam ik-bolum-baslik"><i class="bx ${ikon}"></i><span>${esc(metin)}</span></div>`;
+        let b = baslikSatir('bx-user-detail', 'Temel Bilgiler');
+        b += kare('Eğitim', d.egitim, 'bx-book-reader', false, duzeltmeNotu('egitim')) + kare('Deneyim (yıl)', alanGoster('deneyim_yili', d.deneyim_yili), 'bx-briefcase', false, duzeltmeNotu('deneyim_yili'));
+        b += kare('Ehliyet', d.ehliyet, 'bx-id-card', false, duzeltmeNotu('ehliyet')) + kare('İşe başlama', d.ise_baslama, 'bx-calendar-check', false, duzeltmeNotu('ise_baslama'));
+        b += kare('Maaş beklentisi', alanGoster('maas_beklentisi', d.maas_beklentisi), 'bx-lira', true, duzeltmeNotu('maas_beklentisi'));
+        if (d.deneyim_ozet) b += kare('Deneyim özeti', d.deneyim_ozet, 'bx-notepad', true, duzeltmeNotu('deneyim_ozet'));
+        const sorular = Object.keys(d.cevaplar || {});
+        if (sorular.length) {
+            b += baslikSatir('bx-message-square-detail', 'Başvuru Soruları') + `<div class="ik-tam ik-soru-liste">${sorular.map((soru) => soruSatir(soru, d.cevaplar[soru])).join('')}</div>`;
+        }
         (d.form_bolumleri || []).forEach((bolum) => {
-            b += `<div class="ik-tam border-top pt-3 mt-1"><div class="fw-bold font-size-13 text-uppercase text-muted">${esc(bolum.baslik)}</div></div>`;
-            (bolum.alanlar || []).forEach((a) => { b += bilgi(a.etiket, a.deger, 'bx-detail', (a.deger || '').length > 40); });
+            b += baslikSatir('bx-detail', bolum.baslik);
+            if ((bolum.alanlar || []).length) b += `<div class="ik-tam ik-soru-liste">${bolum.alanlar.map((a) => soruSatir(a.etiket, a.deger)).join('')}</div>`;
             (bolum.tablolar || []).forEach((t) => {
                 b += `<div class="ik-tam"><div class="et mb-1">${esc(t.etiket)}</div><div class="table-responsive"><table class="table table-sm table-bordered mb-0 font-size-12"><thead><tr>${t.kolonlar.map((k) => `<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${t.satirlar.map((r) => `<tr>${r.map((h) => `<td>${esc(h)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
             });
@@ -307,6 +313,75 @@ $(document).ready(function () {
     });
 
     $('#btnPersoneleDonustur').on('click', function () { $('#donusturModal').modal('show'); });
+
+    $(document).on('click', '#dFoto', function () {
+        if (!veri || !veri.foto_var) return;
+        $('#fotoBuyuk').attr('src', `${API}?action=basvuru-foto&id=${encodeURIComponent(veri.id)}`);
+        $('#fotoModal').modal('show');
+    });
+
+    const yazdirHtml = () => {
+        const d = Object.assign({}, veri, veri.guncel || {});
+        const satir = (e, v) => (v === null || v === undefined || v === '' ? '' : `<tr><th>${esc(e)}</th><td>${esc(v)}</td></tr>`);
+        const liste2 = (b, dizi) => (dizi && dizi.length ? `<h3>${b}</h3><ul>${dizi.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : '');
+        const foto = d.foto_var ? `<img class="foto" src="${location.origin}${location.pathname.replace(/[^/]*$/, '')}${API}?action=basvuru-foto&id=${encodeURIComponent(d.id)}" alt="">` : '';
+        let genel = satir('Telefon', d.telefon) + satir('E-posta', d.email) + satir('Şehir', d.sehir) + satir('Pozisyon', d.ilan_baslik)
+            + satir('Başvuru tarihi', tarihSaat(d.created_at).replace(/&amp;/g, '&')) + satir('Durum', durumAd[d.durum] || d.durum)
+            + satir('Eğitim', d.egitim) + satir('Deneyim (yıl)', alanGoster('deneyim_yili', d.deneyim_yili)) + satir('Ehliyet', d.ehliyet)
+            + satir('İşe başlama', d.ise_baslama) + satir('Maaş beklentisi', alanGoster('maas_beklentisi', d.maas_beklentisi))
+            + satir('Deneyim özeti', d.deneyim_ozet);
+        Object.keys(d.cevaplar || {}).forEach((s) => { genel += satir(s, d.cevaplar[s]); });
+        let bolumler = '';
+        (d.form_bolumleri || []).forEach((bolum) => {
+            bolumler += `<h3>${esc(bolum.baslik)}</h3><table>${(bolum.alanlar || []).map((a) => satir(a.etiket, a.deger)).join('')}</table>`;
+            (bolum.tablolar || []).forEach((t) => {
+                bolumler += `<div class="alt">${esc(t.etiket)}</div><table class="grid"><thead><tr>${t.kolonlar.map((k) => `<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${t.satirlar.map((r) => `<tr>${r.map((h) => `<td>${esc(h)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+            });
+        });
+        let ai = '';
+        if (d.ai_durum === 'tamam') {
+            ai = `<h2>Yapay Zekâ Ön Değerlendirmesi</h2><p><b>Puan:</b> ${esc(d.ai_puan)}/100 — ${esc(etiketAd[d.ai_etiket] || '')} aday önerisi</p><p>${esc(d.ai_ozet)}</p>`
+                + liste2('Güçlü yönler', d.ai_guclu) + liste2('Zayıf yönler', d.ai_zayif) + liste2('Riskler / eksik bilgi', d.ai_riskler) + liste2('Önerilen mülakat soruları', d.ai_mulakat_sorulari);
+        }
+        let ml = '';
+        if (veri.mulakat_yetki && (veri.mulakatlar || []).length) {
+            ml = '<h2>Mülakatlar</h2>' + veri.mulakatlar.map((m) => `<div class="blok"><b>${tarihSaat(m.mulakat_tarihi)}</b> — ${esc(turAd[m.tur] || m.tur)} — ${esc(sonucAd[m.sonuc] || m.sonuc)}${m.genel_puan ? ` — ${esc(m.genel_puan)}/5` : ''}${m.yapan ? ` — ${esc(m.yapan)}` : ''}${m.genel_not ? `<p>${esc(m.genel_not)}</p>` : ''}${(m.sorular || []).map((q) => `<p><i>${esc(q.soru)}${q.puan ? ` (${esc(q.puan)}/5)` : ''}</i><br>${esc(q.cevap || '-')}</p>`).join('')}</div>`).join('');
+        }
+        const not = d.ik_notu ? `<h2>İK Notu</h2><p>${esc(d.ik_notu)}</p>` : '';
+        return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Başvuru - ${esc(d.ad_soyad)}</title><style>
+            @page { size: A4; margin: 14mm; }
+            body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #111; }
+            .ust { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 12px; }
+            .ust h1 { font-size: 20px; margin: 0 0 4px; } .ust .alt-b { color: #555; }
+            .foto { width: 110px; height: 140px; object-fit: cover; border: 1px solid #999; }
+            h2 { font-size: 14px; margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #bbb; }
+            h3 { font-size: 12.5px; margin: 10px 0 4px; }
+            table { width: 100%; border-collapse: collapse; }
+            th { text-align: left; width: 30%; vertical-align: top; color: #444; padding: 3px 6px 3px 0; }
+            td { padding: 3px 0; white-space: pre-line; }
+            table.grid th, table.grid td { border: 1px solid #999; padding: 3px 5px; width: auto; white-space: normal; }
+            .alt { font-weight: bold; margin: 8px 0 3px; }
+            ul { margin: 0; padding-left: 18px; }
+            .blok { border: 1px solid #ccc; padding: 6px 10px; margin-bottom: 6px; page-break-inside: avoid; }
+            p { margin: 4px 0; white-space: pre-line; }
+            .alt-yazi { margin-top: 18px; color: #777; font-size: 10px; text-align: right; }
+        </style></head><body>
+        <div class="ust"><div><h1>${esc(d.ad_soyad)}</h1><div class="alt-b">${esc(d.ilan_baslik)} • Başvuru: ${esc((d.created_at || '').substring(0, 16))}</div></div>${foto}</div>
+        <h2>Aday Bilgileri</h2><table>${genel}</table>${bolumler}${ai}${ml}${not}
+        <div class="alt-yazi">Yazdırma tarihi: ${esc(new Date().toLocaleString('tr-TR'))}</div>
+        </body></html>`;
+    };
+
+    $('#btnBasvuruYazdir').on('click', function () {
+        if (!veri) return;
+        $('#yazdirFrame').remove();
+        const fr = $('<iframe id="yazdirFrame" style="position:fixed;right:0;bottom:0;width:0;height:0;border:0"></iframe>').appendTo('body')[0];
+        const doc = fr.contentWindow.document;
+        doc.open(); doc.write(yazdirHtml()); doc.close();
+        const bas = () => { fr.contentWindow.focus(); fr.contentWindow.print(); };
+        const img = doc.querySelector('img.foto');
+        if (img && !img.complete) { img.onload = bas; img.onerror = bas; } else { setTimeout(bas, 150); }
+    });
 
     $('#donusturForm').on('submit', function (e) {
         e.preventDefault();

@@ -1,6 +1,13 @@
 # Active Context
 
 
+## Ana Sayfa — Canlıda Boş İçerik Alanı (2026-12-19)
+- Belirti: canlıda menü/üst çubuk çizildikten sonra içerik alanı 1–2 sn boş kalıyor, sonra iskelet geliyordu.
+- Neden 1: iskelet, `home.php`'nin tüm ağır sunucu işinden (istatistik sorguları, ayarlar, loglar, doğum günü, widget HTML'leri, UETS) sonra yazılıyordu.
+- Neden 2 (önceki turun gerilemesi): `ResponseCompression` gzip işleyicisini `output_buffering` varsayılan tamponunun üstüne ekliyordu; `ob_flush()` sıkıştırılmış veriyi alttaki 4 KB tampona itiyor, küçük parçalar sayfa bitene kadar gönderilmiyordu (gzip ile iskelet 981 ms, gzip'siz 105 ms).
+- Çözüm: `ResponseCompression::enable()` boş varsayılan tamponları kapatıp gzip'i en alt seviyeye alıyor (içinde veri olan tampon kalırsa sıkıştırmayı açmıyor). `home.php` en başta yalnız ayar sorgusunu yapıp kayıtlı gridstack konumlarına (x/y/w/h) göre iskeleti satır içi stille gönderip tamponu boşaltıyor; eski ikinci iskelet kaldırıldı. İş operasyonu istatistikleri API'nin 5 dk'lık `cache/dashboard/data_{firma}_operational_stats.json` önbelleğinden okunuyor (`homeOperationalStatsCache`). `App\Core\Db` her modelde `.env` ayrıştırmayı bırakıyor (model başına ~0,65 ms).
+- Doğrulama: yapay 800 ms sunucu gecikmesinde iskelet kabukla birlikte (~85 ms) geliyor; yerleşim, diğer sayfalar ve istatistik eşlemesi aynı. Canlı ölçüm için `cache/perf/request_metrics.log` satırlarına `home_iskelet_ms` ve `home_icerik_ms` eklendi.
+
 ## Ana Sayfa — Yükleme Performansı (2026-12-18)
 - Ölçüm: eski kod ayrı git worktree'de, yeni kod ayrı portta; aynı oturum/DB, Apache benzeri önbellek (ETag/Last-Modified) yönlendiricisiyle Chrome (Playwright) karşılaştırması. Yerleşim, gizle/göster/boyutlandırma sonrası konumlar, sağ tık menüsü, konsol çıktısı ve diğer 7 sayfa eskiyle birebir aynı.
 - Gridstack (`assets/js/dashboard-gridstack.js`): widget ekle/çıkar işlemleri mikro-görevde tek `batchUpdate` içinde toplanır (`autoBatch`); `refit` önce tüm kartları tek seferde ölçer, değişiklik yoksa grid'e dokunmaz; `compact()` orijinal sıradaki gibi toplu güncelleme bittikten sonra çalışır (içeride çalışınca widget sırası değişiyordu). `setVisible` artık otomatik kayıt tetiklemez; her yüklemede giden `save-dashboard-settings` POST'u kalktı (kullanıcı işlemleri zaten kendi kaydını yapıyor). Eski CSS-grid düzenleyicisi gridstack aktifken load/resize/mutation tetiklemelerini atlar.
@@ -4436,3 +4443,4 @@ Talep oluşunca (PWA createAvansTalebi/createIzinTalebi/createTalepBildirimi, ap
 - İçerik şablonu değişkenleri: `{{muhatap_adi}}`, `{{muhatap_tc}}`, `{{muhatap_gorev}}`.
 - 2026-12-16: Tutanak listesi ayrı sayfadan çıkarıldı; `evrak-takip/list` sayfasında `views/evrak-takip/tutanak-kart.php` kartı (İmza Bekleyen / Savunma Süresi Devam filtreleri, "Yeni > Personel Tutanağı"). Eski `evrak-takip/tutanaklar` sayfası yönlendirme; menü `sql/2026_12_16_tutanak_menu_evrak_takibe_tasi.sql` ile gizlendi (yetki/politikalar duruyor).
 - 2026-12-16 (güncelleme): Ayrı tutanak kartı kaldırıldı; tutanaklar ana evrak listesinde gelen/bilgi evrak satırı. Taslakta `evrak_no` boş ("TUTANAK · İMZA BEKLİYOR" rozeti), imzalı nüsha yüklenince `EvrakTakipModel::evrakNoAta()` numara verir. Satır işlemleri (yazdır/imzalı yükle/düzenle/sil) api.php `evrak-listesi` içinde tutanak satırına özel; "Tutanaklar" hızlı filtresi `approval_filter=tutanak`. `tutanak-kart.php` artık yalnızca modal + JS.
+- 2026-12-19: ik-ise-alim/basvuru-detay.php + js: #fotoModal ve #btnBasvuruYazdir (gizli iframe ile yazdırma) eklendi.

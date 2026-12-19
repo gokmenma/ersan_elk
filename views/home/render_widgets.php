@@ -238,6 +238,18 @@ function homeBekleyenTalepSayisi(int $firmaId): int {
         + $degisim + $mazeret + $talep;
 }
 
+function homeOperationalStatsCache(int $firmaId): ?array {
+    $cachePath = dirname(__DIR__, 2) . "/cache/dashboard/data_{$firmaId}_operational_stats.json";
+    if ($firmaId <= 0 || !is_file($cachePath) || (time() - (int) @filemtime($cachePath)) >= 300) {
+        return null;
+    }
+    $data = json_decode((string) @file_get_contents($cachePath), true);
+    if (!is_array($data) || !is_array($data['daily'] ?? null) || !is_array($data['monthly'] ?? null)) {
+        return null;
+    }
+    return $data;
+}
+
 function homeWidgetAllowed(string $widgetId): bool {
     if ($widgetId === 'widget-is-operasyonlari') {
         return \App\Service\Gate::allowsAny(['puantaj/raporlar', 'kacak_islemleri', 'ihbar/list']);

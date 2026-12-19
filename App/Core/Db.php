@@ -27,8 +27,9 @@ class Db
     {
 
 
-        $dotenv = Dotenv::createImmutable(dirname(__DIR__, 2));
-        $dotenv->load();
+        if (!isset($_ENV['DB_HOST'], $_ENV['DB_NAME'], $_ENV['DB_USER'], $_ENV['DB_PASS'])) {
+            Dotenv::createImmutable(dirname(__DIR__, 2))->load();
+        }
 
         /** .env dosyasından verileri oku */
         $this->host = $_ENV['DB_HOST'];

@@ -17,35 +17,6 @@ use App\Service\RequestPerformanceProfiler;
 
 if (Gate::allows("ana_sayfa")) {
 
-    $personelModel = new PersonelModel();
-    $izinModel = new PersonelIzinleriModel();
-    $systemLogModel = new SystemLogModel();
-    $nobetModel = new NobetModel();
-    $hareketModel = new PersonelHareketleriModel();
-    $gorevModel = new GorevModel();
-
-    $puantajModel = new \App\Model\PuantajModel();
-    $endeksModel = new \App\Model\EndeksOkumaModel();
-    $sayacService = new \App\Service\SayacDegisimService();
-    $ihbarModel = new \App\Model\IhbarModel();
-
-    $dailyWorkStats = $puantajModel->getDailyStats();
-    $monthlyWorkStats = $puantajModel->getMonthlyStats();
-    $dailyReadingTur = $endeksModel->getOkumaTurStats(date('Y-m-d'), date('Y-m-d'));
-    $monthlyReadingTur = $endeksModel->getOkumaTurStats();
-    $sayacDailyStats = $sayacService->getDailyStats();
-    $sayacMonthlyStats = $sayacService->getMonthlyStats();
-    $kacakDailyTotal = $puantajModel->getKacakDailyStats();
-    $kacakMonthlyTotal = $puantajModel->getKacakMonthlyStats();
-    $ihbarDailyTotal = $ihbarModel->getDailyStats();
-    $ihbarMonthlyTotal = $ihbarModel->getMonthlyStats();
-
-    $measureDb = static function (string $segment, callable $callback, int $dbCount = 1) {
-        return RequestPerformanceProfiler::measure($segment, $callback, $dbCount);
-    };
-
-    $bugun = date('Y-m-d');
-    
     // DB'den ayarları çek (Cookie'den önce kontrol et)
     $settingsModel = new \App\Model\SettingsModel();
     $userId = $_SESSION['user_id'] ?? 0;
@@ -72,6 +43,116 @@ if (Gate::allows("ana_sayfa")) {
     $dashboard_is_free = false;
     $_COOKIE['switch_free_layout'] = 'false';
 
+    $homeSkeletonHaric = ['widget-ana-slider', 'widget-takvim-alarmlar', 'widget-gorev-evrak-takvimi', 'widget-dogum-gunleri', 'widget-talep-nobet-ozet', 'widget-personel-ozet', 'widget-arac-ozet', 'widget-row-break', 'widget-gunluk-endeks-okuma', 'widget-gunluk-kesme-acma', 'widget-gunluk-sayac-degisimi', 'widget-gunluk-muhurleme', 'widget-kacak-sayisi', 'widget-ihbar-sayisi'];
+    $homeSkeletonItems = [];
+    $homeSkeletonRows = 0;
+    foreach ((is_array($saved_settings) ? $saved_settings : []) as $skId => $skSaved) {
+        if (!is_string($skId) || !is_array($skSaved) || in_array($skId, $homeSkeletonHaric, true) || ($skSaved['hidden'] ?? '') === 'true') {
+            continue;
+        }
+        $skGs = $skSaved['gs'] ?? null;
+        if (!is_array($skGs) || (int) ($skGs['w'] ?? 0) < 1 || !homeWidgetAllowed($skId)) {
+            continue;
+        }
+        $skX = max(0, min(11, (int) ($skGs['x'] ?? 0)));
+        $skW = max(1, min(12 - $skX, (int) $skGs['w']));
+        $skY = max(0, (int) ($skGs['y'] ?? 0));
+        $skH = max(2, (int) ($skGs['h'] ?? 6));
+        $homeSkeletonItems[] = [$skX, $skY, $skW, $skH];
+        $homeSkeletonRows = max($homeSkeletonRows, $skY + $skH);
+    }
+    if ($homeSkeletonItems === []) {
+        $homeSkeletonItems = [[0, 0, 12, 9], [0, 9, 4, 8], [4, 9, 4, 8], [8, 9, 4, 8], [0, 17, 12, 7]];
+        $homeSkeletonRows = 24;
+    }
+    ?>
+    <style id="home-early-skeleton-style">
+        #dashboard-page-skeleton { padding: .5rem 0 1rem; display: block; }
+        #dashboard-page-skeleton .hsk-card { box-sizing: border-box; border-radius: 12px; padding: 14px; border: 1px solid rgba(203, 213, 225, .45); background: rgba(248, 250, 252, .8); overflow: hidden; }
+        [data-bs-theme="dark"] #dashboard-page-skeleton .hsk-card { background: #222830; border-color: #2b333e; }
+        #dashboard-page-skeleton .hsk-line { display: block; height: 12px; border-radius: 8px; margin-bottom: 10px; background: linear-gradient(90deg, rgba(203, 213, 225, .35) 25%, rgba(203, 213, 225, .6) 50%, rgba(203, 213, 225, .35) 75%); background-size: 200% 100%; animation: hsk-shimmer 1.4s linear infinite; }
+        #dashboard-page-skeleton .hsk-grid { position: relative; }
+        #dashboard-page-skeleton .hsk-item { position: absolute; box-sizing: border-box; padding: 6px; }
+        @keyframes hsk-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        @media (max-width: 767.98px) {
+            #dashboard-page-skeleton .hsk-grid { height: auto !important; }
+            #dashboard-page-skeleton .hsk-item { position: static; width: auto !important; height: 180px !important; }
+        }
+    </style>
+    <div class="container-fluid">
+        <div id="dashboard-page-skeleton" aria-hidden="true">
+            <div class="hsk-card" style="height: 360px; margin-bottom: 16px;">
+                <span class="hsk-line" style="width: 22%;"></span>
+                <span class="hsk-line" style="width: 38%; height: 22px;"></span>
+                <span class="hsk-line" style="width: 46%;"></span>
+            </div>
+            <div class="hsk-grid" style="height: <?php echo (int) ($homeSkeletonRows * 40); ?>px;">
+                <?php foreach ($homeSkeletonItems as [$skX, $skY, $skW, $skH]): ?>
+                    <div class="hsk-item" style="left: <?php echo round($skX / 12 * 100, 4); ?>%; top: <?php echo (int) ($skY * 40); ?>px; width: <?php echo round($skW / 12 * 100, 4); ?>%; height: <?php echo (int) ($skH * 40); ?>px;">
+                        <div class="hsk-card" style="height: 100%;">
+                            <span class="hsk-line" style="width: 50%;"></span>
+                            <span class="hsk-line" style="width: 90%;"></span>
+                            <span class="hsk-line" style="width: 70%;"></span>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+    <?php
+    if (function_exists('ob_flush')) {
+        @ob_flush();
+    }
+    if (function_exists('flush')) {
+        @flush();
+    }
+    RequestPerformanceProfiler::addMeta('home_iskelet_ms', round((microtime(true) - (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true))) * 1000, 1));
+
+    $personelModel = new PersonelModel();
+    $izinModel = new PersonelIzinleriModel();
+    $systemLogModel = new SystemLogModel();
+    $nobetModel = new NobetModel();
+    $hareketModel = new PersonelHareketleriModel();
+    $gorevModel = new GorevModel();
+
+    $puantajModel = new \App\Model\PuantajModel();
+    $endeksModel = new \App\Model\EndeksOkumaModel();
+    $sayacService = new \App\Service\SayacDegisimService();
+    $ihbarModel = new \App\Model\IhbarModel();
+
+    $homeOpsCache = homeOperationalStatsCache((int) $firmaId);
+    if ($homeOpsCache !== null) {
+        $homeOpsGun = $homeOpsCache['daily'];
+        $homeOpsAy = $homeOpsCache['monthly'];
+        $dailyWorkStats = (object) ['kesme_acma' => (int) ($homeOpsGun['kesme_acma'] ?? 0), 'muhurleme' => (int) ($homeOpsGun['muhurleme'] ?? 0)];
+        $monthlyWorkStats = (object) ['kesme_acma' => (int) ($homeOpsAy['kesme_acma'] ?? 0), 'muhurleme' => (int) ($homeOpsAy['muhurleme'] ?? 0)];
+        $dailyReadingTur = ['normal' => (int) ($homeOpsGun['endeks_normal'] ?? 0), 'kiyas' => (int) ($homeOpsGun['endeks_kiyas'] ?? 0)];
+        $monthlyReadingTur = ['normal' => (int) ($homeOpsAy['endeks_normal'] ?? 0), 'kiyas' => (int) ($homeOpsAy['endeks_kiyas'] ?? 0)];
+        $sayacDailyStats = (object) ['sayac_degisimi' => (int) ($homeOpsGun['sayac_degisimi'] ?? 0)];
+        $sayacMonthlyStats = (object) ['sayac_degisimi' => (int) ($homeOpsAy['sayac_degisimi'] ?? 0)];
+        $kacakDailyTotal = (object) ['toplam' => (int) ($homeOpsGun['kacak'] ?? 0), 'onaylanan' => (int) ($homeOpsGun['kacak_onaylanan'] ?? 0)];
+        $kacakMonthlyTotal = (object) ['toplam' => (int) ($homeOpsAy['kacak'] ?? 0), 'onaylanan' => (int) ($homeOpsAy['kacak_onaylanan'] ?? 0)];
+        $ihbarDailyTotal = (object) ['toplam' => (int) ($homeOpsGun['ihbar'] ?? 0), 'olumlu' => (int) ($homeOpsGun['ihbar_olumlu'] ?? 0)];
+        $ihbarMonthlyTotal = (object) ['toplam' => (int) ($homeOpsAy['ihbar'] ?? 0), 'olumlu' => (int) ($homeOpsAy['ihbar_olumlu'] ?? 0)];
+    } else {
+        $dailyWorkStats = $puantajModel->getDailyStats();
+        $monthlyWorkStats = $puantajModel->getMonthlyStats();
+        $dailyReadingTur = $endeksModel->getOkumaTurStats(date('Y-m-d'), date('Y-m-d'));
+        $monthlyReadingTur = $endeksModel->getOkumaTurStats();
+        $sayacDailyStats = $sayacService->getDailyStats();
+        $sayacMonthlyStats = $sayacService->getMonthlyStats();
+        $kacakDailyTotal = $puantajModel->getKacakDailyStats();
+        $kacakMonthlyTotal = $puantajModel->getKacakMonthlyStats();
+        $ihbarDailyTotal = $ihbarModel->getDailyStats();
+        $ihbarMonthlyTotal = $ihbarModel->getMonthlyStats();
+    }
+
+    $measureDb = static function (string $segment, callable $callback, int $dbCount = 1) {
+        return RequestPerformanceProfiler::measure($segment, $callback, $dbCount);
+    };
+
+    $bugun = date('Y-m-d');
+    
     // Operasyonel istatistikler ve son güncelleme bilgileri
     $last_update_endeks = $last_update_isler = $last_update_sayac = null;
     $last_user_endeks = $last_user_isler = $last_user_sayac = null;
@@ -789,89 +870,7 @@ if (Gate::allows("ana_sayfa")) {
             <link rel="stylesheet" href="assets/css/home-dashboard.css?v=<?php echo (int) @filemtime(__DIR__ . '/../assets/css/home-dashboard.css'); ?>">
 
             <?php
-            $skeletonItems = [];
-            foreach ($render_order as $skeletonId) {
-                if (!isset($widgets[$skeletonId]) || !preg_match('/<div\b[^>]*>/', (string) $widgets[$skeletonId], $skTag)) {
-                    continue;
-                }
-                $skSaved = is_array($saved_settings[$skeletonId] ?? null) ? $saved_settings[$skeletonId] : [];
-                $skClass = preg_match('/class="([^"]*)"/', $skTag[0], $skC) ? $skC[1] : '';
-                $skStyle = preg_match('/style="([^"]*)"/', $skTag[0], $skS) ? $skS[1] : '';
-                if (str_contains($skClass, 'widget-hidden') || preg_match('/display\s*:\s*none/i', $skStyle) || ($skSaved['hidden'] ?? '') === 'true') {
-                    continue;
-                }
-                $skCols = array_values(array_filter(preg_split('/\s+/', $skClass) ?: [], static fn($c) => preg_match('/^col(-[a-z]+)?(-\d+)?$/', $c)));
-                $skProps = [];
-                $skHeight = 0;
-                foreach (explode(';', $skStyle) as $skDecl) {
-                    if (preg_match('/^\s*(width|height|min-height|position|left|top)\s*:\s*([^;]+?)\s*$/i', $skDecl, $skP)) {
-                        $skProps[strtolower($skP[1])] = preg_replace('/\s*!important/i', '', $skP[2]);
-                        if (in_array(strtolower($skP[1]), ['height', 'min-height'], true) && preg_match('/^(\d+(?:\.\d+)?)px$/', trim($skProps[strtolower($skP[1])]), $skPx)) {
-                            $skHeight = max($skHeight, (int) $skPx[1]);
-                        }
-                    }
-                }
-                $skItem = ['id' => $skeletonId, 'class' => $skCols ? implode(' ', $skCols) : 'col-12', 'style' => '', 'height' => 0];
-                if ($dashboard_is_free) {
-                    if (!isset($skProps['height']) && !isset($skProps['min-height'])) {
-                        $skProps['min-height'] = '180px';
-                    }
-                    $skItem['style'] = implode('; ', array_map(static fn($k, $v) => $k . ': ' . $v, array_keys($skProps), $skProps));
-                } else {
-                    $skGridCols = (int) ($skSaved['gridCols'] ?? 0);
-                    if ($skGridCols >= 1 && $skGridCols <= 12) {
-                        $skItem['class'] = 'col-md-' . $skGridCols . ' col-xl-' . $skGridCols;
-                    }
-                    $skGridHeight = (int) ($skSaved['gridHeight'] ?? 0);
-                    $skDefaultHeights = ["widget-personel-arac-ozet" => 300, "widget-ana-slider" => 304, "widget-is-operasyonlari" => 408, "widget-dogum-gunleri" => 280, "widget-talepler" => 360, "widget-izindekiler" => 360, "widget-aparat-kritik" => 300, "widget-yaklasan-gorevler" => 260, "widget-endeks-karsilastirma" => 220, "widget-kesme-karsilastirma" => 220];
-                    $skH = $skGridHeight >= 120 ? $skGridHeight : ($skDefaultHeights[$skeletonId] ?? ($skHeight > 0 ? $skHeight : 180));
-                    $skStyleParts = ['grid-row-end: span ' . (int) ceil(($skH + 12) / 8)];
-                    $skGridX = (int) ($skSaved['gridX'] ?? 0);
-                    $skGridY = (int) ($skSaved['gridY'] ?? 0);
-                    if ($skGridX >= 1 && $skGridX <= 12 && $skGridY >= 1) {
-                        $skStyleParts[] = '--gx: ' . $skGridX;
-                        $skStyleParts[] = '--gy: ' . $skGridY;
-                        $skItem['grid'] = [$skGridX, $skGridY];
-                    }
-                    $skCols12 = 12;
-                    if ($skGridCols >= 1 && $skGridCols <= 12) {
-                        $skCols12 = $skGridCols;
-                    } elseif (preg_match('/col-(?:xl-|lg-|md-)?(\d+)/', $skItem['class'], $skColM)) {
-                        $skCols12 = min(12, max(1, (int) $skColM[1]));
-                    }
-                    $skStyleParts[] = '--c: ' . $skCols12;
-                    $skItem['style'] = implode('; ', $skStyleParts);
-                }
-                $skeletonItems[] = $skItem;
-            }
-            $skeletonEsc = static fn($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-            ?>
-            <style id="dashboard-skeleton-grid">
-                #dashboard-page-skeleton .skeleton-widgets-grid { margin-left: -12px; margin-right: -12px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 8px; grid-auto-flow: row dense; align-items: stretch; }
-                #dashboard-page-skeleton .skeleton-widgets-grid > .skeleton-widget { grid-column: span 12; min-width: 0; padding: 0 12px; box-sizing: border-box; }
-                @media (min-width: 768px) {
-                    #dashboard-page-skeleton .skeleton-widgets-grid > .skeleton-widget { grid-column: span var(--c, 12); }
-                    #dashboard-page-skeleton .skeleton-widgets-grid > .skeleton-widget[data-grid-x] { grid-column: var(--gx) / span var(--c, 12); grid-row-start: var(--gy); }
-                }
-            </style>
-            <div id="dashboard-page-skeleton" class="dashboard-page-skeleton" aria-hidden="true">
-                <div class="skeleton-card" style="min-height: 110px; margin-bottom: 24px;">
-                    <div class="skeleton-line w-35"></div>
-                    <div class="skeleton-line w-60"></div>
-                </div>
-                <div class="<?php echo $dashboard_is_free ? 'd-block' : 'skeleton-widgets-grid'; ?>" style="position: relative; min-height: 800px;">
-                    <?php foreach ($skeletonItems as $skeletonItem): ?>
-                        <div class="skeleton-widget <?php echo $skeletonEsc($dashboard_is_free ? $skeletonItem['class'] : ''); ?>"<?php echo isset($skeletonItem['grid']) ? ' data-grid-x="' . (int) $skeletonItem['grid'][0] . '"' : ''; ?> style="<?php echo $skeletonEsc($skeletonItem['style']); ?>">
-                            <div class="skeleton-card" style="height: calc(100% - 24px); min-height: 0;">
-                                <div class="skeleton-line w-50"></div>
-                                <div class="skeleton-line w-90"></div>
-                                <div class="skeleton-line w-70"></div>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-            <?php
+            RequestPerformanceProfiler::addMeta('home_icerik_ms', round((microtime(true) - (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true))) * 1000, 1));
             echo str_repeat(' ', 4096);
             if (function_exists('ob_flush')) {
                 @ob_flush();
