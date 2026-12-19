@@ -1,0 +1,200 @@
+.tn-modal .min-w-0 { min-width: 0; }
+.tn-modal .modal-content { overflow: hidden; }
+
+.tn-modal [data-renk="danger"] { --tn-rgb: 244, 106, 106; }
+.tn-modal [data-renk="warning"] { --tn-rgb: 241, 180, 76; }
+.tn-modal [data-renk="info"] { --tn-rgb: 80, 165, 241; }
+.tn-modal [data-renk="secondary"] { --tn-rgb: 134, 142, 160; }
+
+.tn-modal .tn-body { padding: 8px 24px 20px; }
+.tn-modal .tn-form { min-height: 0; overflow: hidden; }
+
+.tn-modal .tn-section {
+    padding: 16px 0 6px;
+    border-bottom: 1px dashed var(--bs-border-color);
+    padding-bottom: 20px;
+}
+.tn-modal .tn-section:last-child { border-bottom: 0; padding-bottom: 4px; }
+.tn-modal .tn-section-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+}
+.tn-modal .tn-section-head i {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+.tn-modal .tn-section-not {
+    margin-left: auto;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    opacity: .75;
+}
+
+.tn-modal .tn-tur-bilgi {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--bs-body-color);
+    background: rgba(var(--tn-rgb, 244, 106, 106), .09);
+    border: 1px solid rgba(var(--tn-rgb, 244, 106, 106), .28);
+    border-left-width: 3px;
+}
+.tn-modal .tn-tur-bilgi i { font-size: 17px; margin-top: 1px; color: rgb(var(--tn-rgb, 244, 106, 106)); }
+
+.tn-modal .tn-alan-sayac { position: relative; }
+.tn-modal .tn-sayac {
+    position: absolute;
+    right: 12px;
+    bottom: 8px;
+    font-size: 11px;
+    color: var(--bs-secondary-color);
+    pointer-events: none;
+    background: transparent;
+}
+.tn-modal .tn-sayac.tn-sayac-dolu { color: #f1b44c; }
+.tn-modal .tn-ipucu {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--bs-secondary-color);
+}
+.tn-modal .tn-ipucu i { color: #f1b44c; vertical-align: -1px; }
+
+.tn-modal .form-control.is-invalid { background-image: none; padding-right: 2.5rem; }
+.tn-modal .tn-error {
+    display: none;
+    margin: 5px 2px 0;
+    font-size: 11.5px;
+    color: #f46a6a;
+}
+.tn-modal .tn-error.show { display: block; }
+.tn-modal .is-invalid,
+.tn-modal .is-invalid + .select2-container .select2-selection,
+.tn-modal .tn-invalid .select2-selection {
+    border-color: #f46a6a !important;
+    box-shadow: 0 0 0 3px rgba(244, 106, 106, .15) !important;
+}
+
+.tn-modal .tn-switch-kart {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin: 0;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color .2s ease, background .2s ease;
+}
+.tn-modal .tn-switch-kart:hover { border-color: var(--bs-secondary-color); }
+.tn-modal .tn-switch-kart:has(input:checked) {
+    border-color: rgba(241, 180, 76, .6);
+    background: rgba(241, 180, 76, .08);
+}
+.tn-modal .tn-switch-ikon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    background: var(--bs-tertiary-bg);
+}
+.tn-modal .tn-switch-metin { flex: 1; display: flex; flex-direction: column; line-height: 1.35; }
+.tn-modal .tn-switch-metin strong { font-size: 13px; font-weight: 600; }
+.tn-modal .tn-switch-metin small { font-size: 11.5px; color: var(--bs-secondary-color); }
+.tn-modal .tn-switch-kart .form-check-input { width: 2.4em; height: 1.3em; cursor: pointer; }
+
+.tn-modal .tn-tanik {
+    padding: 12px 14px 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+}
+.tn-modal .tn-tanik:last-child { margin-bottom: 0; }
+.tn-modal .tn-tanik-baslik {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+.tn-modal .tn-tanik-no {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    background: var(--bs-tertiary-bg);
+}
+.tn-modal .tn-tanik .tn-tanik-baslik:has(+ .d-none) { margin-bottom: 8px; }
+.tn-modal .tn-ekle-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 8px;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    font-size: 12.5px;
+    transition: all .2s ease;
+}
+.tn-modal .tn-ekle-btn:hover { color: var(--bs-body-color); border-color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); }
+.tn-modal .tn-ekle-btn.d-none { display: none; }
+
+.tn-modal .tn-footer {
+    justify-content: space-between;
+    padding: 12px 24px;
+    border-top: 1px solid var(--bs-border-color);
+    flex-shrink: 0;
+}
+.tn-modal .tn-footer-not { font-size: 11.5px; color: var(--bs-secondary-color); }
+.tn-modal .tn-footer-not kbd {
+    padding: 1px 5px;
+    font-size: 10.5px;
+    border-radius: 4px;
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+    border: 1px solid var(--bs-border-color);
+    box-shadow: none;
+}
+
+@keyframes tnGiris { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.tn-modal .tutanak-grup:not(.d-none) { animation: tnGiris .22s ease; }
+
+@media (max-width: 767.98px) {
+    .tn-modal .tn-body, .tn-modal .tn-footer { padding-left: 16px; padding-right: 16px; }
+    .tn-modal .tn-footer-not { display: none; }
+    .tn-modal .tn-footer .d-flex { width: 100%; }
+    .tn-modal .tn-footer .btn { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tn-modal *, .tn-modal *::before { animation: none !important; transition: none !important; }
+}

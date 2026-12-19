@@ -383,6 +383,8 @@ use App\Helper\Helper;
     id="ersan-style" rel="stylesheet" type="text/css" />
 <link href="<?php echo Helper::base_url('assets/css/macos-light.css?v=' . (file_exists(__DIR__ . '/../assets/css/macos-light.css') ? filemtime(__DIR__ . '/../assets/css/macos-light.css') : time())); ?>"
     id="macos-light-style" rel="stylesheet" type="text/css" />
+<link href="<?php echo Helper::base_url('assets/css/horizontal-menu.css?v=' . (file_exists(__DIR__ . '/../assets/css/horizontal-menu.css') ? filemtime(__DIR__ . '/../assets/css/horizontal-menu.css') : time())); ?>"
+    id="horizontal-menu-style" rel="stylesheet" type="text/css" />
 <!-- jQuery -->
 <script src="<?php echo Helper::base_url('assets/libs/jquery/jquery.3.7.1.min.js'); ?>"></script>
 <script src="<?php echo Helper::base_url('assets/libs/select2/js/select2.min.js'); ?>"></script>

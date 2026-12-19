@@ -239,6 +239,7 @@ if ($page == "hakedisler/hakedis-detay") {
 
 <!-- App -General js -->
 <script src="assets/js/app_module.js?v=<?php echo filemtime('assets/js/app_module.js'); ?>"></script>
+<script src="assets/js/horizontal-menu.js?v=<?php echo filemtime('assets/js/horizontal-menu.js'); ?>"></script>
 
 <script src="assets/js/page.init.js?v=<?= filemtime('assets/js/page.init.js') ?>"></script>
 <!-- Functions and declarations-->

@@ -122,6 +122,7 @@ $tutanakPersonelOptions = [$tutanakSabitPersonel => (string) ($personel->adi_soy
                                     <th>Konu</th>
                                     <th>Gelen/Giden Kurum</th>
                                     <th style="width:130px;">İlişki</th>
+                                    <th style="width:80px;" class="text-center">Önizleme</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -129,6 +130,7 @@ $tutanakPersonelOptions = [$tutanakSabitPersonel => (string) ($personel->adi_soy
                                     $gelen = $e->evrak_tipi === 'gelen';
                                     $zimmetli = (int) $e->personel_id === (int) $id;
                                     $ilgili = (int) $e->ilgili_personel_id === (int) $id;
+                                    $evrakSifreliId = Security::encrypt((int) $e->id);
                                 ?>
                                     <tr>
                                         <td><?= $h($tarihTr($e->tarih)) ?></td>
@@ -140,12 +142,31 @@ $tutanakPersonelOptions = [$tutanakSabitPersonel => (string) ($personel->adi_soy
                                             <?php if ($zimmetli): ?><span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">Zimmetli</span><?php endif; ?>
                                             <?php if ($ilgili): ?><span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1 font-size-11 fw-semibold">İlgili Personel</span><?php endif; ?>
                                         </td>
+                                        <td class="text-center">
+                                            <div class="action-btn-group d-flex justify-content-center">
+                                                <button type="button" class="btn btn-subtle-info table-action-btn evrak-onizle-btn" data-id="<?= $h($evrakSifreliId) ?>" data-tip="<?= $gelen ? 'gelen' : 'giden' ?>" data-baslik="<?= $h($e->evrak_no) ?>" title="Önizleme"><i class="bx bx-show"></i></button>
+                                            </div>
+                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
                 <?php endif; ?>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="personelEvrakOnizleModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title" id="personelEvrakOnizleBaslik">Evrak Önizleme</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body p-0" style="height:75vh;">
+                    <div class="d-flex align-items-center justify-content-center h-100 text-muted" id="personelEvrakOnizleYukleniyor">Yükleniyor...</div>
+                    <iframe id="personelEvrakOnizleFrame" class="w-100 h-100 border-0 d-none" title="Evrak önizleme"></iframe>
+                </div>
             </div>
         </div>
     </div>
@@ -165,5 +186,40 @@ $tutanakPersonelOptions = [$tutanakSabitPersonel => (string) ($personel->adi_soy
         });
         Tutanak.satirOlaylari('#tutanaklarTab');
         $('#btnYeniTutanakTab').on('click', function () { Tutanak.yeni(); });
+
+        var onizleUrl = null;
+        function onizleTemizle() {
+            if (onizleUrl) { URL.revokeObjectURL(onizleUrl); onizleUrl = null; }
+            $('#personelEvrakOnizleFrame').addClass('d-none').attr('src', 'about:blank');
+        }
+        $('body > #personelEvrakOnizleModal').remove();
+        $('#personelEvrakOnizleModal').appendTo('body').on('hidden.bs.modal', onizleTemizle);
+        $('#tutanaklarTab').on('click', '.evrak-onizle-btn', function () {
+            var $b = $(this);
+            var veri = { id: $b.data('id') };
+            if ($b.data('tip') === 'gelen') { veri.type = 'ekler_birlesik'; }
+            onizleTemizle();
+            $('#personelEvrakOnizleBaslik').text('Evrak Önizleme - ' + $b.data('baslik'));
+            $('#personelEvrakOnizleYukleniyor').removeClass('d-none').text('Yükleniyor...');
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('personelEvrakOnizleModal')).show();
+            $.ajax({
+                url: 'views/evrak-takip/pdf.php',
+                type: 'GET',
+                data: veri,
+                xhrFields: { responseType: 'blob' },
+                success: function (blob) {
+                    if (blob.type !== 'application/pdf') {
+                        $('#personelEvrakOnizleYukleniyor').text('Bu evrak için önizleme oluşturulamadı.');
+                        return;
+                    }
+                    onizleUrl = URL.createObjectURL(blob);
+                    $('#personelEvrakOnizleYukleniyor').addClass('d-none');
+                    $('#personelEvrakOnizleFrame').attr('src', onizleUrl).removeClass('d-none');
+                },
+                error: function () {
+                    $('#personelEvrakOnizleYukleniyor').text('Önizleme yüklenemedi.');
+                }
+            });
+        });
     })();
 </script>

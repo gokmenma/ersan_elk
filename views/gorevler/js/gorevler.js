@@ -819,17 +819,18 @@
 
       // Animasyon
       const item = $(this).closest(".gorev-item");
+      let gecikme = 300;
       if (action === "tamamla") {
-        $(this).css({
-          background: "var(--gt-primary)",
-          borderColor: "var(--gt-primary)",
-        });
-        $(this).html(
-          '<span style="color:#fff;font-size:11px;font-weight:700">✓</span>',
-        );
-        item
-          .find(".gorev-baslik")
-          .css({ textDecoration: "line-through", color: "#80868b" });
+        if ($(this).hasClass("is-completing")) return;
+        gecikme = 850;
+        $(this)
+          .addClass("is-completing")
+          .html(
+            '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path class="gt-check-path" d="M5 12.5l4.5 4.5L19 7.5"/></svg>' +
+              '<i class="gt-burst"></i><i class="gt-burst"></i><i class="gt-burst"></i><i class="gt-burst"></i><i class="gt-burst"></i><i class="gt-burst"></i>',
+          );
+        item.addClass("gorev-completing");
+        setTimeout(() => item.addClass("gorev-leaving"), 550);
       }
 
       setTimeout(() => {
@@ -845,7 +846,7 @@
           },
           "json",
         );
-      }, 300);
+      }, gecikme);
     });
 
     // Tamamlandı toggle

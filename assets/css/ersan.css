@@ -238,7 +238,20 @@ html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .summary-kpi-label { display: block !important; margin-bottom: 4px !important; }
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .summary-kpi-label + .summary-kpi-value { margin: 0 !important; }
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .summary-kpi-card:not(:has(> .card-header)) > .card-body > div:first-child { margin-bottom: 12px !important; }
-html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .page-content { background-color: #e9edf2 !important; min-height: calc(100vh - 70px); }
+html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .page-content { background-color: var(--theme-page-bg, #e9edf2) !important; min-height: calc(100vh - 70px); }
+html[data-theme-preset="kode"] { --theme-page-bg: #f4f6f9; }
+html[data-theme-preset="midnight-emerald"] { --theme-page-bg: #f0fdf4; }
+html[data-theme-preset="royal-purple"] { --theme-page-bg: #faf5ff; }
+html[data-theme-preset="crimson-rose"] { --theme-page-bg: #fff1f2; }
+html[data-theme-preset="minimalist"] { --theme-page-bg: #fcfcfd; }
+html[data-theme-preset="ocean-deep"] { --theme-page-bg: #f0f9ff; }
+html[data-theme-preset="sunset-amber"] { --theme-page-bg: #fffbeb; }
+html[data-theme-preset="forest-moss"] { --theme-page-bg: #ecfdf5; }
+html[data-theme-preset="cyber-violet"] { --theme-page-bg: #f5f3ff; }
+html[data-theme-preset="nordic-slate"] { --theme-page-bg: #f1f5f9; }
+html[data-theme-preset="ruby-dark"] { --theme-page-bg: #fff1f2; }
+html[data-theme-preset="mint-fresh"] { --theme-page-bg: #f0fdfa; }
+html[data-theme-preset="mocha-gold"] { --theme-page-bg: #fefce8; }
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .summary-kpi-card:not(:has(> .card-header)) { box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important; border-color: #e2e8f0 !important; }
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .summary-kpi-card:has(> .card-header) { box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06) !important; }
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body div.flex-shrink-0[style*="width: 44px"][style*="height: 44px"] { box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1) !important; background: #ffffff !important; }

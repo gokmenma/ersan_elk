@@ -2601,3 +2601,5 @@
 - [x] 2026-12-15 Personel tutanakları modülü (evrak takip kaydı + personel detay sekmesi + yazdırma); canlıya SQL uygulanacak.
 - [x] 2026-12-16 Giden evrakta Gerçek Kişi muhatap (TC zorunlu) + Savunma İstemi içerik şablonu; canlıya SQL uygulanacak.
 - [x] 2026-12-19 İşe alım başvuru detayı: vesikalık fotoğraf tıklanınca büyük modalda açılır; 'Yazdır' butonu başvuruyu A4 çıktı olarak (foto, bilgiler, YZ değerlendirmesi, mülakat, İK notu) yazdırır.
+- [x] 2026-12-19 Tutanak modalı UI/UX iyileştirmesi (bölümler, canlı doğrulama, sayaç, tür bilgisi, açık/koyu tema doğrulandı).
+- [x] 2026-12-19 Tema seçiminde gövde (page-content) zemini tema önizleme rengini alır (`--theme-page-bg`, ersan.css). Yatay menü uygulandı: `assets/css/horizontal-menu.css` + `assets/js/horizontal-menu.js` (aynı yetkili sidebar menüsü ≥992px'te şerit; taşanlar "Daha Fazla"); mobil/dar ekranda dikey kalır.
