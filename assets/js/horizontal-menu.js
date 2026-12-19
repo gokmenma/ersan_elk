@@ -161,7 +161,24 @@
         topItems(menu).forEach(function (li) { li.classList.remove('hm-hidden'); });
     }
 
-    function build() {
+    var firstRun = true;
+
+    function splitKey(count) {
+        return 'hm_split_' + window.innerWidth + '_' + count;
+    }
+
+    function readSplit(count) {
+        try {
+            var v = localStorage.getItem(splitKey(count));
+            return v === null ? null : parseInt(v, 10);
+        } catch (e) { return null; }
+    }
+
+    function writeSplit(count, n) {
+        try { localStorage.setItem(splitKey(count), String(n)); } catch (e) {}
+    }
+
+    function buildInner() {
         var menu = document.getElementById('side-menu');
         if (!menu) return;
         reset(menu);
@@ -176,17 +193,24 @@
         var host = items[items.length - 1].parentElement;
         var limit = menu.getBoundingClientRect().right - 12;
         var moreW = 110;
-        var overflow = [];
+        var firstOverflow = null;
+        var cached = firstRun ? readSplit(items.length) : null;
+        firstRun = false;
 
-        items.forEach(function (li) {
-            if (li.getBoundingClientRect().right > limit) overflow.push(li);
-        });
-        if (!overflow.length) return;
-
-        var firstOverflow = items.length;
-        for (var i = 0; i < items.length; i++) {
-            if (items[i].getBoundingClientRect().right + moreW > limit) { firstOverflow = i; break; }
+        if (cached !== null && !isNaN(cached) && cached >= 0 && cached <= items.length) {
+            firstOverflow = cached;
+        } else {
+            var any = items.some(function (li) { return li.getBoundingClientRect().right > limit; });
+            firstOverflow = items.length;
+            if (any) {
+                for (var i = 0; i < items.length; i++) {
+                    if (items[i].getBoundingClientRect().right + moreW > limit) { firstOverflow = i; break; }
+                }
+            }
+            writeSplit(items.length, firstOverflow);
         }
+        if (firstOverflow >= items.length) return;
+        var overflow;
         overflow = items.slice(firstOverflow);
 
         var more = document.createElement('li');
@@ -212,19 +236,44 @@
         if (window.feather) window.feather.replace();
     }
 
+    function build() {
+        buildInner();
+        var menu = document.getElementById('side-menu');
+        if (menu) menu.classList.add('hm-built');
+    }
+
     var timer = null;
     function schedule() {
         clearTimeout(timer);
-        timer = setTimeout(build, 80);
+        timer = setTimeout(build, 60);
     }
+
+    build();
+
+    (function bindClose() {
+        var menu = document.getElementById('side-menu');
+        if (!menu) return;
+        menu.addEventListener('click', function (e) {
+            var a = e.target.closest('a[href]');
+            if (!a || !isHorizontal()) return;
+            var href = a.getAttribute('href') || '';
+            if (href === '' || href === '#' || href.indexOf('javascript') === 0) return;
+            if (!a.closest('ul.sub-menu') && !a.closest('.hm-search-results')) return;
+            menu.classList.add('hm-closing');
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        }, true);
+        menu.addEventListener('mouseleave', function () { menu.classList.remove('hm-closing'); });
+        window.addEventListener('pageshow', function () { menu.classList.remove('hm-closing'); });
+    })();
 
     window.addEventListener('resize', schedule);
     window.addEventListener('load', schedule);
-    document.addEventListener('DOMContentLoaded', schedule);
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { build(); });
+    }
     new MutationObserver(function (m) {
         for (var i = 0; i < m.length; i++) {
-            if (m[i].attributeName === 'data-layout') { schedule(); break; }
+            if (m[i].attributeName === 'data-layout') { build(); break; }
         }
     }).observe(document.body || document.documentElement, { attributes: true, attributeFilter: ['data-layout'] });
-    setTimeout(build, 300);
 })();

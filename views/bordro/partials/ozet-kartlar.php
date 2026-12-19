@@ -1,11 +1,9 @@
                         <!-- Üst Bilgi Çubuğu (Dashboard Stili) -->
-                        <div class="card border-0 shadow-sm mb-4 bordro-info-bar"
-                            style="border-radius: 20px; background: rgba(231, 111, 81, 0.03); border: 1px solid rgba(231, 111, 81, 0.1) !important;">
+                        <div class="px-3 pt-3"><div class="card mb-3 bordro-info-bar">
                             <div class="card-body p-3 d-flex align-items-center justify-content-between">
                                 <div class="d-flex align-items-center">
-                                    <div class="bg-white rounded-3 shadow-sm p-2 me-3 d-flex align-items-center justify-content-center bordro-info-icon-box"
-                                        style="width: 45px; height: 45px;">
-                                        <i class="bx bx-calendar-event fs-3" style="color: #E76F51;"></i>
+                                    <div class="bg-white rounded-3 shadow-sm p-2 me-3 d-flex align-items-center justify-content-center bordro-info-icon-box">
+                                        <i class="bx bx-calendar-event fs-3"></i>
                                     </div>
                                     <div>
                                         <div class="d-flex align-items-center">
@@ -70,156 +68,43 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </div></div>
 
-                        <!-- Dönem Toplamları Kartları (Dashboard Stili) -->
-                        <div class="row g-3 mb-4">
-                            <!-- Toplam Alacağı -->
-                            <div class="col-xl col-md-4">
-                                <div class="card border-0 shadow-sm h-100 bordro-summary-card"
-                                    style="--card-color: #E76F51; border-bottom: 3px solid var(--card-color) !important;">
-                                    <div class="card-body p-3">
-                                        <div class="icon-label-container">
-                                            <div class="icon-box" style="background: rgba(231, 111, 81, 0.1);">
-                                                <i class="bx bx-receipt fs-4" style="color: #E76F51;"></i>
+                        <?php
+                        $_bordroKesintiToplam = $toplamAlacagi - $toplamNetAlacagi;
+                        $_bordroOran = static function ($pay, $payda) {
+                            return $payda > 0 ? '%' . number_format(($pay / $payda) * 100, 1, ',', '.') : '%0';
+                        };
+                        $_bordroKpiKartlari = [
+                            ['label' => 'TOPLAM ALACAĞI', 'deger' => $toplamAlacagi, 'icon' => 'bx-receipt', 'renk' => 'primary', 'rozet' => 'HAKEDİŞ', 'alt' => 'Brüt hakediş toplamı', 'id' => null],
+                            ['label' => 'KESİNTİ TUTARI', 'deger' => $_bordroKesintiToplam, 'icon' => 'bx-minus-circle', 'renk' => 'danger', 'rozet' => 'KESİNTİ', 'alt' => 'Hakedişin ' . $_bordroOran($_bordroKesintiToplam, $toplamAlacagi), 'id' => null],
+                            ['label' => 'NET MAAŞ', 'deger' => $toplamNetAlacagi, 'icon' => 'bx-wallet', 'renk' => 'success', 'rozet' => 'NET', 'alt' => 'Kesintiler sonrası net alacak', 'id' => null],
+                            ['label' => 'İCRA KESİNTİSİ', 'deger' => $toplamIcra, 'icon' => 'bx-shield-x', 'renk' => 'danger', 'rozet' => 'İCRA', 'alt' => 'Kesintinin ' . $_bordroOran($toplamIcra, $_bordroKesintiToplam), 'id' => null],
+                            ['label' => 'BANKA ÖDEMESİ', 'deger' => $toplamBanka, 'icon' => 'bxs-bank', 'renk' => 'info', 'rozet' => 'RESMİ', 'alt' => 'Netin ' . $_bordroOran($toplamBanka, $toplamNetAlacagi), 'id' => null],
+                            ['label' => 'SODEXO', 'deger' => $toplamSodexo, 'icon' => 'bx-food-menu', 'renk' => 'secondary', 'rozet' => 'YEMEK', 'alt' => 'Yemek kartı yüklemesi', 'id' => 'total-sodexo'],
+                            ['label' => 'ELDEN ÖDEME', 'deger' => $toplamElden, 'icon' => 'bx-wallet-alt', 'renk' => 'warning', 'rozet' => 'NAKİT', 'alt' => 'Netin ' . $_bordroOran($toplamElden, $toplamNetAlacagi), 'id' => 'total-elden'],
+                        ];
+                        ?>
+                        <div class="px-3"><div class="row g-3 mb-3 summary-cards-group bordro-kpi-group">
+                            <?php foreach ($_bordroKpiKartlari as $_kpi): ?>
+                                <div class="col-12 col-sm-6 col-lg-4 col-xxl">
+                                    <div class="card summary-kpi-card h-100 mb-0">
+                                        <div class="card-body p-2 px-3 d-flex flex-column justify-content-between">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    <span class="summary-kpi-label"><?= htmlspecialchars($_kpi['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                                                    <h3 class="summary-kpi-value my-1"><span<?= $_kpi['id'] ? ' id="' . htmlspecialchars($_kpi['id'], ENT_QUOTES, 'UTF-8') . '"' : '' ?>><?= number_format($_kpi['deger'], 2, ',', '.') ?></span> ₺</h3>
+                                                </div>
+                                                <div class="summary-kpi-icon bg-<?= $_kpi['renk'] ?>-subtle text-<?= $_kpi['renk'] ?> border border-<?= $_kpi['renk'] ?>-subtle">
+                                                    <i class="bx <?= $_kpi['icon'] ?>"></i>
+                                                </div>
                                             </div>
-                                            <span class="text-muted small fw-bold"
-                                                style="font-size: 0.65rem;">HAKEDİŞ</span>
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="summary-kpi-subtext"><?= htmlspecialchars($_kpi['alt'], ENT_QUOTES, 'UTF-8') ?></span>
+                                                <span class="badge bg-<?= $_kpi['renk'] ?>-subtle text-<?= $_kpi['renk'] ?> border border-<?= $_kpi['renk'] ?>-subtle"><?= htmlspecialchars($_kpi['rozet'], ENT_QUOTES, 'UTF-8') ?></span>
+                                            </div>
                                         </div>
-                                        <p class="text-muted mb-1 small fw-bold"
-                                            style="letter-spacing: 0.5px; opacity: 0.7;">TOPLAM ALACAĞI</p>
-                                        <h4 class="mb-0 fw-bold bordro-text-heading">
-                                            <?= number_format($toplamAlacagi, 2, ',', '.') ?> <span
-                                                style="font-size: 0.85rem; font-weight: 600;">₺</span>
-                                        </h4>
                                     </div>
                                 </div>
-                            </div>
-
-                            <!-- Kesinti Tutarı -->
-                            <div class="col-xl col-md-4">
-                                <div class="card border-0 shadow-sm h-100 bordro-summary-card"
-                                    style="--card-color: #f43f5e; border-bottom: 3px solid var(--card-color) !important;">
-                                    <div class="card-body p-3">
-                                        <div class="icon-label-container">
-                                            <div class="icon-box" style="background: rgba(244, 63, 94, 0.1);">
-                                                <i class="bx bx-minus-circle fs-4 text-danger"></i>
-                                            </div>
-                                            <span class="text-muted small fw-bold"
-                                                style="font-size: 0.65rem;">KESİNTİ</span>
-                                        </div>
-                                        <p class="text-muted mb-1 small fw-bold"
-                                            style="letter-spacing: 0.5px; opacity: 0.7;">KESİNTİ TUTARI</p>
-                                        <h4 class="mb-0 fw-bold bordro-text-heading">
-                                            <?= number_format($toplamAlacagi - $toplamNetAlacagi, 2, ',', '.') ?> <span
-                                                style="font-size: 0.85rem; font-weight: 600;">₺</span>
-                                        </h4>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Net Maaş -->
-                            <div class="col-xl col-md-4">
-                                <div class="card border-0 shadow-sm h-100 bordro-summary-card"
-                                    style="--card-color: #2a9d8f; border-bottom: 3px solid var(--card-color) !important;">
-                                    <div class="card-body p-3">
-                                        <div class="icon-label-container">
-                                            <div class="icon-box" style="background: rgba(42, 157, 143, 0.1);">
-                                                <i class="bx bx-wallet fs-4" style="color: #2a9d8f;"></i>
-                                            </div>
-                                            <span class="text-muted small fw-bold" style="font-size: 0.65rem;">NET</span>
-                                        </div>
-                                        <p class="text-muted mb-1 small fw-bold"
-                                            style="letter-spacing: 0.5px; opacity: 0.7;">NET MAAŞ</p>
-                                        <h4 class="mb-0 fw-bold bordro-text-heading">
-                                            <?= number_format($toplamNetAlacagi, 2, ',', '.') ?> <span
-                                                style="font-size: 0.85rem; font-weight: 600;">₺</span>
-                                        </h4>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- İcra Kesintisi -->
-                            <div class="col-xl col-md-4">
-                                <div class="card border-0 shadow-sm h-100 bordro-summary-card"
-                                    style="--card-color: #ef4444; border-bottom: 3px solid var(--card-color) !important;">
-                                    <div class="card-body p-3">
-                                        <div class="icon-label-container">
-                                            <div class="icon-box" style="background: rgba(239, 68, 68, 0.1);">
-                                                <i class="bx bx-shield-x fs-4 text-danger"></i>
-                                            </div>
-                                            <span class="text-muted small fw-bold" style="font-size: 0.65rem;">İCRA</span>
-                                        </div>
-                                        <p class="text-muted mb-1 small fw-bold"
-                                            style="letter-spacing: 0.5px; opacity: 0.7;">İCRA KESİNTİSİ</p>
-                                        <h4 class="mb-0 fw-bold bordro-text-heading">
-                                            <?= number_format($toplamIcra, 2, ',', '.') ?> <span
-                                                style="font-size: 0.85rem; font-weight: 600;">₺</span>
-                                        </h4>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Banka -->
-                            <div class="col-xl col-md-4">
-                                <div class="card border-0 shadow-sm h-100 bordro-summary-card"
-                                    style="--card-color: #0ea5e9; border-bottom: 3px solid var(--card-color) !important;">
-                                    <div class="card-body p-3">
-                                        <div class="icon-label-container">
-                                            <div class="icon-box" style="background: rgba(14, 165, 233, 0.1);">
-                                                <i class="bx bxs-bank fs-4 text-info"></i>
-                                            </div>
-                                            <span class="text-muted small fw-bold" style="font-size: 0.65rem;">RESMİ</span>
-                                        </div>
-                                        <p class="text-muted mb-1 small fw-bold"
-                                            style="letter-spacing: 0.5px; opacity: 0.7;">BANKA ÖDEMESİ</p>
-                                        <h4 class="mb-0 fw-bold bordro-text-heading">
-                                            <?= number_format($toplamBanka, 2, ',', '.') ?> <span
-                                                style="font-size: 0.85rem; font-weight: 600;">₺</span>
-                                        </h4>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Sodexo -->
-                            <div class="col-xl col-md-4">
-                                <div class="card border-0 shadow-sm h-100 bordro-summary-card"
-                                    style="--card-color: #8b5cf6; border-bottom: 3px solid var(--card-color) !important;">
-                                    <div class="card-body p-3">
-                                        <div class="icon-label-container">
-                                            <div class="icon-box" style="background: rgba(139, 92, 246, 0.1);">
-                                                <i class="bx bx-food-menu fs-4" style="color: #8b5cf6;"></i>
-                                            </div>
-                                            <span class="text-muted small fw-bold" style="font-size: 0.65rem;">YEMEK</span>
-                                        </div>
-                                        <p class="text-muted mb-1 small fw-bold"
-                                            style="letter-spacing: 0.5px; opacity: 0.7;">SODEXO</p>
-                                        <h4 class="mb-0 fw-bold bordro-text-heading">
-                                            <span id="total-sodexo"><?= number_format($toplamSodexo, 2, ',', '.') ?></span>
-                                            <span style="font-size: 0.85rem; font-weight: 600;">₺</span>
-                                        </h4>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Elden -->
-                            <div class="col-xl col-md-4">
-                                <div class="card border-0 shadow-sm h-100 bordro-summary-card"
-                                    style="--card-color: #f59e0b; border-bottom: 3px solid var(--card-color) !important;">
-                                    <div class="card-body p-3">
-                                        <div class="icon-label-container">
-                                            <div class="icon-box" style="background: rgba(245, 158, 11, 0.1);">
-                                                <i class="bx bx-wallet-alt fs-4 text-warning"></i>
-                                            </div>
-                                            <span class="text-muted small fw-bold" style="font-size: 0.65rem;">NAKİT</span>
-                                        </div>
-                                        <p class="text-muted mb-1 small fw-bold"
-                                            style="letter-spacing: 0.5px; opacity: 0.7;">ELDEN ÖDEME</p>
-                                        <h4 class="mb-0 fw-bold bordro-text-heading">
-                                            <span id="total-elden"><?= number_format($toplamElden, 2, ',', '.') ?></span>
-                                            <span style="font-size: 0.85rem; font-weight: 600;">₺</span>
-                                        </h4>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                            <?php endforeach; ?>
+                        </div></div>

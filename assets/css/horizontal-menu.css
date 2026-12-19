@@ -165,7 +165,7 @@
     }
 
     html body[data-layout="horizontal"] #side-menu ul.sub-menu a.has-arrow::after {
-        transform: rotate(-90deg) !important;
+        transform: rotate(-45deg) !important;
     }
 
     html body[data-layout="horizontal"] #side-menu ul.sub-menu .star-btn {
@@ -479,7 +479,7 @@
     }
 
     html body[data-layout="horizontal"] #side-menu ul.menu-items-list > li > ul.sub-menu,
-    html body[data-layout="horizontal"] #side-menu li.hm-section > ul.sub-menu {
+    html body[data-layout="horizontal"] #side-menu ul.menu-items-list > li.hm-section > ul.sub-menu {
         top: calc(100% + 6px);
         left: 50%;
         transform: translateX(-50%);
@@ -495,7 +495,7 @@
     }
 
     html body[data-layout="horizontal"] #side-menu ul.menu-items-list > li > ul.sub-menu::before,
-    html body[data-layout="horizontal"] #side-menu li.hm-section > ul.sub-menu::before {
+    html body[data-layout="horizontal"] #side-menu ul.menu-items-list > li.hm-section > ul.sub-menu::before {
         content: "";
         position: absolute;
         top: -11px;
@@ -527,7 +527,7 @@
     }
 
     html body[data-layout="horizontal"] #side-menu ul.menu-items-list > li > ul.sub-menu::after,
-    html body[data-layout="horizontal"] #side-menu li.hm-section > ul.sub-menu::after,
+    html body[data-layout="horizontal"] #side-menu ul.menu-items-list > li.hm-section > ul.sub-menu::after,
     html body[data-layout="horizontal"] #side-menu li.hm-more > ul.hm-more-list::after {
         content: "";
         position: absolute;
@@ -623,5 +623,56 @@
 
     html:is([data-bs-theme="dark"], [data-theme-preset="macos-dark"]) body[data-layout="horizontal"] #page-topbar .navbar-brand-box {
         margin-left: 6px !important;
+    }
+}
+
+@media (min-width: 992px) {
+    html body[data-layout="horizontal"] #side-menu ul.menu-items-list > li > a,
+    html body[data-layout="horizontal"] #side-menu li.hm-section > a {
+        padding: 0 10px !important;
+        gap: 6px;
+        margin: 0 !important;
+    }
+
+    html body[data-layout="horizontal"] #side-menu a.has-arrow::after {
+        margin-left: 3px !important;
+    }
+}
+
+@media (min-width: 992px) {
+    html body[data-layout="horizontal"] #side-menu ul.sub-menu a.has-arrow::after {
+        content: "" !important;
+        width: 6px !important;
+        height: 6px !important;
+        border: 0 !important;
+        border-right: 1.6px solid currentColor !important;
+        border-bottom: 1.6px solid currentColor !important;
+        transform: rotate(-45deg) !important;
+        opacity: .6;
+    }
+}
+
+@media (min-width: 992px) {
+    html body[data-layout="horizontal"] #side-menu ul.menu-items-list > li.hm-more > ul.sub-menu {
+        left: auto;
+        right: 0;
+        transform: none;
+    }
+}
+
+@keyframes hm-show { to { visibility: visible; } }
+
+@media (min-width: 992px) {
+    html body[data-layout="horizontal"] #side-menu:not(.hm-built) {
+        visibility: hidden;
+        animation: hm-show 0s linear 1.2s forwards;
+    }
+}
+
+@media (min-width: 992px) {
+    html body[data-layout="horizontal"] #side-menu.hm-closing ul.sub-menu,
+    html body[data-layout="horizontal"] #side-menu.hm-closing .hm-search-results,
+    html body[data-layout="horizontal"] #side-menu.hm-closing li.hm-more > ul.hm-more-list {
+        display: none !important;
     }
 }

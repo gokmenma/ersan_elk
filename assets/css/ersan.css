@@ -212,6 +212,13 @@ html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .summary-kpi-card .badge.border { border: 0 !important; border-radius: 6px !important; padding: 3px 8px !important; font-size: 11px !important; font-weight: 600 !important; }
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .summary-pill-btn { border-radius: 6px !important; padding: 0 8px !important; }
 
+/* Bordro dönem bilgi çubuğu */
+html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .bordro-info-bar { background: linear-gradient(100deg, #eef2ff 0%, #f8fafc 45%, #ecfeff 100%) !important; border: 1px solid #dbe4f0 !important; border-left: 4px solid var(--theme-primary) !important; border-radius: 14px !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important; }
+html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .bordro-info-bar .bordro-info-icon-box { width: 44px !important; height: 44px !important; border-radius: 12px !important; background: #fff !important; border: 1px solid var(--border-subtle) !important; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06) !important; }
+html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .bordro-info-bar .bordro-info-icon-box i { color: #e76f51 !important; }
+html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .bordro-info-bar .bordro-text-heading { color: var(--text-heading) !important; font-size: 16px !important; font-weight: 700 !important; }
+html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .bordro-info-bar .badge.rounded-pill { border-radius: 6px !important; font-size: 11.5px !important; font-weight: 600 !important; }
+
 /* Tablo kartı (liste kartı) */
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .summary-kpi-card:has(> .card-header) { background: var(--bg-card) !important; border-radius: 16px !important; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important; border: 1px solid var(--border-default) !important; overflow: hidden !important; transform: none !important; }
 html:not([data-theme-preset="macos-dark"]):not([data-bs-theme="dark"]):not([data-theme-mode="dark"]) body .summary-kpi-card:has(> .card-header):hover { transform: none !important; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important; }
