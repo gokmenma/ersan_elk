@@ -1870,20 +1870,6 @@ foreach ($sectionConfig as $sectionGroup => $sectionCfg) {
             </div>
 
             <div data-simplebar class="sidebar-menu-scroll" id="sidebar-menu-scroll">
-                <script>
-                    // Sayfa render edilirken yüklenmeden önce anında scroll konumunu oku ve uygula
-                    (function() {
-                        try {
-                            var savedPos = localStorage.getItem('sidebar_scroll_top');
-                            if (savedPos !== null) {
-                                var el = document.getElementById('sidebar-menu-scroll');
-                                if (el) {
-                                    el.scrollTop = parseInt(savedPos, 10) || 0;
-                                }
-                            }
-                        } catch(e) {}
-                    })();
-                </script>
                 <!--- Sidemenu -->
                 <div id="sidebar-menu">
 
@@ -2073,6 +2059,8 @@ foreach ($sectionConfig as $sectionGroup => $sectionCfg) {
                 || document.querySelector('.vertical-menu');
         }
 
+        var sidebarRestoreUntil = 0;
+
         function restoreSidebarScroll() {
             try {
                 var savedPos = localStorage.getItem('sidebar_scroll_top');
@@ -2084,6 +2072,7 @@ foreach ($sectionConfig as $sectionGroup => $sectionCfg) {
                 var topVal = parseInt(savedPos, 10) || 0;
                 var el = getSidebarScrollElement();
                 if (el) {
+                    sidebarRestoreUntil = Date.now() + 250;
                     el.scrollTop = topVal;
                     var lock = document.getElementById('sidebar-scroll-lock');
                     if (lock) lock.remove();
@@ -2109,6 +2098,7 @@ foreach ($sectionConfig as $sectionGroup => $sectionCfg) {
         var scrollTimer = null;
         document.addEventListener('scroll', function (e) {
             if (e.target && (e.target.classList?.contains('simplebar-content-wrapper') || e.target.id === 'sidebar-menu-scroll' || e.target.classList?.contains('sidebar-menu-scroll'))) {
+                if (Date.now() < sidebarRestoreUntil) return;
                 if (scrollTimer) clearTimeout(scrollTimer);
                 scrollTimer = setTimeout(saveSidebarScroll, 30);
             }

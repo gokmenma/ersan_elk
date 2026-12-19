@@ -6,6 +6,7 @@ include 'layouts/session.php';
 //require_once __DIR__ . '/Autoloader.php';
 require __DIR__ . '/vendor/autoload.php';
 setlocale(LC_CTYPE, 'tr_TR.UTF-8');
+\App\Helper\ResponseCompression::enable();
 
 use App\Model\MenuModel;
 

@@ -26,6 +26,9 @@
     var observer = null;
     var mini = null;
     var MINI_CELL = 8;
+    var batchDepth = 0;
+    var autoBatchOpen = false;
+    var layoutDirty = true;
 
     function toInt(value, fallback) {
         var n = parseInt(value, 10);
@@ -163,15 +166,6 @@
         return DashGrid.known[el.id] || layoutFromSaved(el.id, el);
     }
 
-    function measureNaturalHeight(el) {
-        var card = cardOf(el);
-        if (!card) return 0;
-        el.classList.add('dash-measuring');
-        var height = card.getBoundingClientRect().height;
-        el.classList.remove('dash-measuring');
-        return height;
-    }
-
     function markEmpty(el, empty) {
         var node = el.gridstackNode;
         if (!node) return;
@@ -186,44 +180,111 @@
         }
     }
 
-    function fitItem(el) {
-        if (!DashGrid.grid || !el.gridstackNode) return;
-        if (el.classList.contains('lazy-widget')) return;
-        var hiddenByCss = window.getComputedStyle(el).display === 'none';
-        if (hiddenByCss) {
-            markEmpty(el, true);
-            return;
+    function planFits(items) {
+        var plans = [];
+        var measure = [];
+        items.forEach(function (el) {
+            if (!el.gridstackNode || el.classList.contains('lazy-widget')) return;
+            if (window.getComputedStyle(el).display === 'none') {
+                plans.push({ el: el, empty: true });
+                return;
+            }
+            if (el.offsetParent === null) return;
+            var card = cardOf(el);
+            if (!card) {
+                plans.push({ el: el, empty: true });
+                return;
+            }
+            measure.push({ el: el, card: card });
+        });
+        measure.forEach(function (m) { m.el.classList.add('dash-measuring'); });
+        measure.forEach(function (m) { m.natural = m.card.getBoundingClientRect().height; });
+        measure.forEach(function (m) { m.el.classList.remove('dash-measuring'); });
+        measure.forEach(function (m) {
+            var el = m.el;
+            if (m.natural < 20) {
+                plans.push({ el: el, empty: true });
+                return;
+            }
+            var plan = { el: el, empty: false, rows: 0 };
+            if (el.getAttribute('data-gs-auto') === '1'
+                && !el.classList.contains('widget-collapsed')
+                && !el.classList.contains('widget-maximized')) {
+                plan.rows = Math.max(MIN_H, Math.ceil((m.natural + MARGIN * 2) / CELL));
+            }
+            plans.push(plan);
+        });
+        return plans.filter(function (p) {
+            var wasEmpty = p.el.classList.contains('dash-gs-empty');
+            if (p.empty) return !wasEmpty;
+            return wasEmpty || (p.rows > 0 && p.rows !== p.el.gridstackNode.h);
+        });
+    }
+
+    function applyFit(plan) {
+        var el = plan.el;
+        if (!el.gridstackNode) return;
+        markEmpty(el, plan.empty);
+        if (plan.empty || !plan.rows) return;
+        if (plan.rows !== el.gridstackNode.h) {
+            DashGrid.grid.update(el, { h: plan.rows });
         }
-        if (el.offsetParent === null) return;
-        var card = cardOf(el);
-        var natural = card ? measureNaturalHeight(el) : 0;
-        if (!card || natural < 20) {
-            markEmpty(el, true);
-            return;
-        }
-        markEmpty(el, false);
-        if (el.getAttribute('data-gs-auto') !== '1') return;
-        if (el.classList.contains('widget-collapsed') || el.classList.contains('widget-maximized')) return;
-        var rows = Math.max(MIN_H, Math.ceil((natural + MARGIN * 2) / CELL));
-        if (rows !== el.gridstackNode.h) {
-            DashGrid.grid.update(el, { h: rows });
-        }
+    }
+
+    function beginBatch() {
+        if (batchDepth++ === 0) DashGrid.grid.batchUpdate();
+    }
+
+    function endBatch() {
+        if (batchDepth <= 0) return;
+        if (--batchDepth === 0) DashGrid.grid.batchUpdate(false);
+    }
+
+    function autoBatch() {
+        layoutDirty = true;
+        if (autoBatchOpen) return;
+        autoBatchOpen = true;
+        beginBatch();
+        Promise.resolve().then(function () {
+            autoBatchOpen = false;
+            endBatch();
+        });
     }
 
     function refit() {
         if (!DashGrid.active || interacting) return;
-        silent++;
-        try {
-            DashGrid.grid.batchUpdate();
-            DashGrid.container.querySelectorAll(':scope > .grid-stack-item').forEach(fitItem);
-            DashGrid.grid.batchUpdate(false);
-            DashGrid.grid.compact();
-        } catch (e) {
-            console.warn('Dashboard grid refit hatası', e);
-        } finally {
-            silent--;
+        if (batchDepth > 0) {
+            scheduleRefit(30);
+            return;
         }
-        DashGrid.container.querySelectorAll(':scope > .grid-stack-item').forEach(syncAttributes);
+        var items = Array.prototype.slice.call(DashGrid.container.querySelectorAll(':scope > .grid-stack-item'));
+        var plans;
+        try {
+            plans = planFits(items);
+        } catch (e) {
+            console.warn('Dashboard grid ölçüm hatası', e);
+            plans = [];
+        }
+        if (plans.length || layoutDirty) {
+            layoutDirty = false;
+            silent++;
+            try {
+                beginBatch();
+                plans.forEach(applyFit);
+            } catch (e) {
+                console.warn('Dashboard grid refit hatası', e);
+            } finally {
+                endBatch();
+            }
+            try {
+                DashGrid.grid.compact();
+            } catch (e) {
+                console.warn('Dashboard grid refit hatası', e);
+            } finally {
+                silent--;
+            }
+        }
+        items.forEach(syncAttributes);
     }
 
     function scheduleRefit(delay) {
@@ -252,6 +313,7 @@
         DashGrid.grid.engine.nodes.slice().forEach(function (n) {
             if (n.el && n.el !== el && n.el.id === el.id) release(n.el);
         });
+        autoBatch();
         var layout = resolveLayout(el);
         prepare(el, layout);
         silent++;
@@ -279,6 +341,7 @@
     function release(el) {
         if (!el || !el.gridstackNode) return;
         remember(el);
+        autoBatch();
         silent++;
         var prevFloat = DashGrid.grid.float();
         DashGrid.grid.float(true);
@@ -359,10 +422,12 @@
         grid.on('dragstart resizestart', function () { interacting = true; });
         grid.on('dragstop', function () {
             interacting = false;
+            layoutDirty = true;
             scheduleSave();
         });
         grid.on('resizestop', function (event, el) {
             interacting = false;
+            layoutDirty = true;
             if (el) {
                 el.setAttribute('data-gs-auto', '0');
                 el.classList.remove('widget-collapsed');
@@ -380,6 +445,7 @@
         contentObserver.observe(container, { childList: true, subtree: true, characterData: true });
 
         window.addEventListener('resize', function () {
+            layoutDirty = true;
             updateInteractionMode();
             scheduleRefit(300);
         });
@@ -492,16 +558,19 @@
 
     DashGrid.setVisible = function (el, visible) {
         if (!DashGrid.active || !isManaged(el)) return;
+        var changed = false;
         if (visible) {
             if (!el.gridstackNode) {
                 el.setAttribute('data-gs-reveal', '1');
                 adopt(el);
                 el.removeAttribute('data-gs-reveal');
+                changed = true;
             }
-        } else {
+        } else if (el.gridstackNode) {
             release(el);
+            changed = true;
         }
-        scheduleSave();
+        if (!changed) return;
         if (DashGrid.miniHost && DashGrid.miniHost.offsetParent) setTimeout(function () { DashGrid.renderMini(DashGrid.miniHost); }, 150);
     };
 
@@ -516,6 +585,7 @@
         } else {
             el.setAttribute('data-gs-auto', '1');
         }
+        layoutDirty = true;
         DashGrid.grid.update(el, update);
         syncAttributes(el);
         if (!heightPx) scheduleRefit(60);
@@ -524,6 +594,7 @@
 
     DashGrid.toggleCollapse = function (el) {
         if (!DashGrid.active || !el || !el.gridstackNode) return false;
+        layoutDirty = true;
         var collapsed = el.classList.toggle('widget-collapsed');
         if (collapsed) {
             el.setAttribute('data-restore-h', el.gridstackNode.h);

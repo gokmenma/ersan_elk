@@ -2,7 +2,8 @@
 <?php require_once __DIR__ . '/datatable-core.php'; ?>
 <?php $isBordroListTable = ($_GET['p'] ?? '') === 'bordro/list'; ?>
 <?php $isGelirGiderListTable = ($_GET['p'] ?? '') === 'gelir-gider/list'; ?>
-<?php if (!$isBordroListTable && !$isGelirGiderListTable): ?>
+<?php $isHomeTable = ($_GET['p'] ?? 'home') === 'home'; ?>
+<?php if (!$isBordroListTable && !$isGelirGiderListTable && !$isHomeTable): ?>
 <link rel="stylesheet" href="assets/libs/datatables.net-responsive-bs4/css/responsive.bootstrap4.min.css">
 
 <!-- Responsive examples -->

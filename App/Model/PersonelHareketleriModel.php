@@ -431,11 +431,11 @@ class PersonelHareketleriModel extends Model
                     p.departman,
                     (SELECT ph.zaman FROM personel_hareketleri ph 
                      WHERE ph.personel_id = p.id AND ph.islem_tipi = 'BASLA' 
-                     AND DATE(ph.zaman) = :tarih AND ph.silinme_tarihi IS NULL
+                     AND ph.zaman >= :tarih_bas AND ph.zaman < :tarih_son AND ph.silinme_tarihi IS NULL
                      ORDER BY ph.zaman ASC LIMIT 1) as son_baslama,
                     (SELECT ph.zaman FROM personel_hareketleri ph 
                      WHERE ph.personel_id = p.id AND ph.islem_tipi = 'BITIR' 
-                     AND DATE(ph.zaman) = :tarih2 AND ph.silinme_tarihi IS NULL
+                     AND ph.zaman >= :tarih2_bas AND ph.zaman < :tarih2_son AND ph.silinme_tarihi IS NULL
                      ORDER BY ph.zaman DESC LIMIT 1) as son_bitis,
                     (SELECT ph.konum_enlem FROM personel_hareketleri ph 
                      WHERE ph.personel_id = p.id AND ph.silinme_tarihi IS NULL
@@ -448,7 +448,15 @@ class PersonelHareketleriModel extends Model
                 AND p.aktif_mi = 1
                 AND p.saha_takibi = 1";
 
-        $params = [':tarih' => $tarih, ':tarih2' => $tarih];
+        $gunBas = \DateTime::createFromFormat('!Y-m-d', (string) $tarih);
+        $aralikBas = $gunBas ? $gunBas->format('Y-m-d H:i:s') : '1000-01-01 00:00:00';
+        $aralikSon = $gunBas ? $gunBas->modify('+1 day')->format('Y-m-d H:i:s') : '1000-01-01 00:00:00';
+        $params = [
+            ':tarih_bas' => $aralikBas,
+            ':tarih_son' => $aralikSon,
+            ':tarih2_bas' => $aralikBas,
+            ':tarih2_son' => $aralikSon,
+        ];
 
         if ($firma_id) {
             $sql .= " AND p.firma_id = :firma_id";

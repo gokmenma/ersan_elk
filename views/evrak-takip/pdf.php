@@ -393,6 +393,20 @@ try {
         if ($id <= 0 || !($evrak = $model->getById($id))) {
             throw new RuntimeException('Evrak bulunamadı.');
         }
+        if ((new \App\Model\PersonelTutanakModel())->findByEvrak($id, $firmaId)) {
+            $tutanakPdf = (new EvrakPdfService())->generateTempPdf($id);
+            try {
+                $tutanakBytes = (string) file_get_contents($tutanakPdf);
+            } finally {
+                @unlink($tutanakPdf);
+            }
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: inline; filename="tutanak.pdf"');
+            header('Content-Length: ' . strlen($tutanakBytes));
+            header('Cache-Control: private, no-store, max-age=0');
+            echo $tutanakBytes;
+            exit;
+        }
         $signerIds = json_decode((string) ($evrak->imza_kullanici_ids ?? '[]'), true) ?: [];
         $dbAttachments = $model->getAttachments($id);
         $ekDosyaYollari = [];

@@ -14,6 +14,7 @@ use App\Service\SayacDegisimService;
 
 ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
+\App\Helper\ResponseCompression::enable();
 
 if (!function_exists('safeJsonEncode')) {
     function safeJsonEncode($data): string

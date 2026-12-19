@@ -391,11 +391,6 @@ use App\Helper\Helper;
 <link rel="stylesheet" href="<?php echo Helper::base_url('assets/libs/flatpickr/flatpickr.min.css'); ?>">
 
 <link href="assets/libs//summernote/summernote-lite.min.css" rel="stylesheet">
-<?php if (!$isBordroListPage): ?>
-<script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js"
-    integrity="sha384-Q6E9RHvbIyZFJoft+2mJbHaEWldlvI9IOYy5n3zV9zzTtmI3UksdQRVvoxMfooAo"
-    crossorigin="anonymous"></script>
-<?php endif; ?>
 <link rel="stylesheet" type="text/css" href="<?php echo Helper::base_url('assets/libs/toastify/toastify.min.css'); ?>">
 <!-- Feather Icons (Immediate load for early render) -->
 <script src="<?php echo Helper::base_url('assets/libs/feather-icons/feather.min.js'); ?>"></script>

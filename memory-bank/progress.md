@@ -1,6 +1,11 @@
 # Progress
 
 
+## 2026-12-18 — Ana Sayfa Yükleme Performansı
+- [x] Gridstack toplu güncelleme, yüklemede gereksiz kayıt isteği, satır içi JS/CSS'in önbelleklenebilir dosyalara taşınması, gzip, geç kalan sorgusu, gereksiz kütüphaneler, widget verisinin önceden getirilmesi
+- [x] Eski sürümle yerleşim/etkileşim/konsol/diğer sayfalar karşılaştırıldı; API verisi aynı
+- [ ] Canlıya deploy; sunucuda sürümlü statik dosyalar için uzun önbellek başlığı (isteğe bağlı)
+
 ## 2026-12-12 — Demirbaş: Bizim Depo Gerçek Stok Kuralı
 - [x] Takılı sayaçlar ve takıldıktan sonraki otomatik iadeler depo stokundan çıkarıldı; liste, Yeni filtresi, özet kartı, seri kontrolü ve modal araması aynı kurala bağlandı (yerelde hepsi 1.985)
 - [x] Bizim Depo dışındaki listeler/aramalar eski sürümle birebir karşılaştırıldı; tarayıcıda doğrulandı

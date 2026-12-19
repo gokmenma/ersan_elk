@@ -216,10 +216,6 @@ if ($page == "hakedisler/hakedis-detay") {
 <!-- Waves Animation -->
 <script src="assets/libs/node-waves/waves.min.js"></script>
 
-<!-- Feather Icons: bordro sayfasında ilk çizim için head-style.php içinde zaten yüklenir. -->
-<?php if ($page !== 'bordro/list'): ?>
-<script src="assets/libs/feather-icons/feather.min.js"></script>
-<?php endif; ?>
 <!-- Bordroda Pace tablo hazırlanırken çalışması için head-style.php içinde yüklenir. -->
 <?php if ($page !== 'bordro/list'): ?>
 <script src="assets/libs/pace-js/pace.min.js"></script>
