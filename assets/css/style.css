@@ -8556,3 +8556,17 @@ html[data-bs-theme="dark"]:not([data-theme-preset="macos-dark"]) body:not(#_) :i
     animation-duration: 0.12s;
   }
 }
+
+html:is([data-bs-theme="dark"], [data-theme-preset="macos-dark"]) body:not(#_) #page-topbar .navbar-brand-box,
+html:is([data-bs-theme="dark"], [data-theme-preset="macos-dark"]) body:not(#_) #page-topbar .navbar-brand-box .logo {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html:is([data-bs-theme="dark"], [data-theme-preset="macos-dark"]) body:not(#_) #page-topbar .navbar-brand-box .logo img {
+  height: 28px !important;
+  width: auto !important;
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
+}
