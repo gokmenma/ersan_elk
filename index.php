@@ -122,11 +122,9 @@ if (!in_array($page, $publicPages, true)) {
 
 \App\Service\ObserverMode::logPage($page);
 
-try {
-    $logModel = new \App\Model\SystemLogModel();
-    $logModel->logPageView($currentUserId, $page, 'Desktop');
-} catch (\Exception $e) {
-}
+\App\Helper\AfterResponse::run(static function () use ($currentUserId, $page): void {
+    (new \App\Model\SystemLogModel())->logPageView($currentUserId, $page, 'Desktop');
+});
 
 
 

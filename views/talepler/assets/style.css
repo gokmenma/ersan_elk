@@ -613,6 +613,38 @@
 [data-bs-theme="dark"] .dashboard-metric .metric-icon {
     background: rgba(255, 255, 255, .08);
 }
+[data-bs-theme="dark"] .dashboard-panel-head h5 { color: #f1f5f9; }
+[data-bs-theme="dark"] .dashboard-panel-head p,
+[data-bs-theme="dark"] .dashboard-empty,
+[data-bs-theme="dark"] .rank-person small { color: #8b93a1; }
+[data-bs-theme="dark"] .dashboard-head-icon { color: #aeb4bf; }
+[data-bs-theme="dark"] .dashboard-period { color: #cbd5e1; background: rgba(255, 255, 255, .08); }
+[data-bs-theme="dark"] .department-load-item > div:first-child,
+[data-bs-theme="dark"] .category-analysis-item > div:first-child { color: #cbd5e1; }
+[data-bs-theme="dark"] .department-load-track,
+[data-bs-theme="dark"] .category-analysis-track { background: rgba(255, 255, 255, .10); }
+[data-bs-theme="dark"] .dashboard-insight,
+[data-bs-theme="dark"] .requester-rank-item,
+[data-bs-theme="dark"] .analysis-note,
+[data-bs-theme="dark"] .risk-score {
+    background: rgba(255, 255, 255, .05) !important;
+    border-color: var(--dark-ui-border, rgba(255,255,255,.10)) !important;
+}
+[data-bs-theme="dark"] .dashboard-insight > i,
+[data-bs-theme="dark"] .rank-number { color: #7db4ff; background: rgba(59, 130, 246, .16); }
+[data-bs-theme="dark"] .dashboard-insight span { color: #9aa3b2; }
+[data-bs-theme="dark"] .dashboard-insight strong,
+[data-bs-theme="dark"] .rank-person strong,
+[data-bs-theme="dark"] .risk-score strong { color: #f1f5f9; }
+[data-bs-theme="dark"] .rank-value { color: #e2e8f0; }
+[data-bs-theme="dark"] .analysis-note { color: #aeb4bf; }
+[data-bs-theme="dark"] .risk-score small { color: #8b93a1; }
+[data-bs-theme="dark"] .analysis-badge { color: #c4b5fd; background: rgba(139, 92, 246, .18); }
+[data-bs-theme="dark"] .complaint-cloud > span {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, .12) !important;
+    border-color: rgba(239, 68, 68, .35) !important;
+}
 @media (max-width: 1199.98px) {
     .dashboard-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

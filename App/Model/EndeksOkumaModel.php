@@ -9,6 +9,27 @@ class EndeksOkumaModel extends Model
 {
     protected $table = 'endeks_okuma';
 
+    public const NORMAL_DURUM_KALIPLARI = [
+        'goturu sarfiyat',
+        'kullanilmiyor',
+        'normal devir',
+        'sayac kirli',
+        'sayac okunamiyor(kirli)',
+        'sayac okunamiyor (kirli)',
+        'sarfiyat yok',
+        'sayacin cami kirik',
+        'sayac bozuk',
+        'sayac normal',
+        'sayac patlak',
+        'sayac ters',
+        'sayac yok',
+        'ters devir',
+        'okuma kapali(ok)',
+        'okuma kapali (ok)',
+    ];
+
+    public const KIYAS_DURUM_KALIPLARI = ['evde yok'];
+
     public function __construct($table = null)
     {
         if ($table) $this->table = $table;
@@ -510,21 +531,66 @@ class EndeksOkumaModel extends Model
         return $result->toplam ?? 0;
     }
 
+    public static function okumaTuru(?string $durum): string
+    {
+        $norm = strtr((string) $durum, [
+            'İ' => 'i', 'I' => 'i', 'ı' => 'i', 'Ğ' => 'g', 'ğ' => 'g', 'Ü' => 'u', 'ü' => 'u',
+            'Ş' => 's', 'ş' => 's', 'Ö' => 'o', 'ö' => 'o', 'Ç' => 'c', 'ç' => 'c',
+        ]);
+        $norm = trim((string) preg_replace('/\s+/u', ' ', mb_strtolower($norm, 'UTF-8')));
+
+        foreach (['normal' => self::NORMAL_DURUM_KALIPLARI, 'kiyas' => self::KIYAS_DURUM_KALIPLARI] as $tur => $kaliplar) {
+            foreach ($kaliplar as $kalip) {
+                if (str_contains($norm, $kalip)) {
+                    return $tur;
+                }
+            }
+        }
+
+        return 'diger';
+    }
+
+    private function durumlariTureGoreGetir(int $firmaId, string $baslangic, string $bitis): array
+    {
+        $stmt = $this->db->prepare("SELECT DISTINCT sayac_durum FROM {$this->table}
+                WHERE firma_id = ? AND tarih BETWEEN ? AND ? AND silinme_tarihi IS NULL AND sayac_durum IS NOT NULL");
+        $stmt->execute([$firmaId, $baslangic, $bitis]);
+
+        $gruplar = ['normal' => [], 'kiyas' => [], 'diger' => []];
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $durum) {
+            $gruplar[self::okumaTuru($durum)][] = $durum;
+        }
+
+        return $gruplar;
+    }
+
+    private function durumToplamSql(string $alan, string $miktar, array $durumlar): string
+    {
+        if ($durumlar === []) {
+            return '0';
+        }
+
+        return "COALESCE(SUM(CASE WHEN {$alan} IN (" . implode(',', array_fill(0, count($durumlar), '?')) . ") THEN {$miktar} ELSE 0 END), 0)";
+    }
+
     public function getOkumaTurStats(?string $baslangic = null, ?string $bitis = null): array
     {
-        $stmt = $this->db->prepare("SELECT
-                    COALESCE(SUM(okunan_abone_sayisi), 0) AS toplam,
-                    COALESCE(SUM(CASE WHEN UPPER(TRIM(sayac_durum)) = ? THEN okunan_abone_sayisi ELSE 0 END), 0) AS kiyas
-                FROM $this->table
+        $stmt = $this->db->prepare("SELECT sayac_durum, COALESCE(SUM(okunan_abone_sayisi), 0) AS toplam
+                FROM {$this->table}
                 WHERE firma_id = ?
                 AND tarih >= ? AND tarih <= ?
-                AND silinme_tarihi IS NULL");
-        $stmt->execute(['EVDE YOK', $_SESSION['firma_id'] ?? 0, $baslangic ?? date('Y-m-01'), $bitis ?? date('Y-m-t')]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
-        $toplam = (int) round((float) ($row['toplam'] ?? 0));
-        $kiyas = (int) round((float) ($row['kiyas'] ?? 0));
+                AND silinme_tarihi IS NULL
+                GROUP BY sayac_durum");
+        $stmt->execute([$_SESSION['firma_id'] ?? 0, $baslangic ?? date('Y-m-01'), $bitis ?? date('Y-m-t')]);
 
-        return ['toplam' => $toplam, 'normal' => $toplam - $kiyas, 'kiyas' => $kiyas];
+        $sonuc = ['toplam' => 0, 'normal' => 0, 'kiyas' => 0, 'diger' => 0];
+        foreach ($stmt->fetchAll(PDO::FETCH_OBJ) as $row) {
+            $adet = (int) $row->toplam;
+            $sonuc['toplam'] += $adet;
+            $sonuc[self::okumaTuru($row->sayac_durum)] += $adet;
+        }
+
+        return $sonuc;
     }
 
     /**
@@ -545,12 +611,16 @@ class EndeksOkumaModel extends Model
         ];
 
         foreach ($periods as $idx => $period) {
+            $durumlar = $this->durumlariTureGoreGetir((int) $firmaId, $period['start'], $period['end']);
+            $normalSql = $this->durumToplamSql('t.sayac_durum', 't.okunan_abone_sayisi', $durumlar['normal']);
+            $kiyasSql = $this->durumToplamSql('t.sayac_durum', 't.okunan_abone_sayisi', $durumlar['kiyas']);
             $sql = "SELECT t.personel_id, t.ekip_kodu_id, 
                         p.adi_soyadi as personel_adi,
                         def.tur_adi as ekip_adi,
                         def.ekip_bolge as bolge,
                         SUM(t.okunan_abone_sayisi) as toplam,
-                        SUM(CASE WHEN UPPER(TRIM(t.sayac_durum)) = ? THEN t.okunan_abone_sayisi ELSE 0 END) as kiyas,
+                        {$normalSql} as normal,
+                        {$kiyasSql} as kiyas,
                         COUNT(DISTINCT t.tarih) as gun_sayisi
                     FROM {$this->table} t
                     LEFT JOIN personel p ON t.personel_id = p.id
@@ -559,22 +629,24 @@ class EndeksOkumaModel extends Model
                     GROUP BY t.personel_id, t.ekip_kodu_id, p.adi_soyadi, def.tur_adi, def.ekip_bolge";
 
             $stmt = $this->db->prepare($sql);
-            $stmt->execute(['EVDE YOK', $firmaId, $period['start'], $period['end']]);
+            $stmt->execute([...$durumlar['normal'], ...$durumlar['kiyas'], $firmaId, $period['start'], $period['end']]);
             $rows = $stmt->fetchAll(PDO::FETCH_OBJ);
 
             $periodLabel = $period['label'];
 
             foreach ($rows as $row) {
+                $diger = (int) $row->toplam - (int) $row->normal - (int) $row->kiyas;
                 // Bölge bazlı
                 $bolge = $row->bolge ?: 'TANIMSIZ';
                 if (!isset($result['bolge'][$bolge])) {
                     $result['bolge'][$bolge] = ['periods' => [], 'personeller' => []];
                 }
                 if (!isset($result['bolge'][$bolge]['periods'][$periodLabel])) {
-                    $result['bolge'][$bolge]['periods'][$periodLabel] = ['toplam' => 0, 'kiyas' => 0, 'personel_sayisi' => 0, 'gun_sayisi' => 0];
+                    $result['bolge'][$bolge]['periods'][$periodLabel] = ['toplam' => 0, 'kiyas' => 0, 'diger' => 0, 'personel_sayisi' => 0, 'gun_sayisi' => 0];
                 }
                 $result['bolge'][$bolge]['periods'][$periodLabel]['toplam'] += (int) $row->toplam;
                 $result['bolge'][$bolge]['periods'][$periodLabel]['kiyas'] += (int) $row->kiyas;
+                $result['bolge'][$bolge]['periods'][$periodLabel]['diger'] += $diger;
                 $result['bolge'][$bolge]['periods'][$periodLabel]['personel_sayisi']++;
                 $result['bolge'][$bolge]['periods'][$periodLabel]['gun_sayisi'] = max(
                     $result['bolge'][$bolge]['periods'][$periodLabel]['gun_sayisi'],
@@ -593,6 +665,7 @@ class EndeksOkumaModel extends Model
                 $result['bolge'][$bolge]['personeller'][$pKey]['periods'][$periodLabel] = [
                     'toplam' => (int) $row->toplam,
                     'kiyas' => (int) $row->kiyas,
+                    'diger' => $diger,
                     'gun_sayisi' => (int) $row->gun_sayisi
                 ];
 
@@ -608,6 +681,7 @@ class EndeksOkumaModel extends Model
                 $result['personel'][$pKey]['periods'][$periodLabel] = [
                     'toplam' => (int) $row->toplam,
                     'kiyas' => (int) $row->kiyas,
+                    'diger' => $diger,
                     'gun_sayisi' => (int) $row->gun_sayisi
                 ];
             }
@@ -627,6 +701,7 @@ class EndeksOkumaModel extends Model
         $result['status_distribution'] = array_map(static function ($row) {
             return [
                 'durum' => (string) $row->durum,
+                'tur' => self::okumaTuru($row->durum),
                 'kayit_sayisi' => (int) $row->kayit_sayisi,
                 'toplam' => (int) $row->toplam
             ];

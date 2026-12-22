@@ -196,10 +196,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $ihbarModel = new \App\Model\IhbarModel();
                     $dailyWorkStats = $puantajModel->getDailyStats();
                     $monthlyWorkStats = $puantajModel->getMonthlyStats();
-                    $dailyReadingTotal = $endeksModel->getDailyStats();
-                    $monthlyReadingTotal = $endeksModel->getMonthlyStats();
                     $dailyReadingTur = $endeksModel->getOkumaTurStats(date('Y-m-d'), date('Y-m-d'));
                     $monthlyReadingTur = $endeksModel->getOkumaTurStats();
+                    $dailyReadingTotal = $dailyReadingTur['toplam'];
+                    $monthlyReadingTotal = $monthlyReadingTur['toplam'];
                     $sayacDailyStats = $sayacService->getDailyStats();
                     $sayacMonthlyStats = $sayacService->getMonthlyStats();
                     $kacakDailyTotal = $puantajModel->getKacakDailyStats();
@@ -503,7 +503,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $donemKeys[] = 'illegal';
                 }
                 if ($donemKeys === []) { http_response_code(403); echo safeJsonEncode(['status' => 'error', 'message' => 'Bu veriyi görüntüleme yetkiniz bulunmamaktadır.']); exit; }
-                echo safeJsonEncode(['status' => 'success', 'data' => (new \App\Model\MobileDashboardModel())->contractProgress($donemKeys)]);
+                $donemCacheKey = 'operasyon_donem_' . md5(implode(',', $donemKeys));
+                $donemCacheDir = dirname(__DIR__, 2) . '/cache/dashboard';
+                $donemCacheMtime = (int) @filemtime("$donemCacheDir/data_{$firmaId}_{$donemCacheKey}.json");
+                $opsCacheMtime = (int) @filemtime("$donemCacheDir/data_{$firmaId}_operational_stats.json");
+                $donemData = $opsCacheMtime > 0 && $donemCacheMtime > $opsCacheMtime ? $getDataCache($donemCacheKey) : null;
+                if (!is_array($donemData)) {
+                    $donemData = (new \App\Model\MobileDashboardModel())->contractProgress($donemKeys);
+                    $setDataCache($donemCacheKey, $donemData);
+                }
+                echo safeJsonEncode(['status' => 'success', 'data' => $donemData]);
                 break;
 
             case 'get-dashboard-operational-stats':

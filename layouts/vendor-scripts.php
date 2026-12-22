@@ -7,18 +7,15 @@ use App\Helper\Helper;
 $page = $_GET['p'] ?? 'home';
 
 ?>
-<script src="<?= in_array($page, ['bordro/list', 'gelir-gider/list'], true) ? 'assets/libs/jquery-validation/jquery.validate.min.js' : 'https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.js' ?>"></script>
+<script src="<?= in_array($page, ['home', 'bordro/list', 'gelir-gider/list'], true) ? 'assets/libs/jquery-validation/jquery.validate.min.js' : 'https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.js' ?>"></script>
 <script src="assets/libs/imask/imask.min.js"></script>
 <script src="<?php echo Helper::assetVersion('assets/js/session-guard.js'); ?>"></script>
 
 <!-- Sayfalara Özel Scriptler -->
 <!--***************************************-->
 
-<?php if ($page == 'home' || $page == 'cari/dashboard' || $page == 'demirbas/list' || $page == 'demirbas/sayac-deposu' || $page == 'demirbas/aparat-deposu' || $page == 'demirbas/servis' || $page == 'demirbas/zimmet' || $page == 'personel/performans-raporu' || $page == 'arac-takip/arac-performans' || $page == 'puantaj/defter-bazli-rapor' || $page == 'puantaj/veri-yukleme') { ?>
+<?php if ($page == 'cari/dashboard' || $page == 'demirbas/list' || $page == 'demirbas/sayac-deposu' || $page == 'demirbas/aparat-deposu' || $page == 'demirbas/servis' || $page == 'demirbas/zimmet' || $page == 'personel/performans-raporu' || $page == 'arac-takip/arac-performans' || $page == 'puantaj/defter-bazli-rapor' || $page == 'puantaj/veri-yukleme') { ?>
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-    <?php if ($page == 'home') { ?>
-        <script src="assets/js/pages/allchart.js"></script>
-    <?php } ?>
 <?php } ?>
 
 <?php if ($page == 'ihbar/list' || $page == 'kacak/list' || $page == 'puantaj/personel-is-raporu' || $page == 'cari/dashboard' || $page == 'ik-ise-alim/dashboard' || $page == 'aparat-takip/dashboard' || $page == 'maliyet-raporu/list' || $page == 'talepler/list') { ?>
@@ -202,7 +199,7 @@ if ($page == "hakedisler/hakedis-detay") {
 
 <!-- Required Vendor Scripts -->
 <script src="assets/libs/moment/min/moment-with-locales.min.js"></script>
-<script src="<?= in_array($page, ['bordro/list', 'gelir-gider/list'], true) ? 'assets/libs/sweetalert2/sweetalert2.all.min.js' : 'https://cdn.jsdelivr.net/npm/sweetalert2@11' ?>"></script>
+<script src="<?= in_array($page, ['home', 'bordro/list', 'gelir-gider/list'], true) ? 'assets/libs/sweetalert2/sweetalert2.all.min.js' : 'https://cdn.jsdelivr.net/npm/sweetalert2@11' ?>"></script>
 
 <!-- Bootstrap Bundle JS -->
 <script src="assets/libs/bootstrap/js/bootstrap.bundle.min.js"></script>

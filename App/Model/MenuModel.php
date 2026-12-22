@@ -21,7 +21,11 @@ class MenuModel extends Model
 
     private int $ownerId; // Mevcut kiracının (owner) ID'si
     private string $ownerSpecificCacheDir; // Kiracıya özel cache alt dizini
-    private ?bool $hasExplicitMenuPermission = null;
+    private static ?bool $hasExplicitMenuPermission = null;
+    private static ?array $menusByLinkCache = null;
+    private static array $userRoleIdsCache = [];
+    private static array $superAdminCache = [];
+    private static array $accessibleMenuIdsCache = [];
 
     public function __construct()
     {
@@ -160,8 +164,8 @@ class MenuModel extends Model
      */
     private function hasExplicitMenuPermissionColumn(): bool
     {
-        if ($this->hasExplicitMenuPermission !== null) {
-            return $this->hasExplicitMenuPermission;
+        if (self::$hasExplicitMenuPermission !== null) {
+            return self::$hasExplicitMenuPermission;
         }
 
         $stmt = $this->db->prepare(
@@ -169,9 +173,9 @@ class MenuModel extends Model
              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?"
         );
         $stmt->execute([$this->table, 'permission_id']);
-        $this->hasExplicitMenuPermission = (int) $stmt->fetchColumn() > 0;
+        self::$hasExplicitMenuPermission = (int) $stmt->fetchColumn() > 0;
 
-        return $this->hasExplicitMenuPermission;
+        return self::$hasExplicitMenuPermission;
     }
 
     /**
@@ -419,10 +423,12 @@ class MenuModel extends Model
      */
     public function userCanAccessMenuLink(int $userId, string $menuLink): bool
     {
-        $menu = $this->getMenuByLink($menuLink);
+        $menu = $this->menusByLink()[$menuLink] ?? $this->getMenuByLink($menuLink);
 
-        $users = new UserModel();
-        $roleIds = $users->getUserRoleID($userId);
+        if (!array_key_exists($userId, self::$userRoleIdsCache)) {
+            self::$userRoleIdsCache[$userId] = (new UserModel())->getUserRoleID($userId);
+        }
+        $roleIds = self::$userRoleIdsCache[$userId];
 
         if (empty($roleIds)) {
             return false;
@@ -467,30 +473,58 @@ class MenuModel extends Model
             return false;
         }
 
-                $placeholders = implode(',', array_fill(0, count($roleIdArray), '?'));
-                $permissionMatch = $this->permissionMenuMatchSql();
+        return isset($this->accessibleMenuIds(array_values($roleIdArray))[(int) $menu->id]);
+    }
 
-                $sql = "SELECT COUNT(*)
-                        FROM {$this->table} m
-                        WHERE m.id = ?
-                          AND m.is_active = 1
-                          AND EXISTS (
-                                SELECT 1
-                                FROM permissions p
-                                INNER JOIN user_role_permissions urp ON urp.permission_id = p.id
-                                WHERE urp.role_id IN ({$placeholders})
-                                  AND p.is_active = 1
-                                  AND {$permissionMatch}
-                          )";
+    private function menusByLink(): array
+    {
+        if (self::$menusByLinkCache === null) {
+            self::$menusByLinkCache = [];
+            $stmt = $this->db->prepare("SELECT id, menu_link FROM {$this->table} WHERE menu_link IS NOT NULL AND menu_link <> '' ORDER BY id");
+            $stmt->execute();
+            foreach ($stmt->fetchAll(PDO::FETCH_OBJ) ?: [] as $menu) {
+                self::$menusByLinkCache[$menu->menu_link] ??= $menu;
+            }
+        }
+        return self::$menusByLinkCache;
+    }
 
-                $stmt = $this->db->prepare($sql);
-                $params = array_merge([(int) $menu->id], array_values($roleIdArray));
-                $stmt->execute($params);
+    private function accessibleMenuIds(array $roleIds): array
+    {
+        $cacheKey = implode(',', $roleIds);
+        if (isset(self::$accessibleMenuIdsCache[$cacheKey])) {
+            return self::$accessibleMenuIdsCache[$cacheKey];
+        }
 
-                return (int) $stmt->fetchColumn() > 0;
+        $placeholders = implode(',', array_fill(0, count($roleIds), '?'));
+        $permissionMatch = $this->permissionMenuMatchSql();
+        $stmt = $this->db->prepare(
+            "SELECT m.id
+             FROM {$this->table} m
+             WHERE m.is_active = 1
+               AND EXISTS (
+                     SELECT 1
+                     FROM permissions p
+                     INNER JOIN user_role_permissions urp ON urp.permission_id = p.id
+                     WHERE urp.role_id IN ({$placeholders})
+                       AND p.is_active = 1
+                       AND {$permissionMatch}
+               )"
+        );
+        $stmt->execute($roleIds);
+
+        return self::$accessibleMenuIdsCache[$cacheKey] = array_fill_keys(
+            array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []),
+            true
+        );
     }
 
     private function isUserSuperAdmin(int $userId): bool
+    {
+        return self::$superAdminCache[$userId] ??= $this->querySuperAdmin($userId);
+    }
+
+    private function querySuperAdmin(int $userId): bool
     {
         $stmt = $this->db->prepare("SELECT role, roles FROM users WHERE id = ? LIMIT 1");
         $stmt->execute([$userId]);

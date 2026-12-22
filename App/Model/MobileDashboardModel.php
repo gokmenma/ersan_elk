@@ -470,7 +470,7 @@ class MobileDashboardModel
             if ($baslangic <= $today) {
                 if (array_intersect($keys, ['reading', 'reading_kiyas'])) {
                     $okuma = (new EndeksOkumaModel())->getOkumaTurStats($baslangic, $today);
-                    $guncel['reading'] = $okuma['normal'];
+                    $guncel['reading'] = $okuma['toplam'] - $okuma['kiyas'];
                     $guncel['reading_kiyas'] = $okuma['kiyas'];
                 }
                 if (array_intersect($keys, ['sealing', 'cut_open'])) {

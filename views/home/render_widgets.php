@@ -240,7 +240,7 @@ function homeBekleyenTalepSayisi(int $firmaId): int {
 
 function homeOperationalStatsCache(int $firmaId): ?array {
     $cachePath = dirname(__DIR__, 2) . "/cache/dashboard/data_{$firmaId}_operational_stats.json";
-    if ($firmaId <= 0 || !is_file($cachePath) || (time() - (int) @filemtime($cachePath)) >= 300) {
+    if ($firmaId <= 0 || !is_file($cachePath) || date('Y-m-d', (int) @filemtime($cachePath)) !== date('Y-m-d')) {
         return null;
     }
     $data = json_decode((string) @file_get_contents($cachePath), true);

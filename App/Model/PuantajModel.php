@@ -889,15 +889,12 @@ class PuantajModel extends Model
                 FROM $this->table t
                 LEFT JOIN tanimlamalar tn ON t.is_emri_sonucu_id = tn.id
                 WHERE (tn.grup = 'is_turu' OR t.is_emri_tipi IS NOT NULL)
-                    AND YEAR(t.tarih) = ? 
+                    AND t.tarih >= ? AND t.tarih < ?
                     AND t.firma_id = ? 
                     AND t.silinme_tarihi IS NULL";
 
-        $params = [$year, $firmaId];
-        if ($month) {
-            $sql .= " AND MONTH(t.tarih) = ?";
-            $params[] = $month;
-        }
+        [$baslangic, $bitis] = $this->donemAraligi((int) $year, (int) $month);
+        $params = [$baslangic, $bitis, $firmaId];
 
         $sql .= " GROUP BY MONTH(t.tarih), COALESCE(tn.tur_adi, t.is_emri_tipi)
                 ORDER BY MONTH(t.tarih) ASC";
@@ -917,15 +914,12 @@ class PuantajModel extends Model
                 FROM $this->table t
                 LEFT JOIN tanimlamalar tn ON t.is_emri_sonucu_id = tn.id
                 WHERE (tn.grup = 'is_turu' OR t.is_emri_sonucu IS NOT NULL)
-                    AND YEAR(t.tarih) = ? 
+                    AND t.tarih >= ? AND t.tarih < ?
                     AND t.firma_id = ? 
                     AND t.silinme_tarihi IS NULL";
 
-        $params = [$year, $firmaId];
-        if ($month) {
-            $sql .= " AND MONTH(t.tarih) = ?";
-            $params[] = $month;
-        }
+        [$baslangic, $bitis] = $this->donemAraligi((int) $year, (int) $month);
+        $params = [$baslangic, $bitis, $firmaId];
 
         $sql .= " GROUP BY MONTH(t.tarih), COALESCE(tn.is_emri_sonucu, t.is_emri_sonucu)
                 ORDER BY MONTH(t.tarih) ASC";
@@ -933,6 +927,13 @@ class PuantajModel extends Model
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_OBJ);
+    }
+
+    private function donemAraligi(int $yil, int $ay): array
+    {
+        $baslangic = (new \DateTimeImmutable())->setDate($yil, $ay ?: 1, 1);
+
+        return [$baslangic->format('Y-m-d'), $baslangic->modify($ay ? '+1 month' : '+1 year')->format('Y-m-d')];
     }
 
     public function getDailyStats()

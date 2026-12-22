@@ -2193,30 +2193,12 @@ $activeTab = $_GET['tab'] ?? 'okuma';
                 .replace(/ş/g, 's')
                 .replace(/ö/g, 'o')
                 .replace(/ç/g, 'c')
+                .replace(/\s+/g, ' ')
                 .trim();
             
-            var noPatterns = [
-                'goturu sarfiyat',
-                'kullanilmiyor',
-                'normal devir',
-                'sayac kirli',
-                'sayac okunamiyor(kirli)',
-                'sayac okunamiyor (kirli)',
-                'sarfiyat yok',
-                'sayacin cami kirik',
-                'sayac bozuk',
-                'sayac normal',
-                'sayac patlak',
-                'sayac ters',
-                'sayac yok',
-                'ters devir',
-                'okuma kapali(ok)',
-                'okuma kapali (ok)'
-            ];
+            var noPatterns = <?php echo json_encode(EndeksOkumaModel::NORMAL_DURUM_KALIPLARI); ?>;
             
-            var koPatterns = [
-                'evde yok'
-            ];
+            var koPatterns = <?php echo json_encode(EndeksOkumaModel::KIYAS_DURUM_KALIPLARI); ?>;
             
             for (var i = 0; i < noPatterns.length; i++) {
                 if (norm === noPatterns[i] || norm.indexOf(noPatterns[i]) !== -1) {

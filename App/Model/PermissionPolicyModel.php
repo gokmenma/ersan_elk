@@ -6,12 +6,14 @@ use PDO;
 
 class PermissionPolicyModel extends Model
 {
-    private ?bool $ready = null;
+    private static ?bool $ready = null;
+    private static array $columnCache = [];
+    private static array $resolveCache = [];
 
     public function isReady(): bool
     {
-        if ($this->ready !== null) {
-            return $this->ready;
+        if (self::$ready !== null) {
+            return self::$ready;
         }
 
         $stmt = $this->db->prepare(
@@ -19,7 +21,7 @@ class PermissionPolicyModel extends Model
              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?"
         );
         $stmt->execute(['permission_policies']);
-        return $this->ready = (int) $stmt->fetchColumn() > 0;
+        return self::$ready = (int) $stmt->fetchColumn() > 0;
     }
 
     public function resolve(string $scope, string $resource, string $action = '', string $httpMethod = '*'): ?object
@@ -32,6 +34,11 @@ class PermissionPolicyModel extends Model
         $resource = trim($resource, '/');
         $action = trim($action);
         $httpMethod = strtoupper(trim($httpMethod)) ?: '*';
+
+        $cacheKey = implode('|', [$scope, $resource, $action, $httpMethod]);
+        if (array_key_exists($cacheKey, self::$resolveCache)) {
+            return self::$resolveCache[$cacheKey];
+        }
 
         $permissionKeySelect = $this->hasPermissionKeyColumn()
             ? "COALESCE(NULLIF(p.permission_key, ''), p.auth_name)"
@@ -56,26 +63,31 @@ class PermissionPolicyModel extends Model
         $stmt->execute([$scope, $resource, $action, $httpMethod, $action, $httpMethod]);
         $policy = $stmt->fetch(PDO::FETCH_OBJ);
 
-        return $policy ?: null;
+        return self::$resolveCache[$cacheKey] = $policy ?: null;
     }
 
     private function hasPermissionKeyColumn(): bool
     {
-        $stmt = $this->db->prepare(
-            "SELECT COUNT(*) FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?"
-        );
-        $stmt->execute(['permissions', 'permission_key']);
-        return (int) $stmt->fetchColumn() > 0;
+        return $this->hasColumn('permissions', 'permission_key');
     }
 
     private function hasAccessModeColumn(): bool
     {
+        return $this->hasColumn('permission_policies', 'access_mode');
+    }
+
+    private function hasColumn(string $table, string $column): bool
+    {
+        $key = $table . '.' . $column;
+        if (isset(self::$columnCache[$key])) {
+            return self::$columnCache[$key];
+        }
+
         $stmt = $this->db->prepare(
             "SELECT COUNT(*) FROM information_schema.COLUMNS
              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?"
         );
-        $stmt->execute(['permission_policies', 'access_mode']);
-        return (int) $stmt->fetchColumn() > 0;
+        $stmt->execute([$table, $column]);
+        return self::$columnCache[$key] = (int) $stmt->fetchColumn() > 0;
     }
 }

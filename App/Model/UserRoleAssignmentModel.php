@@ -7,7 +7,7 @@ use PDO;
 class UserRoleAssignmentModel extends Model
 {
     protected $table = 'user_role_assignments';
-    private ?bool $ready = null;
+    private static ?bool $ready = null;
 
     public function __construct()
     {
@@ -16,15 +16,15 @@ class UserRoleAssignmentModel extends Model
 
     public function isReady(): bool
     {
-        if ($this->ready !== null) {
-            return $this->ready;
+        if (self::$ready !== null) {
+            return self::$ready;
         }
         $stmt = $this->db->prepare(
             "SELECT COUNT(*) FROM information_schema.TABLES
              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?"
         );
         $stmt->execute([$this->table]);
-        return $this->ready = (int) $stmt->fetchColumn() > 0;
+        return self::$ready = (int) $stmt->fetchColumn() > 0;
     }
 
     public function activeRoleIdsForUser(int $userId, bool $legacyFallback = true): array

@@ -142,9 +142,12 @@ final class BordroMuhasebeExcelKarsilastirmaService
             $normalGun=(int)($matrah['normal_gun']??$ozet['fiili_gun']??0);
             $ucretliIzinGun=(int)($matrah['ucretli_izin_gunu']??$hesap['ucretliIzinGunu']??0);
             $genelTatilGun=(int)($matrah['genel_tatil_gunu']??0);
-            // Eski snapshotlarda hafta tatili ayrı saklanmamış olabilir. Parasal sonuçlara
-            // dokunmadan, kayıtlı toplamın normal/ücretli izin/genel tatil bakiyesi kullanılır.
-            $haftaTatiliGun=(int)($matrah['hafta_tatili_gunu']??max(0,$toplamGun-$normalGun-$ucretliIzinGun-$genelTatilGun));
+            $haftaTatiliGun=(int)($matrah['hafta_tatili_gunu']??0);
+            if((int)($matrah['gun_dagilimi_surumu']??0)<2){
+                $dagilim=$model->getResmiGunDagilimi((int)$p->personel_id,(string)$donem->baslangic_tarihi,(string)$donem->bitis_tarihi,$p->ise_giris_tarihi??null,$p->isten_cikis_tarihi??null,$toplamGun,$ucretliIzinGun,$genelTatilGun);
+                $normalGun=$dagilim['normal_gun'];
+                $haftaTatiliGun=$dagilim['hafta_tatili_gunu'];
+            }
             $m=static fn($v)=>(int)round((float)$v*100);$key='b'.(int)$p->id;
             $rows[$key]=['personel'=>(string)$p->adi_soyadi,'tc'=>preg_replace('/\D+/','',(string)($p->tc_kimlik_no??'')),'normalize_ad'=>$this->normalizeAd((string)$p->adi_soyadi),'bordro_id'=>(int)$p->id,
                 'alanlar'=>['toplam_gun'=>$toplamGun,'fiili_gun'=>(int)$ozet['fiili_gun'],'normal_gun'=>$normalGun,

@@ -133,6 +133,18 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
             exit;
         }
+        if (str_starts_with($action, 'odeme-belge-')) {
+            try {
+                require __DIR__ . '/partials/odeme-belge-api.php';
+            } catch (\DomainException $e) {
+                echo json_encode(['status' => 'error', 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+            } catch (\Throwable $e) {
+                error_log('Bordro ödeme belgesi: ' . $e->getMessage());
+                http_response_code(500);
+                echo json_encode(['status' => 'error', 'message' => 'Belge işlemi tamamlanamadı.'], JSON_UNESCAPED_UNICODE);
+            }
+            exit;
+        }
         switch ($action) {
 
             // Toplu Kümülatif Matrah Düzeltme Betiği (2026 Ocak-Mayıs)

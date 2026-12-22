@@ -196,7 +196,7 @@ html[data-theme-preset="macos-light"] body:not(#_) .summary-kpi-label { font-siz
 html[data-theme-preset="macos-light"] body:not(#_) .summary-kpi-value { font-size: 28px !important; font-weight: 600 !important; letter-spacing: -0.028em !important; color: var(--mac-label) !important; }
 html[data-theme-preset="macos-light"] body:not(#_) .summary-kpi-subtext { color: var(--mac-label-2) !important; }
 html[data-theme-preset="macos-light"] body:not(#_) .summary-kpi-icon { border-radius: 12px !important; }
-html[data-theme-preset="macos-light"] body:not(#_) .summary-kpi-card:not(:has(> .card-header)) > .card-body > div:last-child:not(:first-child) { border-top-color: var(--mac-hairline) !important; }
+html[data-theme-preset="macos-light"] body:not(#_) .summary-kpi-card > .card-body:not(.card-header ~ *) > div:last-child:not(:first-child) { border-top-color: var(--mac-hairline) !important; }
 html[data-theme-preset="macos-light"] body:not(#_) .summary-pill-btn { border-radius: 980px !important; background: rgba(0, 0, 0, 0.05) !important; border: 0 !important; color: var(--mac-label) !important; }
 html[data-theme-preset="macos-light"] body:not(#_) .summary-pill-btn.active { background: var(--mac-accent) !important; color: #ffffff !important; }
 

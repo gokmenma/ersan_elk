@@ -6004,6 +6004,48 @@ class BordroPersonelModel extends Model
         return $toplamGun;
     }
 
+    public function getHaftaTatiliGunSayisi(int $personelId, string $donemBaslangic, string $donemBitis, ?string $iseGiris = null, ?string $istenCikis = null): int
+    {
+        $aktifGunler = $this->getCalismaGecmisiAktifTarihleri($personelId, $donemBaslangic, $donemBitis)
+            ?? $this->birlesikTarihAraligiGunleri(
+                [['ise_giris_tarihi' => $iseGiris, 'isten_cikis_tarihi' => $istenCikis]],
+                $donemBaslangic,
+                $donemBitis
+            );
+        $haftaTatilleri = array_fill_keys($this->getOzelCalismaTarihleri($personelId, $donemBaslangic, $donemBitis, 'hafta_tatili_calismasi'), true);
+        $digerKayitlar = [];
+
+        foreach ($this->getIzinlerRows($personelId, $donemBaslangic, $donemBitis) as $izin) {
+            if ($izin->onay_durumu !== 'Onaylandı' || $izin->grup !== 'izin_turu') {
+                continue;
+            }
+            $bitis = strtotime(min($donemBitis, (string) $izin->bitis_tarihi));
+            for ($gun = strtotime(max($donemBaslangic, (string) $izin->baslangic_tarihi)); $gun <= $bitis; $gun = strtotime('+1 day', $gun)) {
+                if ($izin->kisa_kod === 'HT') {
+                    $haftaTatilleri[date('Y-m-d', $gun)] = true;
+                } else {
+                    $digerKayitlar[date('Y-m-d', $gun)] = true;
+                }
+            }
+        }
+
+        foreach (array_keys($aktifGunler) as $tarih) {
+            if (date('w', strtotime($tarih)) === '0' && !isset($digerKayitlar[$tarih])) {
+                $haftaTatilleri[$tarih] = true;
+            }
+        }
+
+        return count(array_intersect_key($haftaTatilleri, $aktifGunler));
+    }
+
+    public function getResmiGunDagilimi(int $personelId, string $donemBaslangic, string $donemBitis, ?string $iseGiris, ?string $istenCikis, int $toplamGun, int $ucretliIzinGunu, int $genelTatilGunu): array
+    {
+        $kalan = max(0, $toplamGun - $ucretliIzinGunu - $genelTatilGunu);
+        $haftaTatili = min($kalan, $this->getHaftaTatiliGunSayisi($personelId, $donemBaslangic, $donemBitis, $iseGiris, $istenCikis));
+
+        return ['normal_gun' => $kalan - $haftaTatili, 'hafta_tatili_gunu' => $haftaTatili];
+    }
+
     /**
      * resmi_tatil_calismasi veya hafta_tatili_calismasi flag'ine göre puantaj günü sayar
      */
@@ -6743,6 +6785,17 @@ class BordroPersonelModel extends Model
             // Eğer fazlaysa (manuel giriş hatası vb) normal günden düşelim
             $normGun = max(0, $normGun - ($mevcutToplam - $maasHesapGunu));
         }
+
+        $resmiGunDagilimi = $this->getResmiGunDagilimi(
+            (int) $kayit->personel_id,
+            (string) $kayit->baslangic_tarihi,
+            (string) $kayit->bitis_tarihi,
+            $kayit->ise_giris_tarihi ?? null,
+            $kayit->isten_cikis_tarihi ?? null,
+            (int) $maasHesapGunu,
+            (int) $ucretliIzinGunu,
+            (int) $genelTatilGunu
+        );
 
         $parcaliSabitMaas = null;
         if ($karisikMaasOzeti === null && !$isPrimUsulu && count($gecmisKayitlar) > 1) {
@@ -8317,9 +8370,9 @@ class BordroPersonelModel extends Model
                 'asgari_ucret_net' => $isNetMaas || $isPrimUsulu ? ($asgariUcretNet ?? 0) : 0, 'fazla_mesai_tutar' => round($toplamMesaiTutar, 2)
             ],
             'matrahlar' => [
-                'brut_maas' => round($brutMaas, 2), 'nominal_maas' => round($nominalBrutMaas, 2), 'ssk_gunu' => $maasHesapGunu, 'normal_gun' => $normGun,
+                'brut_maas' => round($brutMaas, 2), 'nominal_maas' => round($nominalBrutMaas, 2), 'ssk_gunu' => $maasHesapGunu, 'normal_gun' => $resmiGunDagilimi['normal_gun'],
                 'rapor_gunu' => $raporGunu, 'ucretli_izin_gunu' => $ucretliIzinGunu,
-                'hafta_tatili_gunu' => $haftaTatiliGunu, 'genel_tatil_gunu' => $genelTatilGunu,
+                'hafta_tatili_gunu' => $resmiGunDagilimi['hafta_tatili_gunu'], 'genel_tatil_gunu' => $genelTatilGunu, 'gun_dagilimi_surumu' => 2,
                 'ucretsiz_izin_gunu' => $ucretsizIzinGunu, 'ucretsiz_izin_dusumu' => round($ucretsizIzinDusumu, 2),
                 'maas_hesap_gunu' => $maasHesapGunu, 'fiili_calisma_gunu' => $fiiliCalismaGunu, 'calisan_brut_maas' => round($calisanBrutMaas, 2),
                 'rtc_gun' => $rtcGunHesap, 'htc_gun' => $htcGunHesap,

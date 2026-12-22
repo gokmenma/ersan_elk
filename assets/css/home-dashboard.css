@@ -475,7 +475,7 @@
                 #widget-endeks-karsilastirma .endeks-cell-meta { margin-top:4px; color:#94a3b8; font-size:9px; line-height:1; }
                 #widget-endeks-karsilastirma .endeks-absolute-diff { display:block; margin-top:4px; color:#8994a6; font-size:9px; font-weight:600; }
                 #widget-endeks-karsilastirma .endeks-summary-strip { border-bottom:1px solid #eef1f6; background:#fff; }
-                #widget-endeks-karsilastirma .endeks-equation { grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); align-items:stretch; gap:10px; }
+                #widget-endeks-karsilastirma .endeks-equation { grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); align-items:stretch; gap:10px; }
                 #widget-endeks-karsilastirma .endeks-equation-op { align-self:center; color:#94a3b8; font-size:22px; font-weight:700; }
                 #widget-endeks-karsilastirma .endeks-split { margin-top:4px; color:#64748b; font-size:10px; font-weight:500; line-height:1.2; white-space:nowrap; }
                 #widget-endeks-karsilastirma .endeks-split b { color:#4f46e5; font-weight:700; }

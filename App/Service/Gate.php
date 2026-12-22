@@ -225,21 +225,29 @@ class Gate
         }
         self::$loggedSuperAdminPolicies[$policyId] = true;
 
-        try {
-            (new SystemLogModel())->logAction(
-                $userId,
-                'Superadmin Yetki Geçişi',
-                sprintf(
-                    'Politika #%d üzerinden erişim: %s %s%s',
-                    $policyId,
-                    (string) ($policy->scope ?? ''),
-                    (string) ($policy->resource ?? ''),
-                    empty($policy->action) ? '' : ' / ' . (string) $policy->action
-                ),
-                SystemLogModel::LEVEL_CRITICAL
-            );
-        } catch (\Throwable $e) {
-            error_log('Superadmin politika geçişi loglanamadı: ' . $e->getMessage());
+        $log = static function () use ($userId, $policy, $policyId): void {
+            try {
+                (new SystemLogModel())->logAction(
+                    $userId,
+                    'Superadmin Yetki Geçişi',
+                    sprintf(
+                        'Politika #%d üzerinden erişim: %s %s%s',
+                        $policyId,
+                        (string) ($policy->scope ?? ''),
+                        (string) ($policy->resource ?? ''),
+                        empty($policy->action) ? '' : ' / ' . (string) $policy->action
+                    ),
+                    SystemLogModel::LEVEL_CRITICAL
+                );
+            } catch (\Throwable $e) {
+                error_log('Superadmin politika geçişi loglanamadı: ' . $e->getMessage());
+            }
+        };
+
+        if (($policy->access_mode ?? 'write') === 'read') {
+            \App\Helper\AfterResponse::run($log);
+        } else {
+            $log();
         }
     }
 

@@ -1,6 +1,27 @@
 # Active Context
 
 
+## Ana Sayfa — Sunucuda Yavaş Açılış (2026-12-22)
+- Yetki kontrolü menü bağlantısı başına ayrı sorgu atıyordu; `MenuModel`, `PermissionPolicyModel`, `UserRoleAssignmentModel` istek içi önbellek kullanır. Sayfa sorgusu 312 → 46 ve 442 → 54 (iki kullanıcı); 2.052 yetki kontrolü eskiyle aynı.
+- Operasyon sayıları sayfa çiziminde hesaplanmaz: aynı günün önbelleği varsa gösterilir, yoksa "…" basılıp `batch-load-all` yanıtıyla dolar. `get-operasyon-donem` 300 sn önbelleklidir.
+- `App\Helper\AfterResponse::run()`: sayfa görüntüleme ve okuma türü süper admin geçiş logu yanıt gönderildikten sonra yazılır.
+- `datatable-filters.css`, `ersan.css`, `macos-light.css` içindeki pahalı `:has()` seçicileri eşdeğer ucuz seçicilerle değişti (7 sayfa × 3 temada hesaplanmış stiller karşılaştırıldı).
+- SQL: `sql/2026_12_22_ana_sayfa_performans_indeksleri.sql` (yerelde uygulandı, canlıda çalıştırılmalı). 528 bin satırlık denemede endeks özeti 1.602 → 74 ms, karşılaştırma 1.911 → 286 ms, iş toplamı 513 → 26 ms.
+
+
+## Bordro — HTÇ Olan Personelde Hafta Tatili Gününün Eksik Çıkması (2026-12-22)
+- Belirti: muhasebe Excel karşılaştırmasında bazı personelde Hafta Tatili 1, Normal Gün 28-29 görünüyordu. Neden: `hesaplaMaas()` ayda bir HT/HTÇ kaydı varsa yalnız kayıtları sayıp diğer pazarları atlıyordu.
+- Çözüm: `BordroPersonelModel::getResmiGunDagilimi()` pazarlar ile HT/HTÇ kayıtlarını tarih bazında birleştirir; hesap, karşılaştırma ve pusula aynı yöntemi kullanır. Snapshot `gun_dagilimi_surumu = 2` ile işaretlenir; işaretsiz kapalı dönemlerde karşılaştırma dağılımı puantajdan türetir, kayıtlı bordro değişmez.
+- Ekim 2026 (86 personel) eski/yeni kodla geri alınan işlemde hesaplandı: net ve banka tutarları aynı. Kasım 2026'da muhasebe 1 Kasım pazarını saymadığı için kalan -1 farkları muhasebe kaynaklıdır.
+
+
+## Bordro — Dönem Ödeme Belgeleri (2026-12-22)
+- Dönem İşlemleri menüsüne "Ödeme Belgeleri" eklendi: kapatılmış döneme banka dekontu / banka listesi / diğer belge yüklenir (çoklu dosya; PDF, JPG, PNG, XLSX, XLS, CSV, TXT; dosya başına 15 MB). Açık dönemde yükleme sunucuda reddedilir, mevcut belgeler görülebilir ve silinebilir.
+- Dosyalar şifreli olarak `uploads/bordro-odeme-belgeleri/` altında durur; yalnız `views/bordro/odeme-belge.php` (yetki `bordro/list` + firma kontrolü) üzerinden açılır. Aynı dosya aynı döneme ikinci kez eklenemez (SHA-256). Silme soft delete; yükleme, görüntüleme ve silme loglanır.
+- Katmanlar: `BordroOdemeBelgeModel`, `BordroOdemeBelgeService`, `partials/odeme-belge-api.php`, `partials/odeme-belge-panel.php`, `js/bordro-odeme-belgeleri.js`. Bordro hesap/snapshot/arşiv verisine dokunmaz.
+- SQL: `sql/2026_12_22_bordro_odeme_belgeleri.sql` (yerelde uygulandı, canlıda çalıştırılmalı).
+
+
 ## Ana Sayfa — Canlıda Boş İçerik Alanı (2026-12-19)
 - Belirti: canlıda menü/üst çubuk çizildikten sonra içerik alanı 1–2 sn boş kalıyor, sonra iskelet geliyordu.
 - Neden 1: iskelet, `home.php`'nin tüm ağır sunucu işinden (istatistik sorguları, ayarlar, loglar, doğum günü, widget HTML'leri, UETS) sonra yazılıyordu.
@@ -87,9 +108,9 @@
 
 ## İş Operasyonları — Normal / Kıyas Okuma Ayrımı (2026-12-08)
 - Ana sayfa ve mobil SPA operasyon kartlarında `Endeks Okuma` yerine `Normal Okuma` (`reading`) ve `Kıyas Okuma` (`reading_kiyas`) kartları var.
-- Tanım: kıyas = `sayac_durum = 'EVDE YOK'`; normal = diğer tüm okumalar (`EndeksOkumaModel::getOkumaTurStats()`), toplam değişmez.
-- Dönem görünümünde normal `KASKİ-01`, kıyas `KASKİ-02` sözleşme kalemiyle karşılaştırılır.
-- Endeks Karşılaştırması kartları (web ve mobil SPA) `Normal + Kıyas = Toplam` düzeninde; `getMonthlyComparisonByDay()` dönem kayıtlarında `kiyas` döner.
+- Tanım (2026-12-22'de güncellendi): `EndeksOkumaModel::okumaTuru()` normal / kıyas / diğer olarak ayırır; kalıplar model sabitlerindedir ve `puantaj/veri-yukleme` aynı sabitleri kullanır. Diğer = abone bulunamıyor, depremde yıkılmış, iptal, hesap kesim vb.; Normal'e dahil değildir.
+- Dönem görünümünde normal `KASKİ-01`, kıyas `KASKİ-02` sözleşme kalemiyle karşılaştırılır. `KASKİ-01` ilerlemesi hakediş kaynağıyla aynı kalır: EVDE YOK dışındaki tüm okumalar (Diğer dahil).
+- Endeks Karşılaştırması kartları (web ve mobil SPA) `Normal + Kıyas + Diğer = Toplam` düzeninde; `getMonthlyComparisonByDay()` dönem kayıtlarında `kiyas` ve `diger` döner.
 
 ## Bordro — Karışık Maaş Geçmişinde Puantaj Çift Sayımı (2026-12-05)
 - Sorun: Dönem içinde Net/sabit maaştan Prim Usulü'ne geçen ve yemek yardımı maaşa dahil olan personelde (ör. ALİ AKKURT, Kasım 2026) `hesaplaMaas()` puantajı hem `$primUsuluPuantajHedefToplami` hem `$netMaasPuantajHakedisi` içine ekliyordu; toplam hakediş `sabit parça + 2 × puantaj` çıkıyor, fazlası elden ödemeye yansıyordu (84.560 = 8.800 + 37.880 + 37.880).

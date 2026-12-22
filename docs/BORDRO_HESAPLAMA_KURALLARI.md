@@ -68,6 +68,11 @@ maasHesapGunu = aktifTakvimGun - ucretsizIzinGunu - raporGunu
 ```
 
 - Ucretli izin ve genel tatil maas gununu azaltmaz.
+- Resmi gun dagilimi (`getResmiGunDagilimi()`): hafta tatili, aktif calisma araligindaki pazar gunleri ile HT/HTÇ kayitlarinin
+  tarih bazli birlesimidir. HTÇ kaydi ayin diger pazarlarini silmez; ayni pazar iki kez sayilmaz. Baska kaydi olan (X, izin,
+  rapor, devamsizlik) pazar hafta tatili sayilmaz. `normal gun = maasHesapGunu - hafta tatili - ucretli izin - genel tatil`.
+  Bu dagilim yalniz gosterim/mutabakat icindir, parasal sonucu degistirmez. Snapshot'ta `gun_dagilimi_surumu = 2` ile isaretlenir;
+  isaretsiz eski snapshot'larda muhasebe karsilastirmasi dagilimi puantajdan yeniden turetir, kayitli bordroyu degistirmez.
 - Gorev gecmisi varsa aktif gun, donem icindeki gecerli gorev gecmisi gunleriyle sinirlanir.
 
 ### Donem Ici Farkli Ucretli Gorev Gecisi (2026-11-17)

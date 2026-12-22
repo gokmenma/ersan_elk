@@ -115,37 +115,20 @@ if (Gate::allows("ana_sayfa")) {
     $hareketModel = new PersonelHareketleriModel();
     $gorevModel = new GorevModel();
 
-    $puantajModel = new \App\Model\PuantajModel();
-    $endeksModel = new \App\Model\EndeksOkumaModel();
-    $sayacService = new \App\Service\SayacDegisimService();
-    $ihbarModel = new \App\Model\IhbarModel();
-
     $homeOpsCache = homeOperationalStatsCache((int) $firmaId);
-    if ($homeOpsCache !== null) {
-        $homeOpsGun = $homeOpsCache['daily'];
-        $homeOpsAy = $homeOpsCache['monthly'];
-        $dailyWorkStats = (object) ['kesme_acma' => (int) ($homeOpsGun['kesme_acma'] ?? 0), 'muhurleme' => (int) ($homeOpsGun['muhurleme'] ?? 0)];
-        $monthlyWorkStats = (object) ['kesme_acma' => (int) ($homeOpsAy['kesme_acma'] ?? 0), 'muhurleme' => (int) ($homeOpsAy['muhurleme'] ?? 0)];
-        $dailyReadingTur = ['normal' => (int) ($homeOpsGun['endeks_normal'] ?? 0), 'kiyas' => (int) ($homeOpsGun['endeks_kiyas'] ?? 0)];
-        $monthlyReadingTur = ['normal' => (int) ($homeOpsAy['endeks_normal'] ?? 0), 'kiyas' => (int) ($homeOpsAy['endeks_kiyas'] ?? 0)];
-        $sayacDailyStats = (object) ['sayac_degisimi' => (int) ($homeOpsGun['sayac_degisimi'] ?? 0)];
-        $sayacMonthlyStats = (object) ['sayac_degisimi' => (int) ($homeOpsAy['sayac_degisimi'] ?? 0)];
-        $kacakDailyTotal = (object) ['toplam' => (int) ($homeOpsGun['kacak'] ?? 0), 'onaylanan' => (int) ($homeOpsGun['kacak_onaylanan'] ?? 0)];
-        $kacakMonthlyTotal = (object) ['toplam' => (int) ($homeOpsAy['kacak'] ?? 0), 'onaylanan' => (int) ($homeOpsAy['kacak_onaylanan'] ?? 0)];
-        $ihbarDailyTotal = (object) ['toplam' => (int) ($homeOpsGun['ihbar'] ?? 0), 'olumlu' => (int) ($homeOpsGun['ihbar_olumlu'] ?? 0)];
-        $ihbarMonthlyTotal = (object) ['toplam' => (int) ($homeOpsAy['ihbar'] ?? 0), 'olumlu' => (int) ($homeOpsAy['ihbar_olumlu'] ?? 0)];
-    } else {
-        $dailyWorkStats = $puantajModel->getDailyStats();
-        $monthlyWorkStats = $puantajModel->getMonthlyStats();
-        $dailyReadingTur = $endeksModel->getOkumaTurStats(date('Y-m-d'), date('Y-m-d'));
-        $monthlyReadingTur = $endeksModel->getOkumaTurStats();
-        $sayacDailyStats = $sayacService->getDailyStats();
-        $sayacMonthlyStats = $sayacService->getMonthlyStats();
-        $kacakDailyTotal = $puantajModel->getKacakDailyStats();
-        $kacakMonthlyTotal = $puantajModel->getKacakMonthlyStats();
-        $ihbarDailyTotal = $ihbarModel->getDailyStats();
-        $ihbarMonthlyTotal = $ihbarModel->getMonthlyStats();
-    }
+    $homeOpsHazir = $homeOpsCache !== null;
+    $homeOpsGun = $homeOpsCache['daily'] ?? [];
+    $homeOpsAy = $homeOpsCache['monthly'] ?? [];
+    $dailyWorkStats = (object) ['kesme_acma' => (int) ($homeOpsGun['kesme_acma'] ?? 0), 'muhurleme' => (int) ($homeOpsGun['muhurleme'] ?? 0)];
+    $monthlyWorkStats = (object) ['kesme_acma' => (int) ($homeOpsAy['kesme_acma'] ?? 0), 'muhurleme' => (int) ($homeOpsAy['muhurleme'] ?? 0)];
+    $dailyReadingTur = ['normal' => (int) ($homeOpsGun['endeks_normal'] ?? 0), 'kiyas' => (int) ($homeOpsGun['endeks_kiyas'] ?? 0)];
+    $monthlyReadingTur = ['normal' => (int) ($homeOpsAy['endeks_normal'] ?? 0), 'kiyas' => (int) ($homeOpsAy['endeks_kiyas'] ?? 0)];
+    $sayacDailyStats = (object) ['sayac_degisimi' => (int) ($homeOpsGun['sayac_degisimi'] ?? 0)];
+    $sayacMonthlyStats = (object) ['sayac_degisimi' => (int) ($homeOpsAy['sayac_degisimi'] ?? 0)];
+    $kacakDailyTotal = (object) ['toplam' => (int) ($homeOpsGun['kacak'] ?? 0), 'onaylanan' => (int) ($homeOpsGun['kacak_onaylanan'] ?? 0)];
+    $kacakMonthlyTotal = (object) ['toplam' => (int) ($homeOpsAy['kacak'] ?? 0), 'onaylanan' => (int) ($homeOpsAy['kacak_onaylanan'] ?? 0)];
+    $ihbarDailyTotal = (object) ['toplam' => (int) ($homeOpsGun['ihbar'] ?? 0), 'olumlu' => (int) ($homeOpsGun['ihbar_olumlu'] ?? 0)];
+    $ihbarMonthlyTotal = (object) ['toplam' => (int) ($homeOpsAy['ihbar'] ?? 0), 'olumlu' => (int) ($homeOpsAy['ihbar_olumlu'] ?? 0)];
 
     $measureDb = static function (string $segment, callable $callback, int $dbCount = 1) {
         return RequestPerformanceProfiler::measure($segment, $callback, $dbCount);
@@ -153,70 +136,13 @@ if (Gate::allows("ana_sayfa")) {
 
     $bugun = date('Y-m-d');
     
-    // Operasyonel istatistikler ve son güncelleme bilgileri
-    $last_update_endeks = $last_update_isler = $last_update_sayac = null;
-    $last_user_endeks = $last_user_isler = $last_user_sayac = null;
-
-    $firmaId = $_SESSION['firma_id'] ?? 0;
-    $cache_key = "home_last_update_cache_" . $firmaId;
-
-    if (isset($_SESSION[$cache_key]) && $_SESSION[$cache_key]['expires'] > time()) {
-        $cached = $_SESSION[$cache_key];
-        $last_update_endeks = $cached['last_update_endeks'];
-        $last_update_isler = $cached['last_update_isler'];
-        $last_update_sayac = $cached['last_update_sayac'];
-        $last_user_endeks = $cached['last_user_endeks'];
-        $last_user_isler = $cached['last_user_isler'];
-        $last_user_sayac = $cached['last_user_sayac'];
-    } else {
-        try {
-            $db = $personelModel->getDb();
-
-            // Combined Last Log User Lookup
-            $stmtLogs = $db->prepare("SELECT u.adi_soyadi, l.action_type, l.user_id FROM system_logs l LEFT JOIN users u ON l.user_id = u.id WHERE l.firma_id = ? AND l.created_at >= CURDATE() AND (l.action_type LIKE 'Online%' OR l.action_type LIKE 'Cron%') ORDER BY l.created_at DESC");
-            $stmtLogs->execute([$firmaId]);
-            $allLogs = $stmtLogs->fetchAll(PDO::FETCH_ASSOC);
-
-            $findUser = function($types) use ($allLogs) {
-                foreach($allLogs as $log) {
-                    if (in_array($log['action_type'], $types) || stripos($log['action_type'], 'Cron') !== false) {
-                        if ($log['user_id'] == 0 || stripos($log['action_type'], 'Cron') !== false) return 'Cron';
-                        return $log['adi_soyadi'] ?: 'Sistem';
-                    }
-                }
-                return null;
-            };
-
-            $last_user_isler = $findUser(['Online Kesme/Açma Sorgulama', 'Online Puantaj Sorgulama']);
-            $last_user_endeks = $findUser(['Online Endeks Okuma Sorgulama', 'Online İcmal (Endeks Okuma) Sorgulama']);
-            $last_user_sayac = $findUser(['Online Sayaç Değişim Sorgulama']);
-
-            $updates = $measureDb('home.stmtUpdates', function() use ($db, $firmaId) {
-                $stmtUpdates = $db->prepare("SELECT
-                    (SELECT MAX(created_at) FROM endeks_okuma WHERE firma_id = :firma_id AND created_at >= CURDATE()) AS last_update_endeks,
-                    (SELECT MAX(created_at) FROM yapilan_isler WHERE firma_id = :firma_id AND created_at >= CURDATE()) AS last_update_isler,
-                    (SELECT MAX(created_at) FROM sayac_degisim WHERE firma_id = :firma_id AND created_at >= CURDATE()) AS last_update_sayac");
-                $stmtUpdates->execute([':firma_id' => $firmaId]);
-                return $stmtUpdates->fetch(PDO::FETCH_OBJ);
-            }, 1);
-            if ($updates) {
-                $last_update_endeks = $updates->last_update_endeks;
-                $last_update_isler = $updates->last_update_isler;
-                $last_update_sayac = $updates->last_update_sayac;
-            }
-
-            $_SESSION[$cache_key] = [
-                'expires' => time() + 1800,
-                'last_update_endeks' => $last_update_endeks,
-                'last_update_isler' => $last_update_isler,
-                'last_update_sayac' => $last_update_sayac,
-                'last_user_endeks' => $last_user_endeks,
-                'last_user_isler' => $last_user_isler,
-                'last_user_sayac' => $last_user_sayac,
-            ];
-        } catch (\Exception $e) { /* silent */ }
-    }
-
+    $homeOpsSon = $homeOpsCache['last_update'] ?? [];
+    $last_update_endeks = $homeOpsSon['endeks'] ?? null;
+    $last_update_isler = $homeOpsSon['isler'] ?? null;
+    $last_update_sayac = $homeOpsSon['sayac'] ?? null;
+    $last_user_endeks = $homeOpsSon['endeks_user'] ?? null;
+    $last_user_isler = $homeOpsSon['isler_user'] ?? null;
+    $last_user_sayac = $homeOpsSon['sayac_user'] ?? null;
 
     if (!function_exists('getWidthControl')) {
         function getWidthControl()
@@ -569,7 +495,7 @@ if (Gate::allows("ana_sayfa")) {
                 <div class="ops-head">
                     <div>
                         <span class="dash-kpi-label">İş Operasyonları · <span class="ops-total-period">Bugün</span></span>
-                        <div class="dash-kpi-value"><span class="ops-total-num"><?php echo number_format($opsDailyTotal, 0, ',', '.'); ?></span><span class="dash-kpi-unit">adet</span></div>
+                        <div class="dash-kpi-value"><span class="ops-total-num"><?php echo $homeOpsHazir ? number_format($opsDailyTotal, 0, ',', '.') : '…'; ?></span><span class="dash-kpi-unit">adet</span></div>
                     </div>
                     <div class="ops-head-actions">
                         <div class="ops-mode-toggle" role="group" aria-label="Operasyon dönemi">
@@ -599,7 +525,7 @@ if (Gate::allows("ana_sayfa")) {
                             <div class="dash-kpi-header">
                                 <div class="min-w-0" style="min-width:0;">
                                     <span class="dash-kpi-label"><?php echo $opsEsc($tile['label']); ?></span>
-                                    <div class="dash-kpi-value"><span class="ops-num" data-daily="<?php echo (int) $tile['daily']; ?>" data-monthly="<?php echo (int) $tile['monthly']; ?>"><?php echo number_format((int) $tile['daily'], 0, ',', '.'); ?></span></div>
+                                    <div class="dash-kpi-value"><span class="ops-num" data-daily="<?php echo (int) $tile['daily']; ?>" data-monthly="<?php echo (int) $tile['monthly']; ?>"><?php echo $homeOpsHazir ? number_format((int) $tile['daily'], 0, ',', '.') : '…'; ?></span></div>
                                 </div>
                                 <div class="dash-kpi-icon"><i class="bx <?php echo $opsEsc($tile['icon']); ?>"></i></div>
                             </div>
@@ -608,7 +534,7 @@ if (Gate::allows("ana_sayfa")) {
                             </div>
                             <div class="dash-kpi-footer">
                                 <?php if (isset($tile['sub_stat'])): ?>
-                                    <span class="dash-kpi-note ops-sub" data-sub-stat="<?php echo $opsEsc($tile['sub_stat']); ?>"><i class="bx bx-check-circle"></i> <?php echo $opsEsc($tile['sub_label']); ?>: <b class="ops-sub-num" data-daily="<?php echo (int) $tile['sub_daily']; ?>" data-monthly="<?php echo (int) $tile['sub_monthly']; ?>"><?php echo number_format((int) $tile['sub_daily'], 0, ',', '.'); ?></b></span>
+                                    <span class="dash-kpi-note ops-sub" data-sub-stat="<?php echo $opsEsc($tile['sub_stat']); ?>"><i class="bx bx-check-circle"></i> <?php echo $opsEsc($tile['sub_label']); ?>: <b class="ops-sub-num" data-daily="<?php echo (int) $tile['sub_daily']; ?>" data-monthly="<?php echo (int) $tile['sub_monthly']; ?>"><?php echo $homeOpsHazir ? number_format((int) $tile['sub_daily'], 0, ',', '.') : '…'; ?></b></span>
                                 <?php elseif (isset($tile['update_key'])): ?>
                                     <span class="dash-kpi-note ops-last" data-update-key="<?php echo $opsEsc($tile['update_key']); ?>" title="Son güncelleme / yapan"><i class="bx bx-time-five"></i> <span class="last-update-value"><?php echo $opsEsc($tile['last']); ?></span> · <span class="last-update-user-value"><?php echo $opsEsc($tile['last_user']); ?></span></span>
                                 <?php else: ?>

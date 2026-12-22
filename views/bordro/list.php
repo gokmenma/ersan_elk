@@ -90,6 +90,15 @@ if (!isset($selectedYil)) {
 // Dönem kapalı mı kontrolü
 $donemKapali = $selectedDonem ? ($selectedDonem->kapali_mi ?? 0) : 0;
 
+$odemeBelgeAdedi = 0;
+if ($selectedDonem) {
+    try {
+        $odemeBelgeAdedi = (new \App\Model\BordroOdemeBelgeModel())->adet((int) ($_SESSION['firma_id'] ?? 0), (int) $selectedDonem->id);
+    } catch (\Throwable $e) {
+        error_log('Bordro ödeme belgesi adedi: ' . $e->getMessage());
+    }
+}
+
 $paramTarih = $selectedDonem ? $selectedDonem->baslangic_tarihi : date('Y-m-d');
 
 $kesinti_turleri = ['' => 'Seçiniz'];
@@ -1235,6 +1244,13 @@ if (!empty($dbGelirler)) {
                                         </a>
                                     </li>
                                     <li>
+                                        <a class="dropdown-item py-2 d-flex align-items-center justify-content-between" href="javascript:void(0);"
+                                            data-bs-toggle="modal" data-bs-target="#odemeBelgeModal" title="Banka dekontu ve ödeme listesi belgeleri">
+                                            <span><i class="mdi mdi-receipt text-primary fs-5 me-2"></i> Ödeme Belgeleri</span>
+                                            <span id="odemeBelgeAdet" class="ms-3 <?= $odemeBelgeAdedi > 0 ? '' : 'd-none' ?>"><span class="badge bg-primary-subtle text-primary"><?= $odemeBelgeAdedi ?></span></span>
+                                        </a>
+                                    </li>
+                                    <li>
                                         <a class="dropdown-item py-2 d-flex align-items-center" href="javascript:void(0);"
                                             data-bs-toggle="modal" data-bs-target="#muhasebeKarsilastirmaModal">
                                             <i class="mdi mdi-file-compare text-info fs-5 me-2"></i> Muhasebe Excel Karşılaştır
@@ -2153,6 +2169,7 @@ if (!empty($dbGelirler)) {
 <!-- AI Bordro Denetim Modalı -->
 <?php include __DIR__ . '/partials/modal-ai-audit.php'; ?>
 <?php include __DIR__ . '/partials/yayin-panel.php'; ?>
+<?php include __DIR__ . '/partials/odeme-belge-panel.php'; ?>
 
 <!-- Hatalı İşlemler Sayıları Modal -->
 <div class="modal fade" id="modalHataliIslemler" tabindex="-1" aria-hidden="true">

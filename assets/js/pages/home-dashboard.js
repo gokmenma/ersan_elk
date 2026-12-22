@@ -3151,8 +3151,9 @@
                         return (diff > 0 ? '+' : '') + formatNumber(diff) + ' okuma';
                     }
 
-                    function buildSplit(total, kiyas) {
-                        return `<div class="endeks-split">Normal ${formatNumber((total || 0) - (kiyas || 0))} + Kıyas <b>${formatNumber(kiyas)}</b></div>`;
+                    function buildSplit(total, kiyas, diger) {
+                        const digerHtml = diger ? ` + Diğer ${formatNumber(diger)}` : '';
+                        return `<div class="endeks-split">Normal ${formatNumber((total || 0) - (kiyas || 0) - (diger || 0))} + Kıyas <b>${formatNumber(kiyas)}</b>${digerHtml}</div>`;
                     }
 
                     function buildOverview(items, periods, type) {
@@ -3168,18 +3169,24 @@
                         const scopeLabel = type === 'bolge' ? 'Aktif bölge' : 'Aktif personel';
                         const trendColor = diff >= 0 ? '#10b981' : '#ef4444';
                         const trendIcon = diff >= 0 ? 'bx-trending-up' : 'bx-trending-down';
-                        const kiyasOf = offset => items.reduce((sum, item) => sum + Number((item.bData || item.p).periods[periods[periods.length - offset]?.label]?.kiyas || 0), 0);
-                        const currentKiyas = kiyasOf(1);
-                        const previousKiyas = periods.length > 1 ? kiyasOf(2) : 0;
-                        const normalTrend = getTrendInfo(currentTotal - currentKiyas, previousTotal - previousKiyas);
+                        const turOf = (offset, tur) => items.reduce((sum, item) => sum + Number((item.bData || item.p).periods[periods[periods.length - offset]?.label]?.[tur] || 0), 0);
+                        const currentKiyas = turOf(1, 'kiyas');
+                        const previousKiyas = periods.length > 1 ? turOf(2, 'kiyas') : 0;
+                        const currentDiger = turOf(1, 'diger');
+                        const previousDiger = periods.length > 1 ? turOf(2, 'diger') : 0;
+                        const currentNormal = currentTotal - currentKiyas - currentDiger;
+                        const normalTrend = getTrendInfo(currentNormal, previousTotal - previousKiyas - previousDiger);
+                        const digerTrend = getTrendInfo(currentDiger, previousDiger);
                         const kiyasTrend = getTrendInfo(currentKiyas, previousKiyas);
                         const share = value => currentTotal > 0 ? '%' + (value / currentTotal * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) : '-';
 
                         return `<div class="endeks-overview">
                             <div class="endeks-equation">
-                            <div class="endeks-kpi" style="--kpi-accent:#0891b2"><div class="endeks-kpi-label">Normal okuma</div><div class="endeks-kpi-value">${formatNumber(currentTotal - currentKiyas)}</div><div class="endeks-kpi-note">Toplamın ${share(currentTotal - currentKiyas)}'i · önceki aya göre ${normalTrend.text}</div></div>
+                            <div class="endeks-kpi" style="--kpi-accent:#0891b2"><div class="endeks-kpi-label">Normal okuma</div><div class="endeks-kpi-value">${formatNumber(currentNormal)}</div><div class="endeks-kpi-note">Toplamın ${share(currentNormal)}'i · önceki aya göre ${normalTrend.text}</div></div>
                             <span class="endeks-equation-op" aria-hidden="true">+</span>
                             <div class="endeks-kpi" style="--kpi-accent:#4f46e5"><div class="endeks-kpi-label">Kıyas okuma</div><div class="endeks-kpi-value" style="color:#4f46e5">${formatNumber(currentKiyas)}</div><div class="endeks-kpi-note">Toplamın ${share(currentKiyas)}'i · önceki aya göre ${kiyasTrend.text}</div></div>
+                            <span class="endeks-equation-op" aria-hidden="true">+</span>
+                            <div class="endeks-kpi" style="--kpi-accent:#94a3b8" title="Abone bulunamıyor, depremde yıkılmış, iptal, hesap kesim vb."><div class="endeks-kpi-label">Diğer</div><div class="endeks-kpi-value">${formatNumber(currentDiger)}</div><div class="endeks-kpi-note">Toplamın ${share(currentDiger)}'i · önceki aya göre ${digerTrend.text}</div></div>
                             <span class="endeks-equation-op" aria-hidden="true">=</span>
                             <div class="endeks-kpi is-actionable endeks-total-trigger" role="button" tabindex="0" aria-label="Bu dönemin detaylı dağılımını göster" title="Dağılımı incelemek için tıklayın" style="--kpi-accent:#6366f1"><div class="endeks-kpi-label">Toplam okuma <i class="bx bx-expand-alt ms-1 text-primary"></i></div><div class="endeks-kpi-value">${formatNumber(currentTotal)}</div><div class="endeks-kpi-note">${escapeEndeksHtml(periods[periods.length - 1].label)} · ilk ${dayCount} gün</div></div>
                             </div>
@@ -3201,14 +3208,15 @@
                         const currentPeriod = periods[periods.length - 1] || {};
                         const total = statuses.reduce((sum, item) => sum + Number(item.toplam || 0), 0);
                         const records = statuses.reduce((sum, item) => sum + Number(item.kayit_sayisi || 0), 0);
-                        const kiyas = statuses.filter(item => item.durum === 'EVDE YOK').reduce((sum, item) => sum + Number(item.toplam || 0), 0);
+                        const turToplam = tur => statuses.filter(item => item.tur === tur).reduce((sum, item) => sum + Number(item.toplam || 0), 0);
                         $('#endeksDistributionPeriod').text((currentPeriod.label || '') + ' · ' + (currentPeriod.start || '') + ' / ' + (currentPeriod.end || ''));
                         $('#endeksDistributionHeroStats').html([
-                            ['Normal okuma', formatNumber(total - kiyas), 'bx-check-circle'],
-                            ['Kıyas okuma', formatNumber(kiyas), 'bx-home-circle'],
+                            ['Normal okuma', formatNumber(turToplam('normal')), 'bx-check-circle'],
+                            ['Kıyas okuma', formatNumber(turToplam('kiyas')), 'bx-home-circle'],
+                            ['Diğer', formatNumber(turToplam('diger')), 'bx-dots-horizontal-rounded'],
                             ['Toplam okuma', formatNumber(total), 'bx-group'],
                             ['Toplam kayıt', formatNumber(records), 'bx-receipt']
-                        ].map(item => `<div class="col-6 col-lg-3"><div class="endeks-modal-stat"><div style="font-size:10px;opacity:.72;">${item[0]}</div><div class="fs-5 fw-bold mt-1"><i class="bx ${item[2]} me-1" style="font-size:16px"></i>${item[1]}</div></div></div>`).join(''));
+                        ].map(item => `<div class="col-6 col-lg"><div class="endeks-modal-stat"><div style="font-size:10px;opacity:.72;">${item[0]}</div><div class="fs-5 fw-bold mt-1"><i class="bx ${item[2]} me-1" style="font-size:16px"></i>${item[1]}</div></div></div>`).join(''));
 
                         $('#endeksStatusCount').text(statuses.length + ' durum');
                         const palette = ['#34c38f','#f1b44c','#f46a6a','#50a5f1','#74788d','#556ee6','#22c3dd','#fb8c00'];
@@ -3405,7 +3413,7 @@
                                 const barColor = isCurrent ? '#6366f1' : '#94a3b8';
                                 html += `<td class="text-center" style="padding: 10px 12px; background: ${cellBg};">`;
                                 html += `<span class="fw-bold" style="color: #1e293b; font-size: 15px;">${formatNumber(val)}</span>`;
-                                html += buildSplit(val, bData.periods[periodLabels[pIdx]]?.kiyas);
+                                html += buildSplit(val, bData.periods[periodLabels[pIdx]]?.kiyas, bData.periods[periodLabels[pIdx]]?.diger);
                                 html += `<div class="d-flex justify-content-center">${getMiniBar(val, maxLastVal, barColor)}</div></td>`;
                             });
 
@@ -3438,7 +3446,7 @@
                                     pPeriods.forEach((val, ppIdx) => {
                                         const isCurrent = periods[ppIdx].is_current;
                                         const bgColor = isCurrent ? 'rgba(99,102,241,0.04)' : 'transparent';
-                                        html += `<td class="text-center" style="padding: 8px 12px; background: ${bgColor}; font-size: 12px;"><span class="fw-semibold" style="color: #475569;">${formatNumber(val)}</span>${buildSplit(val, p.periods[periodLabels[ppIdx]]?.kiyas)}</td>`;
+                                        html += `<td class="text-center" style="padding: 8px 12px; background: ${bgColor}; font-size: 12px;"><span class="fw-semibold" style="color: #475569;">${formatNumber(val)}</span>${buildSplit(val, p.periods[periodLabels[ppIdx]]?.kiyas, p.periods[periodLabels[ppIdx]]?.diger)}</td>`;
                                     });
 
                                     html += `<td class="text-center" style="padding: 8px 12px;">${getTrendBadge(pTrend)}</td><td></td></tr>`;
@@ -3452,7 +3460,7 @@
                         periodLabels.forEach((label, idx) => {
                             const isCurrent = periods[idx].is_current;
                             const bgColor = isCurrent ? 'rgba(99,102,241,0.12)' : 'transparent';
-                            html += `<td class="text-center" style="padding: 14px 12px; color: #312e81; font-size: 16px; font-weight: 800; background: ${bgColor};">${formatNumber(firmaToplam[label])}${buildSplit(firmaToplam[label], Object.values(bolgeData).reduce((sum, item) => sum + Number(item.periods[label]?.kiyas || 0), 0))}</td>`;
+                            html += `<td class="text-center" style="padding: 14px 12px; color: #312e81; font-size: 16px; font-weight: 800; background: ${bgColor};">${formatNumber(firmaToplam[label])}${buildSplit(firmaToplam[label], Object.values(bolgeData).reduce((sum, item) => sum + Number(item.periods[label]?.kiyas || 0), 0), Object.values(bolgeData).reduce((sum, item) => sum + Number(item.periods[label]?.diger || 0), 0))}</td>`;
                         });
                         const fLastVal = firmaToplam[periodLabels[periodLabels.length - 1]];
                         const fPrevVal = periodLabels.length > 1 ? firmaToplam[periodLabels[periodLabels.length - 2]] : 0;
@@ -3541,7 +3549,7 @@
                                 const barColor = isCurrent ? '#6366f1' : '#94a3b8';
                                 html += `<td class="text-center" style="padding: 10px 12px; background: ${bgColor};">`;
                                 html += `<span class="fw-bold" style="color: #1e293b; font-size: 14px;">${formatNumber(val)}</span>`;
-                                html += buildSplit(val, p.periods[periodLabels[ppIdx]]?.kiyas);
+                                html += buildSplit(val, p.periods[periodLabels[ppIdx]]?.kiyas, p.periods[periodLabels[ppIdx]]?.diger);
                                 const activeDays = p.periods[periodLabels[ppIdx]]?.gun_sayisi || 0;
                                 const perDay = activeDays > 0 ? Math.round(val / activeDays) : 0;
                                 html += `<div class="d-flex justify-content-center">${getMiniBar(val, maxPersonelVal, barColor)}</div>`;

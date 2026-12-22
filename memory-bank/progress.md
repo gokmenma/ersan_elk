@@ -1,6 +1,16 @@
 # Progress
 
 
+## 2026-12-22 — Ana Sayfa: Sunucuda Yavaş Açılış
+- [x] Yetki sorguları, istatistiklerin sayfa çiziminden çıkarılması, yanıt sonrası log, `:has()` seçicileri, tarih aralığı filtreleri, indeks scripti
+- [x] Yetki, istatistik, stil ve boş önbellek davranışı eski sürümle karşılaştırıldı
+- [ ] İndeks scriptinin canlıda çalıştırılması, canlıya deploy ve canlıda süre kontrolü
+
+
+## 2026-12-22 — Ana Sayfa Normal Okuma Sayısının Veri Yükleme ile Eşitlenmesi
+- [x] Diğer durumlar Normal okumadan ayrıldı; web ve mobil SPA kartlarına Diğer eklendi, `dist` yeniden derlendi
+- [x] Yerelde 1–22 Ekim 2026 verisiyle iki ekranın normal / kıyas / diğer toplamlarının eşit olduğu doğrulandı
+
 ## 2026-12-19 — Ana Sayfa: Canlıda Boş İçerik Alanı
 - [x] Gzip altında akışlı gönderim düzeltildi; iskelet ağır sorgulardan önce gönderiliyor; istatistikler önbellekten; `.env` tekrar ayrıştırma kaldırıldı
 - [ ] Canlıya deploy ve `request_metrics.log` içindeki `home_iskelet_ms` / `home_icerik_ms` değerlerinin kontrolü
@@ -2603,3 +2613,5 @@
 - [x] 2026-12-19 İşe alım başvuru detayı: vesikalık fotoğraf tıklanınca büyük modalda açılır; 'Yazdır' butonu başvuruyu A4 çıktı olarak (foto, bilgiler, YZ değerlendirmesi, mülakat, İK notu) yazdırır.
 - [x] 2026-12-19 Tutanak modalı UI/UX iyileştirmesi (bölümler, canlı doğrulama, sayaç, tür bilgisi, açık/koyu tema doğrulandı).
 - [x] 2026-12-19 Tema seçiminde gövde (page-content) zemini tema önizleme rengini alır (`--theme-page-bg`, ersan.css). Yatay menü uygulandı: `assets/css/horizontal-menu.css` + `assets/js/horizontal-menu.js` (aynı yetkili sidebar menüsü ≥992px'te şerit; taşanlar "Daha Fazla"); mobil/dar ekranda dikey kalır.
+- [x] 2026-12-22 Bordro dönemine ödeme belgesi (dekont/banka listesi) yükleme (yerelde Chrome ile doğrulandı); canlıya `sql/2026_12_22_bordro_odeme_belgeleri.sql` uygulanacak.
+- [x] 2026-12-22 HTÇ kaydı olan personelde hafta tatili / normal gün dağılımı düzeltildi (parasal sonuç değişmedi; yerelde doğrulandı).
