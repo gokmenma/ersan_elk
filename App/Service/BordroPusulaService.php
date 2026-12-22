@@ -145,6 +145,7 @@ final class BordroPusulaService
         if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
             throw new \RuntimeException('PDF geçici dizini oluşturulamadı.');
         }
+        \App\Helper\MpdfOnbellek::onar($dir);
         $pdf = new \Mpdf\Mpdf(['mode' => 'utf-8', 'format' => 'A4', 'default_font' => 'dejavusans',
             'margin_left' => 7, 'margin_right' => 7, 'margin_top' => 9, 'margin_bottom' => 10, 'tempDir' => $dir]);
         $pdf->SetTitle('Ücret Hesap Pusulası');

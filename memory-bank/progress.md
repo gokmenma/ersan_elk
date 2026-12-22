@@ -2621,3 +2621,7 @@
 - [x] 2026-12-22 Bordro dönemine ödeme belgesi (dekont/banka listesi) yükleme (yerelde Chrome ile doğrulandı); canlıya `sql/2026_12_22_bordro_odeme_belgeleri.sql` uygulanacak.
 - [x] 2026-12-22 HTÇ kaydı olan personelde hafta tatili / normal gün dağılımı düzeltildi (parasal sonuç değişmedi; yerelde doğrulandı).
 - [x] 2026-12-22 Bordroda elden tutar gizleme ayarı (Süper Admin) eklendi; masaüstü, Excel, personel kartı ve mobil ekranlar.
+
+## 22.12.2026 - Bordro pusula PDF hatası (Otl.php:337)
+- Neden: mPDF yazı tipi önbelleğinde eksik dosya. `App\Helper\MpdfOnbellek::onar()` eksik önbelleği yeniden ürettirir (pusula ve PWA alacak dökümü).
+- Yerelde yeniden üretilip doğrulandı; sunucu doğrulaması bekliyor.

@@ -119,6 +119,7 @@ try {
     $uid = function_exists('posix_geteuid') ? (string) posix_geteuid() : substr(hash('sha256', __DIR__), 0, 16);
     $tempDir = sys_get_temp_dir() . '/ersan-bordro-pdf-' . $uid;
     if (!is_dir($tempDir) && !mkdir($tempDir, 0700, true) && !is_dir($tempDir)) throw new \RuntimeException('PDF geçici dizini oluşturulamadı.');
+    \App\Helper\MpdfOnbellek::onar($tempDir);
     $pdf = new \Mpdf\Mpdf(['tempDir' => $tempDir, 'default_font' => 'dejavusans', 'format' => 'A4', 'margin_left' => 0, 'margin_right' => 0, 'margin_top' => 0, 'margin_bottom' => 0]);
     $pdf->SetTitle('Resmî Alacak Dökümü - ' . (string) $i['donem']);
     $pdf->SetAuthor('Personel PWA');

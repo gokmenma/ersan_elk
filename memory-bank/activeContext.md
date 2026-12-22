@@ -4477,3 +4477,7 @@ Talep oluşunca (PWA createAvansTalebi/createIzinTalebi/createTalepBildirimi, ap
 ## Bordro — Elden Tutar Gizleme (2026-12-22)
 - `settings.bordro_elden_gizli` (firma bazlı); yalnız Süper Admin, Ayarlar > Bordro Görünümü sekmesi (`ayarlar/api` `save_bordro_gorunum`). Okuma: `App\Helper\BordroGorunum::eldenGizli()`.
 - Yalnız gösterim gizlenir; hesap, snapshot, toplamlar ve arşiv JSON dosyaları değişmez. Bordroya elden gösteren yeni ekran eklenirse aynı kontrol uygulanmalı.
+
+## 22.12.2026 - Bordro pusula PDF hatası (Otl.php:337)
+- Neden: mPDF yazı tipi önbelleğinde eksik dosya. `App\Helper\MpdfOnbellek::onar()` eksik önbelleği yeniden ürettirir (pusula ve PWA alacak dökümü).
+- Yerelde yeniden üretilip doğrulandı; sunucu doğrulaması bekliyor.
