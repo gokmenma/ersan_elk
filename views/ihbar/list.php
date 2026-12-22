@@ -8,7 +8,7 @@ use App\Helper\Security;
 
 Gate::authorizeOrDie('ihbar/list');
 
-$yetkiDuzenle = Gate::allows('ihbar_duzenle') || Gate::isSuperAdmin();
+$yetkiDuzenle = Gate::allows('ihbar_duzenle');
 
 $IhbarModel = new IhbarModel();
 $dashboardSummary = $IhbarModel->dashboardSummary();
@@ -506,7 +506,7 @@ if (!empty($_GET['ihbar_id'])) {
                             <i class="bx bx-transfer-alt me-1"></i>Yeniden Yönlendir
                         </button>
                         <?php endif; ?>
-                        <?php if (Gate::allows('is_takip_ayarlar') || Gate::isSuperAdmin()): ?>
+                        <?php if (Gate::allows('is_takip_ayarlar')): ?>
                         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-bs-toggle="modal" data-bs-target="#modalIhbarAyarlar" title="İhbar yönlendirme ayarları">
                             <i class="bx bx-cog"></i>
                         </button>

@@ -21,6 +21,14 @@ class Gate
     private static array $requestPolicyCache = [];
     private static array $loggedSuperAdminPolicies = [];
 
+    public const SUPERADMIN_RESOURCES = [
+        'kullanici-gruplari/list',
+        'kullanici-gruplari/duzenle',
+        'kullanici-gruplari/api',
+    ];
+
+    private const SUPERADMIN_PERMISSIONS = ['yetki_gruplari', 'yetki_gruplari_izleme'];
+
     /**
      * Mevcut kullanıcının belirli bir role sahip olup olmadığını kontrol eder.
      * 
@@ -69,7 +77,7 @@ class Gate
             return self::$requestAllowsCache[$userId][$permissionName];
         }
 
-        if (self::isSuperAdmin()) {
+        if (in_array($permissionName, self::SUPERADMIN_PERMISSIONS, true) && self::isSuperAdmin()) {
             self::$requestAllowsCache[$userId][$permissionName] = true;
             return true;
         }
@@ -164,7 +172,10 @@ class Gate
             return self::$requestPolicyCache[$cacheKey] = false;
         }
 
-        if ($userId > 0 && self::isSuperAdmin()) {
+        $superAdminOnly = (int) ($policy->superadmin_only ?? 0) === 1;
+        if ($userId > 0
+            && ($superAdminOnly || in_array($resource, self::SUPERADMIN_RESOURCES, true))
+            && self::isSuperAdmin()) {
             self::logSuperAdminPolicyPass($userId, $policy);
             return self::$requestPolicyCache[$cacheKey] = true;
         }
@@ -173,7 +184,7 @@ class Gate
             return self::$requestPolicyCache[$cacheKey] = true;
         }
 
-        if ($userId <= 0 || (int) $policy->superadmin_only === 1 || empty($policy->permission_key)) {
+        if ($userId <= 0 || $superAdminOnly || empty($policy->permission_key)) {
             return self::$requestPolicyCache[$cacheKey] = false;
         }
 

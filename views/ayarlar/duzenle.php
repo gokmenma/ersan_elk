@@ -46,7 +46,7 @@ $settings = (object) $Settings->getAllSettingsAsKeyValue($_SESSION['firma_id'] ?
                                 </a>
                             </li>
                         <?php endif ?>
-                        <?php if (Gate::allows('evrak_bilgileri_sekmesi') || Gate::isSuperAdmin()): ?>
+                        <?php if (Gate::allows('evrak_bilgileri_sekmesi')): ?>
                             <li class="nav-item" role="presentation">
                                 <a class="nav-link" data-bs-toggle="tab" href="#evrak_bilgileri" role="tab"
                                     aria-selected="false">
@@ -120,7 +120,7 @@ $settings = (object) $Settings->getAllSettingsAsKeyValue($_SESSION['firma_id'] ?
                             <?php endif ?>
                         </div>
                         <div class="tab-pane" id="evrak_bilgileri" role="tabpanel">
-                            <?php if (Gate::allows('evrak_bilgileri_sekmesi') || Gate::isSuperAdmin()): ?>
+                            <?php if (Gate::allows('evrak_bilgileri_sekmesi')): ?>
                             <?php include_once "icerik/evrak-bilgileri.php"; ?>
                             <?php endif ?>
                         </div>

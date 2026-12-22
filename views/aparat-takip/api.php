@@ -29,15 +29,6 @@ if ($userId <= 0 || empty($_SESSION['firma_id'])) {
     exit;
 }
 
-function aparatSuperAdmin(): bool
-{
-    static $deger = null;
-    if ($deger === null) {
-        $deger = Gate::isSuperAdmin();
-    }
-    return $deger;
-}
-
 function aparatIzin(string $izin): bool
 {
     static $onbellek = [];
@@ -55,7 +46,7 @@ function aparatYanit(bool $ok, string $mesaj = '', array $ek = []): void
 
 function aparatYetkiKontrol(string $izin): void
 {
-    if (!aparatIzin($izin) && !aparatSuperAdmin()) {
+    if (!aparatIzin($izin)) {
         aparatYanit(false, 'Bu işlem için yetkiniz bulunmuyor.');
     }
 }
@@ -85,8 +76,7 @@ function aparatTarih($deger, string $varsayilan): string
 
 $temelErisimVar = aparatIzin('aparat_takip')
     || aparatIzin('aparat-takip/list')
-    || ($action === 'dashboard-data' && aparatIzin('aparat-takip/dashboard'))
-    || aparatSuperAdmin();
+    || ($action === 'dashboard-data' && aparatIzin('aparat-takip/dashboard'));
 
 if (!$temelErisimVar) {
     aparatYanit(false, 'Bu işlem için yetkiniz yok.');
@@ -112,7 +102,6 @@ $saltOkunurActionlar = ['dashboard-data', 'stok-matris', 'son-depo-hareketleri',
     'donemsel-ozet', 'api-karsilastirma', 'tutarlilik'];
 
 if (in_array($action, $saltOkunurActionlar, true)) {
-    aparatSuperAdmin();
     foreach (['aparat_depo', 'aparat_iptal', 'aparat_sayim', 'aparat_tanim', 'aparat_transfer_yonet', 'aparat_gelismis', 'aparat-takip/dashboard'] as $izin) {
         aparatIzin($izin);
     }
@@ -139,7 +128,7 @@ try {
         case 'dashboard-data':
             aparatYetkiKontrol('aparat-takip/dashboard');
             $Dashboard = new AparatDashboardModel();
-            $gelismis = aparatIzin('aparat_gelismis') || aparatSuperAdmin();
+            $gelismis = aparatIzin('aparat_gelismis');
             $filtre = [
                 'period' => (string) ($_POST['period'] ?? $_GET['period'] ?? 'this_month'),
                 'start_date' => !empty($_POST['start_date'] ?? $_GET['start_date'] ?? '')
@@ -164,7 +153,7 @@ try {
                 error_log('Aparat otomatik kırma senkronu: ' . $e->getMessage());
             }
             $matris = $Stok->matris();
-            $gelismis = aparatIzin('aparat_gelismis') || aparatSuperAdmin();
+            $gelismis = aparatIzin('aparat_gelismis');
 
             aparatYanit(true, '', [
                 'data' => $matris,

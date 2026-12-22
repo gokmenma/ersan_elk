@@ -57,7 +57,7 @@ if (!empty($_POST['mobile_token'])) {
     $_POST['id'] = (int) Security::decrypt((string) $_POST['mobile_token']);
 }
 
-if (!kacakIzin('kacak_islemleri') && !kacakIzin('kacak/list') && !kacakSuperAdmin()) {
+if (!kacakIzin('kacak_islemleri') && !kacakIzin('kacak/list')) {
     echo json_encode(['status' => 'error', 'message' => 'Bu işlem için yetkiniz yok.']);
     exit;
 }
@@ -124,7 +124,6 @@ $saltOkunurActionlar = [
 ];
 
 if (in_array($action, $saltOkunurActionlar, true)) {
-    kacakSuperAdmin();
     foreach (['kacak_onay', 'kacak_duzenle', 'kacak_iptal', 'kacak_iptal_ekle', 'kacak_arsiv', 'kacak_sicil_bildir', 'kacak_sicil_yanitla', 'kacak_bildirim_personelleri'] as $izin) {
         kacakIzin($izin);
     }
@@ -150,15 +149,6 @@ function kacakMedyaUyariMetni(?array $uyarilar): string
     return ' Ancak bazı dosyalar yüklenemedi: ' . implode(' | ', $uyarilar);
 }
 
-function kacakSuperAdmin(): bool
-{
-    static $deger = null;
-    if ($deger === null) {
-        $deger = Gate::isSuperAdmin();
-    }
-    return $deger;
-}
-
 function kacakIzin(string $izin): bool
 {
     static $onbellek = [];
@@ -170,7 +160,7 @@ function kacakIzin(string $izin): bool
 
 function kacakYetkiKontrol(string $izin): void
 {
-    if (!kacakIzin($izin) && !kacakSuperAdmin()) {
+    if (!kacakIzin($izin)) {
         kacakYanit(false, 'Bu işlem için yetkiniz bulunmuyor.');
     }
 }
@@ -183,7 +173,7 @@ function sicilGorusYetkiKontrol(): void
     if (($_SESSION['portal_scope'] ?? '') === 'kaski') {
         return;
     }
-    if (!kacakIzin('kacak_sicil_bildir') && !kacakIzin('kacak_sicil_yanitla') && !kacakSuperAdmin()) {
+    if (!kacakIzin('kacak_sicil_bildir') && !kacakIzin('kacak_sicil_yanitla')) {
         kacakYanit(false, 'Bu işlem için yetkiniz bulunmuyor.');
     }
 }
@@ -422,7 +412,7 @@ try {
             if (($_SESSION['portal_scope'] ?? '') !== 'kaski') {
                 kacakYetkiKontrol('kacak_bildirim_personelleri');
             }
-            $personelYonetebilir = kacakIzin('kacak_bildirim_personelleri') || kacakSuperAdmin();
+            $personelYonetebilir = kacakIzin('kacak_bildirim_personelleri');
             $records = $Personel->getBildirimPersonelleri();
             $data = [];
             foreach ($records as $r) {
@@ -595,7 +585,7 @@ try {
             }
 
             // Personel tarafında (süper admin veya onay yetkilisi değilse) sadece kendi ekibinin bildirimlerini görebilir
-            if ($userPersonelId > 0 && !kacakSuperAdmin() && !kacakIzin('kacak_onay')) {
+            if ($userPersonelId > 0 && !kacakIzin('kacak_onay')) {
                 $filters['personel_id'] = $userPersonelId;
             }
 
@@ -613,7 +603,7 @@ try {
                 $k['foto_sayisi'] = (int) $k['foto_sayisi'];
                 $k['beklenen_foto_sayisi'] = (int) ($k['beklenen_foto_sayisi'] ?? 0);
                 $k['gecikmeli_foto_sayisi'] = (int) ($k['gecikmeli_foto_sayisi'] ?? 0);
-                if (kacakIzin('kacak_iptal_ekle') || kacakSuperAdmin()) {
+                if (kacakIzin('kacak_iptal_ekle')) {
                     $k['iptal_token'] = Security::encrypt((string) $k['id']);
                 }
             }
@@ -644,7 +634,7 @@ try {
                 kacakYanit(false, 'Kayıt bulunamadı.');
             }
             // Sicil bildirimi açacak kurum kullanıcısının tutanak detayını görmesi gerekir.
-            if ($userPersonelId > 0 && !kacakSuperAdmin() && !kacakIzin('kacak_onay') && !kacakIzin('kacak_sicil_bildir') && !kacakIzin('kacak_iptal_ekle')) {
+            if ($userPersonelId > 0 && !kacakIzin('kacak_onay') && !kacakIzin('kacak_sicil_bildir') && !kacakIzin('kacak_iptal_ekle')) {
                 $isEkip = ($kayit['bildiren_personel_id'] == $userPersonelId) || in_array($userPersonelId, $kayit['personel_ids_array'] ?? [], true);
                 if (!$isEkip) {
                     kacakYanit(false, 'Bu kaydı görüntüleme yetkiniz bulunmuyor.');
@@ -661,7 +651,7 @@ try {
         case 'dashboard':
             $bas = kacakTarih($_GET['start_date'] ?? '', date('Y-m-01'));
             $bit = kacakTarih($_GET['end_date'] ?? '', date('Y-m-d'));
-            $dashboardPersonelId = $userPersonelId > 0 && !kacakSuperAdmin() && !kacakIzin('kacak_onay')
+            $dashboardPersonelId = $userPersonelId > 0 && !kacakIzin('kacak_onay')
                 ? $userPersonelId : 0;
             kacakYanit(true, '', ['data' => $Kacak->getDashboard($bas, $bit, $dashboardPersonelId)]);
             break;
@@ -1358,7 +1348,7 @@ try {
             }
 
             // Yalnızca yanıtlama yetkisi olan personel kendi ekibinin taleplerini görür.
-            if ($userPersonelId > 0 && !kacakSuperAdmin() && !kacakIzin('kacak_sicil_bildir') && !kacakIzin('kacak_onay')) {
+            if ($userPersonelId > 0 && !kacakIzin('kacak_sicil_bildir') && !kacakIzin('kacak_onay')) {
                 $filters['personel_id'] = $userPersonelId;
             }
 
@@ -1392,7 +1382,7 @@ try {
 
         case 'sicil-counts':
             sicilGorusYetkiKontrol();
-            $sadeceEkip = $userPersonelId > 0 && !kacakSuperAdmin()
+            $sadeceEkip = $userPersonelId > 0
                 && !kacakIzin('kacak_sicil_bildir') && !kacakIzin('kacak_onay');
             kacakYanit(true, '', ['counts' => $Sicil->getCounts($sadeceEkip ? $userPersonelId : 0)]);
             break;
@@ -1403,7 +1393,7 @@ try {
             if (!$kayit) {
                 kacakYanit(false, 'Kayıt bulunamadı.');
             }
-            if ($userPersonelId > 0 && !kacakSuperAdmin() && !kacakIzin('kacak_sicil_bildir') && !kacakIzin('kacak_onay')) {
+            if ($userPersonelId > 0 && !kacakIzin('kacak_sicil_bildir') && !kacakIzin('kacak_onay')) {
                 if (!$Sicil->personelYetkiliMi((int) $kayit['id'], $userPersonelId)) {
                     kacakYanit(false, 'Bu kaydı görüntüleme yetkiniz bulunmuyor.');
                 }
@@ -1926,7 +1916,7 @@ function kacakRecordZipIndir(KacakKontrolModel $Kacak, SystemLogModel $Log, int 
         exit('Kayıt bulunamadı.');
     }
 
-    if ($userPersonelId > 0 && !kacakSuperAdmin() && !kacakIzin('kacak_onay')) {
+    if ($userPersonelId > 0 && !kacakIzin('kacak_onay')) {
         $isEkip = ($kayit['bildiren_personel_id'] == $userPersonelId) || in_array($userPersonelId, $kayit['personel_ids_array'] ?? [], true);
         if (!$isEkip) {
             http_response_code(403);

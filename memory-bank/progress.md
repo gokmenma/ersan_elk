@@ -1,6 +1,11 @@
 # Progress
 
 
+## 2026-12-22 — Superadmin Yetki Kontrolü
+- [x] Gate, menü, yetki denetimi ve sayfalardaki superadmin atlamaları kaldırıldı; sözdizimi ve gözlem modu testi geçti
+- [ ] Yerel DB ile tarayıcı doğrulaması; canlıda superadmin rollerinin yetkilerinin kontrolü
+
+
 ## 2026-12-22 — Ana Sayfa: Sunucuda Yavaş Açılış
 - [x] Yetki sorguları, istatistiklerin sayfa çiziminden çıkarılması, yanıt sonrası log, `:has()` seçicileri, tarih aralığı filtreleri, indeks scripti
 - [x] Yetki, istatistik, stil ve boş önbellek davranışı eski sürümle karşılaştırıldı

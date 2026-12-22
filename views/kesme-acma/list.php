@@ -22,12 +22,12 @@ $sahaPersonelleri = $Nobet->sahaPersonelleri($bugun, array_map(function ($ekip) 
     return (int) $ekip['id'];
 }, $ekipler));
 
-$yetkiTanim = Gate::allows('kesme_mahalle_tanim') || Gate::isSuperAdmin();
-$yetkiMesaj = Gate::allows('kesme_mesaj') || Gate::isSuperAdmin();
-$yetkiAtama = Gate::allows('kesme_atama') || Gate::isSuperAdmin();
-$yetkiKalanIs = Gate::allows('kesme_kalan_is') || Gate::isSuperAdmin();
-$yetkiNobet = Gate::allows('kesme_nobet') || Gate::isSuperAdmin();
-$yetkiAnalizYonetim = Gate::allows('kesme_analiz_yonetim') || Gate::isSuperAdmin();
+$yetkiTanim = Gate::allows('kesme_mahalle_tanim');
+$yetkiMesaj = Gate::allows('kesme_mesaj');
+$yetkiAtama = Gate::allows('kesme_atama');
+$yetkiKalanIs = Gate::allows('kesme_kalan_is');
+$yetkiNobet = Gate::allows('kesme_nobet');
+$yetkiAnalizYonetim = Gate::allows('kesme_analiz_yonetim');
 
 $ekipEtiketi = function (array $ekip) use ($ekipUyeleri): string {
     $uyeler = $ekipUyeleri[(int) $ekip['id']] ?? '';

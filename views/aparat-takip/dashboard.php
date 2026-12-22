@@ -9,9 +9,8 @@ use App\Service\Gate;
 $maintitle = 'İş Takip';
 $title = 'Aparat Dashboard';
 
-$superAdmin = Gate::isSuperAdmin();
-$yetkiListe = Gate::allows('aparat_takip') || Gate::allows('aparat-takip/list') || $superAdmin;
-$yetkiGelismis = Gate::allows('aparat_gelismis') || $superAdmin;
+$yetkiListe = Gate::allows('aparat_takip') || Gate::allows('aparat-takip/list');
+$yetkiGelismis = Gate::allows('aparat_gelismis');
 
 $tipModel = new AparatTipiModel();
 $tipler = $tipModel->listele(false);

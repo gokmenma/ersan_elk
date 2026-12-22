@@ -30,7 +30,7 @@ if ($userId <= 0 || empty($_SESSION['firma_id'])) {
     exit('Yetkisiz erişim.');
 }
 
-if (!Gate::allows('kacak_islemleri') && !Gate::allows('kacak/list') && !Gate::allows('kacak_duzenle') && !Gate::allows('kacak_onay') && !Gate::allows('kacak_arsiv') && !Gate::isSuperAdmin()) {
+if (!Gate::allows('kacak_islemleri') && !Gate::allows('kacak/list') && !Gate::allows('kacak_duzenle') && !Gate::allows('kacak_onay') && !Gate::allows('kacak_arsiv')) {
     http_response_code(403);
     if (isset($_REQUEST['tip']) && in_array($_REQUEST['tip'], ['start_export_job', 'process_export_job', 'check_export_job'], true)) {
         header('Content-Type: application/json; charset=utf-8');

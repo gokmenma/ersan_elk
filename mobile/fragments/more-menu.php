@@ -95,10 +95,9 @@
                     ],
                 ];
 
-                $isSuperAdmin = \App\Service\Gate::isSuperAdmin();
 
                 foreach ($more_menu_items as $item):
-                    if (!$isSuperAdmin && !empty($item['perms'])) {
+                    if (!empty($item['perms'])) {
                         $hasItemAccess = false;
                         foreach ($item['perms'] as $perm) {
                             if (\App\Service\Gate::allows($perm) || (!empty($permitted_links) && in_array($perm, $permitted_links, true))) {

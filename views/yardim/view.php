@@ -10,7 +10,7 @@ $encryptedId = $_GET['id'] ?? '';
 $id = Security::decrypt($encryptedId);
 $id = is_numeric($id) ? (int) $id : 0;
 
-$isAdminDestekTalebi = Gate::allows('admin_destek_talebi') || Gate::isSuperAdmin();
+$isAdminDestekTalebi = Gate::allows('admin_destek_talebi');
 $isApprovalUser = Gate::allows('destek_talebi_onaylama');
 $canManageSupport = $isAdminDestekTalebi || $isApprovalUser;
 $backLink = $isAdminDestekTalebi ? '?p=yardim/list' : '?p=yardim/user-list';

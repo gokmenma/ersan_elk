@@ -19,7 +19,7 @@ if ($userId <= 0 || empty($_SESSION['firma_id'])) {
     exit;
 }
 
-if (!Gate::allows('kacak_islemleri') && !Gate::allows('kacak/list') && !Gate::isSuperAdmin()) {
+if (!Gate::allows('kacak_islemleri') && !Gate::allows('kacak/list')) {
     http_response_code(403);
     echo json_encode(['success' => false, 'message' => 'Bu işlem için yetkiniz bulunmuyor.'], JSON_UNESCAPED_UNICODE);
     exit;

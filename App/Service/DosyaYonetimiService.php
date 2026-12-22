@@ -231,7 +231,7 @@ class DosyaYonetimiService
 
     private function ortakAlanYetkisi(): bool
     {
-        return Gate::isSuperAdmin() || Gate::allows('dosya_yonetimi_ortak_alan');
+        return Gate::allows('dosya_yonetimi_ortak_alan');
     }
 
     public function agac(): array

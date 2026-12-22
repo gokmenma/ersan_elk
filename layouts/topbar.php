@@ -156,63 +156,54 @@ if (!is_array($firma_option)) {
         </div>
 
         <?php
-        $isSuperAdmin = \App\Service\Gate::isSuperAdmin();
 
-        $hasPersonelPerm = $isSuperAdmin 
-            || \App\Service\Gate::allows('Personel Listesi') 
+        $hasPersonelPerm = \App\Service\Gate::allows('Personel Listesi') 
             || \App\Service\Gate::allows('Personeller') 
             || \App\Service\Gate::allows('personel_listesi') 
             || \App\Service\Gate::allows('personel/list') 
             || \App\Service\Gate::allows('personel');
 
-        $hasAracPerm = $isSuperAdmin 
-            || \App\Service\Gate::allows('Araç Takip') 
+        $hasAracPerm = \App\Service\Gate::allows('Araç Takip') 
             || \App\Service\Gate::allows('Araç Takip/Yönetim') 
             || \App\Service\Gate::allows('arac_takip') 
             || \App\Service\Gate::allows('arac_takip_yonetim') 
             || \App\Service\Gate::allows('arac-takip/list') 
             || \App\Service\Gate::allows('arac_takip_puantaj');
 
-        $hasDemirbasPerm = $isSuperAdmin 
-            || \App\Service\Gate::allows('Demirbaş Yönetimi') 
+        $hasDemirbasPerm = \App\Service\Gate::allows('Demirbaş Yönetimi') 
             || \App\Service\Gate::allows('Demirbaş/Zimmet İşlemleri Sayfası') 
             || \App\Service\Gate::allows('demirbas/list') 
             || \App\Service\Gate::allows('demirbas_yonetimi') 
             || \App\Service\Gate::allows('demirbas');
 
-        $hasCariPerm = $isSuperAdmin 
-            || \App\Service\Gate::allows('Cari Takibi') 
+        $hasCariPerm = \App\Service\Gate::allows('Cari Takibi') 
             || \App\Service\Gate::allows('Cari Hesap Hareketleri') 
             || \App\Service\Gate::allows('cari_takibi') 
             || \App\Service\Gate::allows('cari_hesap_hareketleri') 
             || \App\Service\Gate::allows('cari/list') 
             || \App\Service\Gate::allows('cari');
 
-        $hasEvrakPerm = $isSuperAdmin 
-            || \App\Service\Gate::allows('Evrak Takip') 
+        $hasEvrakPerm = \App\Service\Gate::allows('Evrak Takip') 
             || \App\Service\Gate::allows('Evrak Bilgileri Sekmesi') 
             || \App\Service\Gate::allows('evrak-takip/list') 
             || \App\Service\Gate::allows('evrak_bilgileri_sekmesi') 
             || \App\Service\Gate::allows('evrak-takip/gelen-evrak') 
             || \App\Service\Gate::allows('evrak-takip/giden-evrak');
 
-        $hasGorevPerm = $isSuperAdmin 
-            || \App\Service\Gate::allows('Görevler') 
+        $hasGorevPerm = \App\Service\Gate::allows('Görevler') 
             || \App\Service\Gate::allows('Görev ve Bildirimler') 
             || \App\Service\Gate::allows('gorevler') 
             || \App\Service\Gate::allows('gorevler/list') 
             || \App\Service\Gate::allows('gorev_bildirim_log_kayitlari');
 
-        $hasKacakPerm = $isSuperAdmin 
-            || \App\Service\Gate::allows('Kaçak İşlemleri') 
+        $hasKacakPerm = \App\Service\Gate::allows('Kaçak İşlemleri') 
             || \App\Service\Gate::allows('Kaçak Bildirim Onayı') 
             || \App\Service\Gate::allows('kacak_islemleri') 
             || \App\Service\Gate::allows('kacak/list') 
             || \App\Service\Gate::allows('kacak_onay') 
             || \App\Service\Gate::allows('kacak_duzenle');
 
-        $hasAparatPerm = $isSuperAdmin 
-            || \App\Service\Gate::allows('Aparat Takip') 
+        $hasAparatPerm = \App\Service\Gate::allows('Aparat Takip') 
             || \App\Service\Gate::allows('Aparat Deposu') 
             || \App\Service\Gate::allows('Aparat Tanımları') 
             || \App\Service\Gate::allows('aparat_takip') 
@@ -220,8 +211,7 @@ if (!is_array($firma_option)) {
             || \App\Service\Gate::allows('aparat_tanim') 
             || \App\Service\Gate::allows('aparat_depo');
 
-        $hasFaturaPerm = $isSuperAdmin 
-            || \App\Service\Gate::allows('E-Fatura & E-Arşiv Yönetimi') 
+        $hasFaturaPerm = \App\Service\Gate::allows('E-Fatura & E-Arşiv Yönetimi') 
             || \App\Service\Gate::allows('Gelen Faturalar') 
             || \App\Service\Gate::allows('Taslak Faturalar') 
             || \App\Service\Gate::allows('Yeni Fatura Kesme') 

@@ -4,7 +4,7 @@ use App\Helper\Security;
 use App\Model\KacakKontrolModel;
 use App\Service\Gate;
 
-if (!Gate::allows('kacak_islemleri') && !Gate::allows('kacak/list') && !Gate::isSuperAdmin()) {
+if (!Gate::allows('kacak_islemleri') && !Gate::allows('kacak/list')) {
     http_response_code(403);
     exit('Bu sayfaya erişim yetkiniz bulunmuyor.');
 }
@@ -15,9 +15,9 @@ $bitisTarihi=$tarihDogrula($_GET['bitis']??'',date('Y-m-d'));
 $baslangicTarihi=$tarihDogrula($_GET['baslangic']??'',date('Y-m-d',strtotime('-1 month')));
 if($baslangicTarihi>$bitisTarihi){[$baslangicTarihi,$bitisTarihi]=[$bitisTarihi,$baslangicTarihi];}
 $kayitlar = $kacakModel->getRecords(['tarih_baslangic'=>$baslangicTarihi,'tarih_bitis'=>$bitisTarihi]);
-$yetkiOnay = Gate::allows('kacak_onay') || Gate::isSuperAdmin();
-$yetkiIptalEkle = Gate::allows('kacak_iptal_ekle') || Gate::isSuperAdmin();
-$yetkiIptalGeriAl = Gate::allows('kacak_iptal') || Gate::isSuperAdmin();
+$yetkiOnay = Gate::allows('kacak_onay');
+$yetkiIptalEkle = Gate::allows('kacak_iptal_ekle');
+$yetkiIptalGeriAl = Gate::allows('kacak_iptal');
 $mobileCsrf = Security::csrf();
 $ozet = ['toplam' => count($kayitlar), 'beklemede' => 0, 'onaylandi' => 0, 'iptal' => 0];
 $detaylar = [];

@@ -14,7 +14,7 @@ if (!in_array($initialShow, ['pending', 'unreported', 'approved', 'rejected'])) 
     $initialShow = 'pending';
 }
 
-$hasEditPermission = Gate::allows('onaylikm_duzenle') || Gate::isSuperAdmin();
+$hasEditPermission = Gate::allows('onaylikm_duzenle');
 $initialCounts = $KmBildirim->getReportCounts();
 ?>
 

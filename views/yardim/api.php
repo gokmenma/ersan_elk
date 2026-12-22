@@ -250,7 +250,7 @@ try {
             // Güvenlik: Süper admin/admin destek/onaylayıcı harici kullanıcılar yalnızca kendi bileti görebilir
             $isAdminViewer = isSupportAdminViewer();
             $isApproverViewer = Gate::allows('destek_talebi_onaylama');
-            $isPrivilegedViewer = Gate::isSuperAdmin() || $isAdminViewer || $isApproverViewer;
+            $isPrivilegedViewer = $isAdminViewer || $isApproverViewer;
             if (!$isPrivilegedViewer) {
                 $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
                 $currentPersonelId = (int) ($_SESSION['personel_id'] ?? 0);
@@ -285,8 +285,7 @@ try {
             $ticket = $destekBiletModel->getTicketDetails($biletId);
             if (!$ticket) throw new Exception('Bilet bulunamadı');
             
-            $isSuperAdmin = Gate::isSuperAdmin();
-            if (!$isSuperAdmin) {
+            if (!isSupportAdminViewer()) {
                 $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
                 $currentPersonelId = (int) ($_SESSION['personel_id'] ?? 0);
                 
@@ -422,10 +421,9 @@ try {
             $ticket = $destekBiletModel->getTicketDetails($biletId);
             if (!$ticket) throw new Exception('Bilet bulunamadı');
             
-            $isSuperAdmin = Gate::isSuperAdmin();
             $isAdminSupport = Gate::allows('admin_destek_talebi');
             
-            if (!$isSuperAdmin && !$isAdminSupport) {
+            if (!$isAdminSupport) {
                 $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
                 $currentPersonelId = (int) ($_SESSION['personel_id'] ?? 0);
                 
@@ -561,7 +559,7 @@ function buildTicketRoute(int $ticketId): string
 
 function isSupportAdminViewer(): bool
 {
-    return Gate::isSuperAdmin() || Gate::allows('admin_destek_talebi');
+    return Gate::allows('admin_destek_talebi');
 }
 
 function notifyAdminsForNewSupportTicket($ticket, string $ilkMesaj): void

@@ -8,7 +8,7 @@ use App\Service\Gate;
 use App\Helper\Security;
 
 // Yetkileri kontrol et
-$isAdmin = Gate::allows('admin_destek_talebi') || Gate::isSuperAdmin();
+$isAdmin = Gate::allows('admin_destek_talebi');
 $isApprover = Gate::allows('destek_talebi_onaylama');
 
 // Sayfa Başlığı

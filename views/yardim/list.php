@@ -4,7 +4,7 @@
  */
 use App\Service\Gate;
 
-if (!(Gate::allows('admin_destek_talebi') || Gate::isSuperAdmin())) {
+if (!(Gate::allows('admin_destek_talebi'))) {
     echo '<script>window.location.href = "?p=yardim/user-list";</script>';
     return;
 }

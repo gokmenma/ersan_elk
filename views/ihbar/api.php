@@ -28,7 +28,7 @@ function ihbarResponse($success, $message = '', $data = null)
 
 function ihbarYetkiKontrol(string $permission = 'ihbar_duzenle'): void
 {
-    if (!Gate::allows($permission) && !Gate::isSuperAdmin()) {
+    if (!Gate::allows($permission)) {
         ihbarResponse(false, 'Bu işlem için yetkiniz bulunmuyor.');
     }
 }
@@ -191,7 +191,7 @@ try {
         case 'listData':
             Gate::authorizeOrDie('ihbar/list');
             $result = $IhbarModel->ajaxList($_GET, (int) ($_SESSION['firma_id'] ?? 1));
-            $canEdit = Gate::allows('ihbar_duzenle') || Gate::isSuperAdmin();
+            $canEdit = Gate::allows('ihbar_duzenle');
             $data = [];
             foreach ($result['rows'] as $row) {
                 $id = (int) $row['id'];
@@ -603,7 +603,7 @@ try {
 
         case 'saveSettings':
             ihbarYetkiKontrol('ihbar_duzenle');
-            if (!Gate::allows('is_takip_ayarlar') && !Gate::isSuperAdmin()) {
+            if (!Gate::allows('is_takip_ayarlar')) {
                 throw new Exception('İhbar ayarlarını değiştirme yetkiniz bulunmamaktadır.');
             }
             $limit = (int) ($_POST['ihbar_personel_eszamanli_limit'] ?? 0);

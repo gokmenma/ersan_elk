@@ -16,15 +16,14 @@ $ayBasi = date('Y-m-01');
 
 $tipler = $Tip->listele(false);
 
-$superAdmin = Gate::isSuperAdmin();
-$yetkiDashboard = Gate::allows('aparat-takip/dashboard') || $superAdmin;
-$yetkiGelismis = Gate::allows('aparat_gelismis') || $superAdmin;
-$yetkiDepo = Gate::allows('aparat_depo') || $superAdmin;
-$yetkiIptal = $yetkiGelismis && (Gate::allows('aparat_iptal') || $superAdmin);
-$yetkiSil = $yetkiGelismis && (Gate::allows('aparat_sil') || $superAdmin);
-$yetkiSayim = $yetkiGelismis && (Gate::allows('aparat_sayim') || $superAdmin);
-$yetkiTanim = $yetkiGelismis && (Gate::allows('aparat_tanim') || $superAdmin);
-$yetkiTransfer = $yetkiGelismis && (Gate::allows('aparat_transfer_yonet') || $superAdmin);
+$yetkiDashboard = Gate::allows('aparat-takip/dashboard');
+$yetkiGelismis = Gate::allows('aparat_gelismis');
+$yetkiDepo = Gate::allows('aparat_depo');
+$yetkiIptal = $yetkiGelismis && (Gate::allows('aparat_iptal'));
+$yetkiSil = $yetkiGelismis && (Gate::allows('aparat_sil'));
+$yetkiSayim = $yetkiGelismis && (Gate::allows('aparat_sayim'));
+$yetkiTanim = $yetkiGelismis && (Gate::allows('aparat_tanim'));
+$yetkiTransfer = $yetkiGelismis && (Gate::allows('aparat_transfer_yonet'));
 
 // Ekipler listelerde personel adıyla gösterilir; ekip kodu parantez içinde kalır.
 $izinliSekmeler = ['pane-stok', 'pane-islemler', 'pane-hareketler', 'pane-transferler', 'pane-sayim', 'pane-raporlar'];

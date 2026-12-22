@@ -159,12 +159,17 @@ class PermissionAuditModel extends Model
         $menusById = [];
         foreach ($menus as $index => &$menu) {
             $menu['sidebar_visible'] = (int) $menu['is_menu'] === 1
-                && ($isSuperAdminSubject || (int) $menu['granted_permission_count'] > 0);
+                && ((int) $menu['granted_permission_count'] > 0
+                    || ($isSuperAdminSubject
+                        && ($menu['policy_superadmin_only'] === 1
+                            || in_array($menu['menu_link'], \App\Service\Gate::SUPERADMIN_RESOURCES, true))));
             $menu['has_visible_children'] = false;
             $policyPermissionGranted = $menu['policy_permission_id'] > 0
                 && !empty($grantSources[$menu['policy_permission_id']]);
             $menu['route_accessible'] = $menu['policy_status'] === 'Tanımlı'
-                && ($isSuperAdminSubject
+                && (($isSuperAdminSubject
+                        && ($menu['policy_superadmin_only'] === 1
+                            || in_array($menu['menu_link'], \App\Service\Gate::SUPERADMIN_RESOURCES, true)))
                     || $menu['policy_authenticated_only'] === 1
                     || $policyPermissionGranted);
             $menusById[(int) $menu['id']] = $index;

@@ -4551,7 +4551,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' || (isset($_GET['action']) && in_array(
                 break;
 
             case 'onayli-km-guncelle':
-                if (!\App\Service\Gate::allows('onaylikm_duzenle') && !\App\Service\Gate::isSuperAdmin()) {
+                if (!\App\Service\Gate::allows('onaylikm_duzenle')) {
                     throw new Exception("Bu işlemi yapmaya yetkiniz yoktur.");
                 }
 
@@ -4680,7 +4680,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' || (isset($_GET['action']) && in_array(
                 
                 $data = [];
                 $userId = $_SESSION['user_id'] ?? null;
-                $hasEditPermission = \App\Service\Gate::allows('onaylikm_duzenle') || \App\Service\Gate::isSuperAdmin();
+                $hasEditPermission = \App\Service\Gate::allows('onaylikm_duzenle');
 
                 foreach ($res['data'] as $report) {
                     $nested = [];

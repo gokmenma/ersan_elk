@@ -21,7 +21,7 @@ if ($userId <= 0 || empty($_SESSION['firma_id'])) {
     exit('Yetkisiz erişim.');
 }
 
-if (!Gate::allows('kacak_duzenle') && !Gate::isSuperAdmin()) {
+if (!Gate::allows('kacak_duzenle')) {
     http_response_code(403);
     exit('Yetkisiz erişim.');
 }

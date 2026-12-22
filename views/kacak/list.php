@@ -61,18 +61,18 @@ $ayAdlari = [
 ];
 
 $kaskiSaltOkunurPortal = ($_SESSION['portal_scope'] ?? '') === 'kaski';
-$yetkiDuzenle = Gate::allows('kacak_duzenle') || Gate::isSuperAdmin();
-$yetkiOnay = Gate::allows('kacak_onay') || Gate::isSuperAdmin();
-$yetkiIptal = Gate::allows('kacak_iptal') || Gate::isSuperAdmin();
-$yetkiIptalEkle = Gate::allows('kacak_iptal_ekle') || Gate::isSuperAdmin();
-$yetkiArsiv = !$kaskiSaltOkunurPortal && (Gate::allows('kacak_arsiv') || Gate::isSuperAdmin());
+$yetkiDuzenle = Gate::allows('kacak_duzenle');
+$yetkiOnay = Gate::allows('kacak_onay');
+$yetkiIptal = Gate::allows('kacak_iptal');
+$yetkiIptalEkle = Gate::allows('kacak_iptal_ekle');
+$yetkiArsiv = !$kaskiSaltOkunurPortal && (Gate::allows('kacak_arsiv'));
 
-$yetkiSicilBildir = Gate::allows('kacak_sicil_bildir') || Gate::isSuperAdmin();
-$yetkiSicilYanitla = Gate::allows('kacak_sicil_yanitla') || Gate::isSuperAdmin();
+$yetkiSicilBildir = Gate::allows('kacak_sicil_bildir');
+$yetkiSicilYanitla = Gate::allows('kacak_sicil_yanitla');
 $yetkiSicil = $yetkiSicilBildir || $yetkiSicilYanitla;
 $sicilSekmesiGoster = $yetkiSicil || $kaskiSaltOkunurPortal;
 
-$yetkiBildirimPersonelleri = Gate::allows('kacak_bildirim_personelleri') || Gate::isSuperAdmin();
+$yetkiBildirimPersonelleri = Gate::allows('kacak_bildirim_personelleri');
 $bildirimPersonelleriSekmesiGoster = $yetkiBildirimPersonelleri || $kaskiSaltOkunurPortal;
 
 $sicilNedenOptions = KacakSicilEksikModel::NEDENLER;
@@ -781,7 +781,7 @@ $sicilNedenFiltreOptions = ['' => 'Tüm Nedenler'] + KacakSicilEksikModel::NEDEN
                         <button type="button" class="btn btn-outline-warning btn-sm d-flex align-items-center gap-1" id="btnEkipOzetBolgeTopl">
                             <i class="bx bx-list-check me-1"></i> Bölge Topl. Göster
                         </button>
-                        <?php if (\App\Service\Gate::allows('is_takip_ayarlar') || \App\Service\Gate::isSuperAdmin()): ?>
+                        <?php if (\App\Service\Gate::allows('is_takip_ayarlar')): ?>
                             <button type="button" class="btn btn-outline-secondary btn-sm btn-tab-settings d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; padding: 0;" data-tab="kacakkontrol" data-tab-name="Kaçak Kontrol" title="Kaçak Kontrol Ayarları">
                                 <i class="bx bx-cog fs-5"></i>
                             </button>

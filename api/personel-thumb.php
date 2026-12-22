@@ -10,7 +10,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 }
 if (
     empty($_SESSION['user_id']) || empty($_SESSION['firma_id'])
-    || (!Gate::allowsAny(['personel_listesi', 'personel-takip/list', 'personel/puantaj', 'puantaj_sgk_rapor_islemleri', 'arac_takip', 'arac_takip_yonetim', 'arac_km_onaylari', 'yonetici_onayi', 'nobet/list', 'talepler', 'avans_talepleri', 'izin_talepleri', 'ariza_talepleri', 'canli_sohbet_ayarlari_sekmesi']) && !Gate::isSuperAdmin())
+    || (!Gate::allowsAny(['personel_listesi', 'personel-takip/list', 'personel/puantaj', 'puantaj_sgk_rapor_islemleri', 'arac_takip', 'arac_takip_yonetim', 'arac_km_onaylari', 'yonetici_onayi', 'nobet/list', 'talepler', 'avans_talepleri', 'izin_talepleri', 'ariza_talepleri', 'canli_sohbet_ayarlari_sekmesi']))
 ) {
     http_response_code(403);
     exit;

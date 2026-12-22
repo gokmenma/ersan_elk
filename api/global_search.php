@@ -50,10 +50,8 @@ if (!in_array($category, $allowedCategories, true)) {
 
 // Modül izinleri kontrolü
 $allowedModules = [];
-$isSuperAdmin = Gate::isSuperAdmin();
 
-if ($isSuperAdmin 
-    || Gate::allows('Personel Listesi') 
+if (Gate::allows('Personel Listesi') 
     || Gate::allows('Personeller') 
     || Gate::allows('personel_listesi') 
     || Gate::allows('personel/list') 
@@ -61,8 +59,7 @@ if ($isSuperAdmin
     $allowedModules[] = 'personel';
 }
 
-if ($isSuperAdmin 
-    || Gate::allows('Araç Takip') 
+if (Gate::allows('Araç Takip') 
     || Gate::allows('Araç Takip/Yönetim') 
     || Gate::allows('arac_takip') 
     || Gate::allows('arac_takip_yonetim') 
@@ -71,8 +68,7 @@ if ($isSuperAdmin
     $allowedModules[] = 'araclar';
 }
 
-if ($isSuperAdmin 
-    || Gate::allows('Demirbaş Yönetimi') 
+if (Gate::allows('Demirbaş Yönetimi') 
     || Gate::allows('Demirbaş/Zimmet İşlemleri Sayfası') 
     || Gate::allows('demirbas/list') 
     || Gate::allows('demirbas_yonetimi') 
@@ -80,8 +76,7 @@ if ($isSuperAdmin
     $allowedModules[] = 'demirbaslar';
 }
 
-if ($isSuperAdmin 
-    || Gate::allows('Cari Takibi') 
+if (Gate::allows('Cari Takibi') 
     || Gate::allows('Cari Hesap Hareketleri') 
     || Gate::allows('cari_takibi') 
     || Gate::allows('cari_hesap_hareketleri') 
@@ -90,8 +85,7 @@ if ($isSuperAdmin
     $allowedModules[] = 'cariler';
 }
 
-if ($isSuperAdmin 
-    || Gate::allows('Evrak Takip') 
+if (Gate::allows('Evrak Takip') 
     || Gate::allows('Evrak Bilgileri Sekmesi') 
     || Gate::allows('evrak-takip/list') 
     || Gate::allows('evrak_bilgileri_sekmesi') 
@@ -100,8 +94,7 @@ if ($isSuperAdmin
     $allowedModules[] = 'evraklar';
 }
 
-if ($isSuperAdmin 
-    || Gate::allows('Görevler') 
+if (Gate::allows('Görevler') 
     || Gate::allows('Görev ve Bildirimler') 
     || Gate::allows('gorevler') 
     || Gate::allows('gorevler/list') 
@@ -109,8 +102,7 @@ if ($isSuperAdmin
     $allowedModules[] = 'gorevler';
 }
 
-if ($isSuperAdmin 
-    || Gate::allows('Kaçak İşlemleri') 
+if (Gate::allows('Kaçak İşlemleri') 
     || Gate::allows('Kaçak Bildirim Onayı') 
     || Gate::allows('kacak_islemleri') 
     || Gate::allows('kacak/list') 
@@ -119,8 +111,7 @@ if ($isSuperAdmin
     $allowedModules[] = 'kacak';
 }
 
-if ($isSuperAdmin 
-    || Gate::allows('Aparat Takip') 
+if (Gate::allows('Aparat Takip') 
     || Gate::allows('Aparat Deposu') 
     || Gate::allows('Aparat Tanımları') 
     || Gate::allows('aparat_takip') 
@@ -130,8 +121,7 @@ if ($isSuperAdmin
     $allowedModules[] = 'aparatlar';
 }
 
-if ($isSuperAdmin 
-    || Gate::allows('E-Fatura & E-Arşiv Yönetimi') 
+if (Gate::allows('E-Fatura & E-Arşiv Yönetimi') 
     || Gate::allows('Gelen Faturalar') 
     || Gate::allows('Taslak Faturalar') 
     || Gate::allows('Yeni Fatura Kesme') 

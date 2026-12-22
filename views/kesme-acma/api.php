@@ -36,7 +36,7 @@ function kaIzin(string $izin): bool
 {
     static $onbellek = [];
     if (!array_key_exists($izin, $onbellek)) {
-        $onbellek[$izin] = Gate::allows($izin) || Gate::isSuperAdmin();
+        $onbellek[$izin] = Gate::allows($izin);
     }
     return $onbellek[$izin];
 }

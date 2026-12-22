@@ -16,7 +16,7 @@ if ($userId <= 0 || empty($_SESSION['firma_id'])) {
     exit('Yetkisiz erişim.');
 }
 
-if (!Gate::allows('aparat_takip') && !Gate::allows('aparat-takip/list') && !Gate::isSuperAdmin()) {
+if (!Gate::allows('aparat_takip') && !Gate::allows('aparat-takip/list')) {
     http_response_code(403);
     exit('Yetkisiz erişim.');
 }

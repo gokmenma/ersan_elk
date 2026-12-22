@@ -1,6 +1,13 @@
 # Active Context
 
 
+## Superadmin Yetki Kontrolü (2026-12-22)
+- Superadmin artık `Gate::allows`, `allowsPolicy` ve menüde otomatik geçmez; rolüne atanan yetkiler geçerlidir.
+- İstisna: `Gate::SUPERADMIN_RESOURCES` (Yetki Grupları listesi, düzenleme, API) ve `superadmin_only = 1` politikaları.
+- Yeni sayfa/aksiyonlarda `|| Gate::isSuperAdmin()` yazılmamalı. Firma/departman veri kapsamı atlamaları değişmedi.
+- Yerel MySQL kapalı olduğu için tarayıcı/DB testi yapılmadı.
+
+
 ## Ana Sayfa — Sunucuda Yavaş Açılış (2026-12-22)
 - Yetki kontrolü menü bağlantısı başına ayrı sorgu atıyordu; `MenuModel`, `PermissionPolicyModel`, `UserRoleAssignmentModel` istek içi önbellek kullanır. Sayfa sorgusu 312 → 46 ve 442 → 54 (iki kullanıcı); 2.052 yetki kontrolü eskiyle aynı.
 - Operasyon sayıları sayfa çiziminde hesaplanmaz: aynı günün önbelleği varsa gösterilir, yoksa "…" basılıp `batch-load-all` yanıtıyla dolar. `get-operasyon-donem` 300 sn önbelleklidir.

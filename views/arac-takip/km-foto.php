@@ -15,7 +15,7 @@ if (empty($_SESSION['user_id']) || empty($_SESSION['user'])) {
     exit('Oturum bulunamadı.');
 }
 
-$yetkili = Gate::allows('arac_km_onaylari') || Gate::isSuperAdmin();
+$yetkili = Gate::allows('arac_km_onaylari');
 $superAdmin = Gate::isSuperAdmin();
 $firmaId = (int) ($_SESSION['firma_id'] ?? 0);
 session_write_close();

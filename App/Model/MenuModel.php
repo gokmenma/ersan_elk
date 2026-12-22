@@ -156,7 +156,7 @@ class MenuModel extends Model
             $mappingHash = md5((string) ($stmt->fetchColumn() ?: ''));
         }
 
-        return 'v8_' . $mappingVersion . '_' . $rolePart . '_' . $permissionHash . '_' . $mappingHash;
+        return 'v9_' . $mappingVersion . '_' . $rolePart . '_' . $permissionHash . '_' . $mappingHash;
     }
 
     /**
@@ -223,29 +223,33 @@ class MenuModel extends Model
         }
 
         $rolePlaceholders = implode(',', array_fill(0, count($roleIdArray), '?'));
-        $isSuperAdmin = $this->isUserSuperAdmin($user_id);
         $permissionMatch = $this->permissionMenuMatchSql();
 
-        if ($isSuperAdmin) {
-            $stmt = $this->db->prepare("SELECT id FROM {$this->table} WHERE is_active = ? AND is_menu = ?");
-            $stmt->execute([1, 1]);
-        } else {
-            $sql = "SELECT DISTINCT m.id
-                    FROM {$this->table} m
-                    WHERE m.is_active = 1
-                      AND m.is_menu = 1
-                      AND EXISTS (
-                            SELECT 1
-                            FROM permissions p
-                            INNER JOIN user_role_permissions urp ON urp.permission_id = p.id
-                            WHERE urp.role_id IN ({$rolePlaceholders})
-                              AND p.is_active = 1
-                              AND {$permissionMatch}
-                      )";
-            $stmt = $this->db->prepare($sql);
-            $stmt->execute($roleIdArray);
-        }
+        $sql = "SELECT DISTINCT m.id
+                FROM {$this->table} m
+                WHERE m.is_active = 1
+                  AND m.is_menu = 1
+                  AND EXISTS (
+                        SELECT 1
+                        FROM permissions p
+                        INNER JOIN user_role_permissions urp ON urp.permission_id = p.id
+                        WHERE urp.role_id IN ({$rolePlaceholders})
+                          AND p.is_active = 1
+                          AND {$permissionMatch}
+                  )";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($roleIdArray);
         $permittedMenuIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+        if ($this->isUserSuperAdmin($user_id)) {
+            $links = $this->superAdminMenuLinks();
+            $linkPlaceholders = implode(',', array_fill(0, count($links), '?'));
+            $stmt = $this->db->prepare(
+                "SELECT id FROM {$this->table} WHERE is_active = 1 AND is_menu = 1 AND menu_link IN ({$linkPlaceholders})"
+            );
+            $stmt->execute($links);
+            $permittedMenuIds = array_values(array_unique(array_merge($permittedMenuIds, $stmt->fetchAll(PDO::FETCH_COLUMN))));
+        }
 
         if (empty($permittedMenuIds)) {
             return [];
@@ -440,7 +444,7 @@ class MenuModel extends Model
             return false;
         }
 
-        if ($this->isUserSuperAdmin($userId)) {
+        if ($this->isUserSuperAdmin($userId) && in_array($menuLink, $this->superAdminMenuLinks(), true)) {
             return true;
         }
 
@@ -517,6 +521,19 @@ class MenuModel extends Model
             array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []),
             true
         );
+    }
+
+    private function superAdminMenuLinks(): array
+    {
+        $links = \App\Service\Gate::SUPERADMIN_RESOURCES;
+        if ((new PermissionPolicyModel())->isReady()) {
+            $stmt = $this->db->prepare(
+                "SELECT resource FROM permission_policies WHERE scope = ? AND superadmin_only = ? AND is_active = ?"
+            );
+            $stmt->execute(['page', 1, 1]);
+            $links = array_merge($links, $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
+        }
+        return array_values(array_unique($links));
     }
 
     private function isUserSuperAdmin(int $userId): bool

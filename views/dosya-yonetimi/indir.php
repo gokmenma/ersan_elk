@@ -5,7 +5,7 @@ require_once dirname(__DIR__, 2) . '/Autoloader.php';
 use App\Service\DosyaYonetimiService;
 use App\Service\Gate;
 
-if (!Gate::allows('dosya_yonetimi_goruntule') && !Gate::isSuperAdmin()) {
+if (!Gate::allows('dosya_yonetimi_goruntule')) {
     http_response_code(403);
     exit('Bu dosyayı görüntüleme yetkiniz yok.');
 }

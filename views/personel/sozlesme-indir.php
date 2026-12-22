@@ -9,7 +9,7 @@ use App\Model\SystemLogModel;
 use App\Service\SozlesmeSablonService;
 use App\Service\Gate;
 
-if (!Gate::allows('personel_duzenle') && !Gate::allows('personel_listesi') && !Gate::allows('personel_detay') && !Gate::isSuperAdmin()) {
+if (!Gate::allows('personel_duzenle') && !Gate::allows('personel_listesi') && !Gate::allows('personel_detay')) {
     http_response_code(403);
     exit('Bu işlem için yetkiniz yok.');
 }
