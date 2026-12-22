@@ -168,6 +168,9 @@ try {
             ['Sodexo / Kart', (float) ($hesap['sodexoOdemesi'] ?? 0)],
             ['Diğer', (float) ($hesap['digerOdeme'] ?? 0)],
         ];
+        if (\App\Helper\BordroGorunum::eldenGizli()) {
+            $paymentItems = array_values(array_filter($paymentItems, static fn (array $kalem): bool => $kalem[0] !== 'Elden'));
+        }
 
         $maxItems = max(count($contractItems), count($officialItems), count($deductionItems), count($paymentItems), 4);
         for ($index = 0; $index < $maxItems; $index++, $row++) {

@@ -718,7 +718,7 @@
   const revizyonSonucBadge = (sonuc, hata) => {
     switch (sonuc) {
       case 'degisti': return '<span class="badge bg-danger-subtle text-danger border border-danger-subtle">Değişti · onay kaldırılacak</span>';
-      case 'ic_degisti': return '<span class="badge bg-info-subtle text-info border border-info-subtle" title="Personelin gördüğü resmî döküm aynı; yalnız elden/iç dağılım değişiyor">İç hesap güncellenir · onay korunur</span>';
+      case 'ic_degisti': return '<span class="badge bg-info-subtle text-info border border-info-subtle" title="Personelin gördüğü resmî döküm aynı; yalnız iç dağılım değişiyor">İç hesap güncellenir · onay korunur</span>';
       case 'degismedi': return '<span class="badge bg-success-subtle text-success border border-success-subtle">Değişmedi · onay korunur</span>';
       default: return `<span class="badge bg-secondary-subtle text-secondary border" title="${esc(hata || '')}">Hata · kilitli kalır</span>`;
     }
@@ -793,7 +793,7 @@
         <td class="text-end">${esc(para(s.eski_banka_kurus))}</td>
         <td class="text-end">${s.yeni_banka_kurus === null ? '<span class="text-muted">—</span>' : esc(para(s.yeni_banka_kurus))}</td>
         <td class="text-end">${farkHtml(s.eski_banka_kurus, s.yeni_banka_kurus)}</td>
-        <td class="text-end">${farkHtml(s.eski_elden_kurus, s.yeni_elden_kurus)}</td>
+        ${s.eski_elden_kurus === undefined ? '' : `<td class="text-end">${farkHtml(s.eski_elden_kurus, s.yeni_elden_kurus)}</td>`}
         <td>${revizyonSonucBadge(s.sonuc, s.hata)}</td>
       </tr>`;
     }).join('');

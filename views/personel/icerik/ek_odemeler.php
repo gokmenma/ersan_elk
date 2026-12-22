@@ -366,7 +366,7 @@ foreach ($ek_odemeler as $k) {
                                                                 <?php if (intval($k->banka_matrahina_ekle ?? 1) === 1): ?>
                                                                     <div class="mt-1"><span class="badge bg-soft-success text-success" style="font-size: 10px;"><i class="bx bxs-bank me-1"></i>Banka Matrahı</span></div>
                                                                 <?php else: ?>
-                                                                    <div class="mt-1"><span class="badge bg-soft-warning text-warning" style="font-size: 10px;"><i class="bx bx-money me-1"></i>Elden / Harici</span></div>
+                                                                    <?php if (!\App\Helper\BordroGorunum::eldenGizli()): ?><div class="mt-1"><span class="badge bg-soft-warning text-warning" style="font-size: 10px;"><i class="bx bx-money me-1"></i>Elden / Harici</span></div><?php endif; ?>
                                                                 <?php endif; ?>
                                                             </td>
                                                             <td class="fw-bold">
@@ -781,7 +781,7 @@ foreach ($ek_odemeler as $k) {
                         </div>
 
                         <!-- Banka Matrahı / Kanalı -->
-                        <div class="col-md-6">
+                        <div class="col-md-6 <?= \App\Helper\BordroGorunum::eldenGizli() ? 'd-none' : '' ?>">
                             <label class="form-label fs-11 fw-bold text-uppercase text-muted mb-1 ls-1">Banka Matrahı</label>
                             <div class="segmented-control-container bg-light w-100 p-1 rounded-3" style="height: 48px;">
                                 <input type="radio" class="segmented-control-input" name="banka_matrahina_ekle" id="ek_banka_matrah_evet" value="1" checked>

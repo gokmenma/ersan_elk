@@ -1017,7 +1017,7 @@ onMounted(() => {
             <strong class="hero-channel-value text-blue-200">{{ formatMoney(summary.banka) }}</strong>
           </div>
 
-          <div class="hero-channel-card">
+          <div v-if="!summary.elden_gizli" class="hero-channel-card">
             <div class="hero-channel-label">
               <Wallet :size="12" class="text-amber-400" />
               <span>ELDEN</span>
@@ -1171,7 +1171,7 @@ onMounted(() => {
               <strong class="breakdown-value text-cyan-600">{{ formatMoney(person.sodexo) }}</strong>
             </div>
 
-            <div class="breakdown-item breakdown-item--amber">
+            <div v-if="!summary.elden_gizli" class="breakdown-item breakdown-item--amber">
               <span class="breakdown-label"><Banknote :size="12" /> Elden</span>
               <strong class="breakdown-value text-amber-600">{{ formatMoney(person.elden) }}</strong>
             </div>
@@ -1425,7 +1425,7 @@ onMounted(() => {
             </div>
 
             <!-- Otomatik Kalan Elden Tutar -->
-            <div class="payment-preview-box">
+            <div v-if="!summary.elden_gizli" class="payment-preview-box">
               <span>Otomatik Elden Ödeme:</span>
               <strong>{{ formatMoney(computedEldenPreview) }}</strong>
             </div>
@@ -1601,7 +1601,7 @@ onMounted(() => {
               <span class="action-row-icon action-row-icon--blue"><Wallet :size="20" /></span>
               <div class="action-row-meta">
                 <strong>Ödeme Dağıt</strong>
-                <span>Banka, Sodexo ve elden dağılımını düzenler</span>
+                <span>{{ summary.elden_gizli ? 'Banka ve Sodexo dağılımını düzenler' : 'Banka, Sodexo ve elden dağılımını düzenler' }}</span>
               </div>
               <ChevronRight :size="18" class="action-row-chevron" />
             </button>

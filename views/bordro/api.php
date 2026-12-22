@@ -2018,13 +2018,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                         <div class="d-flex align-items-center">
                                             <i class="bx bx-minus-circle me-2 text-danger"></i>
                                             <span class="fw-semibold">' . htmlspecialchars($kesintiEtiket, ENT_QUOTES, 'UTF-8') . '</span>
-                                            <i class="bx bx-chevron-down ms-1 text-muted rotate-icon"></i>
+                                            ' . (\App\Helper\BordroGorunum::eldenGizli() ? '' : '<i class="bx bx-chevron-down ms-1 text-muted rotate-icon"></i>') . '
                                         </div>'
                                         . ($kesintiAciklama !== '' ? '<div class="calculation-note text-muted ms-4 mt-1" style="font-size:0.8rem; line-height:1.3;"><i class="bx bx-info-circle me-1 opacity-75"></i>' . htmlspecialchars($kesintiAciklama, ENT_QUOTES, 'UTF-8') . '</div>' : '') . '
                                     </td>
                                     <td class="text-end text-danger fw-bold align-middle">-' . number_format($bankaKesinti['tutar'], 2, ',', '.') . ' ₺</td>
                                   </tr>';
 
+                        if (!\App\Helper\BordroGorunum::eldenGizli()) {
                         $html .= '<tr class="child-row collapse ' . $collKesintiId . '">
                                     <td class="ps-4 text-muted"><i class="bx bx-subdirectory-right me-1 opacity-50"></i>Resmî Tutardan Kesilen</td>
                                     <td class="text-end pe-4 text-danger fw-semibold">-' . number_format($resmiKesintiTutar, 2, ',', '.') . ' ₺</td>
@@ -2034,6 +2035,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                     <td class="ps-4 text-muted"><i class="bx bx-subdirectory-right me-1 opacity-50"></i>Elden Kesilen</td>
                                     <td class="text-end pe-4 text-warning fw-semibold">-' . number_format($eldenKesintiTutar, 2, ',', '.') . ' ₺</td>
                                   </tr>';
+                        }
                     }
                 } else {
                     $html .= '<tr><td colspan="2" class="text-center py-4 text-muted"><i class="bx bx-smile fs-4 d-block mb-1 opacity-50"></i>Kesinti bulunmuyor.</td></tr>';
@@ -2061,7 +2063,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 
                 $banks = [
                     ['l' => 'Banka', 'v' => $bankaOdemeModal, 'i' => 'bx-building-house', 'c' => '#60a5fa'],
-                    ['l' => 'Elden', 'v' => $eldenOdemeModal, 'i' => 'bx-wallet', 'c' => '#fbbf24'],
+                    ['l' => 'Elden', 'v' => \App\Helper\BordroGorunum::eldenGizli() ? 0 : $eldenOdemeModal, 'i' => 'bx-wallet', 'c' => '#fbbf24'],
                     ['l' => 'Sodexo', 'v' => $sodexoOdemeModal, 'i' => 'bx-credit-card-front', 'c' => '#34d399'],
                     ['l' => 'Diğer', 'v' => $digerOdemeModal, 'i' => 'bx-dots-horizontal-rounded', 'c' => '#9ca3af']
                 ];
@@ -2120,7 +2122,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         'kesinti_toplam' => ($kesintiTutarOzet > 0 ? '-' : '') . '₺' . number_format($kesintiTutarOzet, 2, ',', '.'),
                         'net_maas' => '₺' . number_format($gorunenNetMaas, 2, ',', '.'),
                         'banka' => $bankaOdemeModal > 0 ? '₺' . number_format($bankaOdemeModal, 2, ',', '.') : null,
-                        'elden' => $eldenOdemeModal > 0 ? '₺' . number_format($eldenOdemeModal, 2, ',', '.') : null,
+                        'elden' => $eldenOdemeModal > 0 && !\App\Helper\BordroGorunum::eldenGizli() ? '₺' . number_format($eldenOdemeModal, 2, ',', '.') : null,
                         'sodexo' => $sodexoOdemeModal > 0 ? '₺' . number_format($sodexoOdemeModal, 2, ',', '.') : null,
                         'diger' => $digerOdemeModal > 0 ? '₺' . number_format($digerOdemeModal, 2, ',', '.') : null,
                     ]
@@ -3304,7 +3306,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         $sodexo = Helper::formattedMoneyToNumber($row[$sodexoIndex] ?? 0);
                         $diger = Helper::formattedMoneyToNumber($row[$digerIndex] ?? 0);
 
-                        $elden = Helper::formattedMoneyToNumber($row[7] ?? 0);
+                        $elden = trim((string) ($row[7] ?? '')) !== ''
+                            ? Helper::formattedMoneyToNumber($row[7])
+                            : round(max(0, Helper::formattedMoneyToNumber($row[3] ?? 0) - $banka - $sodexo - $diger), 2);
 
                         // Güncelle
                         $BordroPersonel->saveAcikDonemManuelDagilim(

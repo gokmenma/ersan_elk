@@ -91,6 +91,15 @@ $settings = (object) $Settings->getAllSettingsAsKeyValue($_SESSION['firma_id'] ?
                             </a>
                         </li>
                         <?php endif ?>
+                        <?php if (Gate::isSuperAdmin()): ?>
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link" data-bs-toggle="tab" href="#bordro_gorunum_ayarlari" role="tab"
+                                aria-selected="false">
+                                <span class="d-block d-sm-none"><i class="bx bx-hide"></i></span>
+                                <span class="d-none d-sm-block">Bordro Görünümü</span>
+                            </a>
+                        </li>
+                        <?php endif ?>
                         <?php if (Gate::allows('mobil_imza_ayarlari_sekmesi')): ?>
                         <li class="nav-item" role="presentation">
                             <a class="nav-link" data-bs-toggle="tab" href="#mobil_imza_ayarlari" role="tab"
@@ -135,6 +144,11 @@ $settings = (object) $Settings->getAllSettingsAsKeyValue($_SESSION['firma_id'] ?
                             <?php include_once "icerik/avans-ayarlari.php"; ?>
                             <?php endif ?>
                         </div>
+                        <?php if (Gate::isSuperAdmin()): ?>
+                        <div class="tab-pane" id="bordro_gorunum_ayarlari" role="tabpanel">
+                            <?php include_once "icerik/bordro-gorunum-ayarlari.php"; ?>
+                        </div>
+                        <?php endif ?>
                         <div class="tab-pane" id="mobil_imza_ayarlari" role="tabpanel">
                             <?php if (Gate::allows('mobil_imza_ayarlari_sekmesi')): ?>
                             <?php include_once "icerik/mobil-imza-ayarlari.php"; ?>

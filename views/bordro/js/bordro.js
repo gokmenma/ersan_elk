@@ -131,7 +131,7 @@ function initBordroTable() {
     deferRender: true,
     autoWidth: false,
     deferAdvancedFilters: true,
-    columnDefs: [{ orderable: false, targets: [0, 1, 15] }],
+    columnDefs: [{ orderable: false, targets: [0, 1, -1] }],
     order: [[4, "asc"]],
     pageLength: 25,
     buttons: [],
@@ -1709,7 +1709,7 @@ $(document).ready(function () {
           const totalSodexoElem = $("#total-sodexo");
           const totalEldenElem = $("#total-elden");
 
-          if (totalSodexoElem.length && totalEldenElem.length) {
+          if (totalSodexoElem.length) {
             let currentTotalSodexo =
               parseFloat(
                 totalSodexoElem.text().replace(/\./g, "").replace(",", "."),
@@ -2517,7 +2517,7 @@ function loadKesintiListesi(personelId, donemId) {
             const turLabel = item.parametre_adi || kesintiMap[item.tur] || item.tur.replace(/_/g, " ");
             const statusBadge = item.durum === 'beklemede' ? ' <span class="badge bg-warning small ms-1" style="font-size:10px;">Beklemede</span>' : '';
             const isElden = (item.banka_matrahina_ekle !== null && parseInt(item.banka_matrahina_ekle, 10) === 0);
-            const kanalBadge = isElden
+            const kanalBadge = window.bordroEldenGizli ? '' : isElden
               ? '<span class="badge bg-warning bg-opacity-25 text-warning border border-warning ms-1" style="font-size:10px;"><i class="bx bx-wallet me-1"></i>Elden</span>'
               : '<span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle ms-1" style="font-size:10px;"><i class="bx bx-building-house me-1"></i>Banka</span>';
             const fullDate = item.tarih || item.olusturma_tarihi || "";

@@ -62,6 +62,13 @@ try {
         ];
     }
 
+    if (\App\Helper\BordroGorunum::eldenGizli()) {
+        $parametreler = array_values(array_filter($parametreler, static fn ($parametre): bool =>
+            stripos((string) ($parametre->kod ?? ''), 'elden') === false
+            && ($parametre->odeme_yontemi ?? '') !== 'elden'
+            && ($parametre->hesaplama_tipi ?? '') !== 'elden_tutardan'));
+    }
+
     // Yeni Excel dosyası oluştur
     $spreadsheet = new Spreadsheet();
     $sheet = $spreadsheet->getActiveSheet();

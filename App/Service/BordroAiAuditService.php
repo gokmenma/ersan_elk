@@ -7,6 +7,7 @@ use App\Model\BordroPersonelModel;
 use App\Model\BordroParametreModel;
 use App\Model\PersonelModel;
 use App\Model\SettingsModel;
+use App\Helper\BordroGorunum;
 use App\Service\AiAgentService;
 use Exception;
 use PDO;
@@ -265,6 +266,18 @@ class BordroAiAuditService
 
         $executionTimeMs = (int) ((microtime(true) - $startTime) * 1000);
 
+        if (BordroGorunum::eldenGizli()) {
+            unset($auditSummary['toplam_elden'], $auditSummary['onceki_donem']['toplam_elden']);
+            foreach ($allPersonRows as &$satir) {
+                unset($satir['elden_odeme'], $satir['onceki_elden']);
+            }
+            unset($satir);
+            foreach ($issues as &$sorun) {
+                unset($sorun['elden_odeme'], $sorun['onceki_elden']);
+            }
+            unset($sorun);
+        }
+
         return [
             'success' => true,
             'summary' => $auditSummary,
@@ -350,7 +363,7 @@ class BordroAiAuditService
                 'title' => 'Ödeme Dağılımı Tutarsızlığı',
                 'description' => "Net hakediş ({$netAlacagi} ₺) ile ödeme kanalları toplamı ({$dagilimToplami} ₺) arasında {$dagilimFarki} ₺ fark var.",
                 'risk_amount' => abs($dagilimFarki),
-                'action_recommendation' => 'Banka, elden ve yemek dağıtım hesaplamasını yeniden çalıştırınız.'
+                'action_recommendation' => BordroGorunum::eldenGizli() ? 'Ödeme dağıtım hesaplamasını yeniden çalıştırınız.' : 'Banka, elden ve yemek dağıtım hesaplamasını yeniden çalıştırınız.'
             ];
         }
 
@@ -390,7 +403,7 @@ class BordroAiAuditService
                 'title' => 'Günlük Yemek İstisna Tavanı Aşımı',
                 'description' => "Hesaplanan günlük yemek tutarı ({$gunlukYemek} ₺), yasal tavan olan {$gunlukYemekIstisna} ₺ üzerinde.",
                 'risk_amount' => $yemekFazlasi,
-                'action_recommendation' => 'Maaşa dahil yemek dağıtım kuralına göre günlük yemek limitini aşan tutarı elden ödemeye kaydırınız.'
+                'action_recommendation' => BordroGorunum::eldenGizli() ? 'Günlük yemek tutarını kontrol ediniz.' : 'Maaşa dahil yemek dağıtım kuralına göre günlük yemek limitini aşan tutarı elden ödemeye kaydırınız.'
             ];
         }
 
@@ -534,7 +547,7 @@ class BordroAiAuditService
                 'toplam_odeme' => [
                     'net_toplam' => $summary['toplam_net_hakedis'],
                     'banka_toplam' => $summary['toplam_banka'],
-                    'elden_toplam' => $summary['toplam_elden'],
+                    ...(BordroGorunum::eldenGizli() ? [] : ['elden_toplam' => $summary['toplam_elden']]),
                     'yemek_toplam' => $summary['toplam_yemek'],
                 ]
             ],
@@ -658,7 +671,7 @@ class BordroAiAuditService
         $out .= "- **Tahmini Finansal Risk:** `" . number_format($summary['tahmini_finansal_risk'], 2, ',', '.') . " ₺`\n";
         $out .= "- **Kritik Hatalar:** `{$summary['kritik_hata_sayisi']} adet` (Eksi bakiye, dağıtım tutarsızlığı, işe giriş/çıkış gün aşımı)\n";
         $out .= "- **Mevzuat & Dağıtım Uyarıları:** `{$summary['uyari_sayisi']} adet` (Yemek istisna tavanı, asgari ücret altı dağıtım)\n";
-        $out .= "- **Toplam Net Ödeme:** `" . number_format($summary['toplam_net_hakedis'], 2, ',', '.') . " ₺` (Banka: " . number_format($summary['toplam_banka'], 2, ',', '.') . " ₺, Elden: " . number_format($summary['toplam_elden'], 2, ',', '.') . " ₺, Yemek: " . number_format($summary['toplam_yemek'], 2, ',', '.') . " ₺)\n\n";
+        $out .= "- **Toplam Net Ödeme:** `" . number_format($summary['toplam_net_hakedis'], 2, ',', '.') . " ₺` (Banka: " . number_format($summary['toplam_banka'], 2, ',', '.') . " ₺" . (BordroGorunum::eldenGizli() ? '' : ", Elden: " . number_format($summary['toplam_elden'], 2, ',', '.') . " ₺") . ", Yemek: " . number_format($summary['toplam_yemek'], 2, ',', '.') . " ₺)\n\n";
 
         if (!empty($issues)) {
             $out .= "#### 🚨 Öncelikli Aksiyon Gerektiren Personeller\n";

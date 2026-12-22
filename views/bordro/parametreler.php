@@ -13,6 +13,9 @@ $bugun = date('Y-m-d');
 
 // Tüm parametreleri getir (tarih sınırlaması olmadan - admin için)
 $tumParametreler = $BordroParametre->getAllParametreler();
+if (\App\Helper\BordroGorunum::eldenGizli()) {
+    $tumParametreler = array_filter($tumParametreler, fn($p) => ($p->odeme_yontemi ?? '') !== 'elden' && ($p->hesaplama_tipi ?? '') !== 'elden_tutardan' && stripos((string) ($p->kod ?? ''), 'elden') === false);
+}
 
 // Parametreleri koda göre grupla
 function grupla($parametreler)
@@ -103,6 +106,10 @@ $hesaplamaTipleriKesinti = [
     'aylik_fiili_gun_kesinti' => 'Aylık (Fiili Çalışılan Gün) Kesinti',
     'elden_tutardan' => 'Elden Tutardan Kesinti'
 ];
+
+if (\App\Helper\BordroGorunum::eldenGizli()) {
+    unset($hesaplamaTipleriKesinti['elden_tutardan']);
+}
 
 $hesaplamaTipleri = array_merge($hesaplamaTipleriGelir, $hesaplamaTipleriKesinti);
 
@@ -643,12 +650,12 @@ include 'layouts/breadcrumb.php';
                             <div class="col-md-8">
                                 <?= Form::FormSelect2(
                                     name: "odeme_yontemi",
-                                    options: [
+                                    options: array_diff_key([
                                         'banka' => 'Banka Hesabına (Net Maaş Üzerine Eklenecek)',
                                         'elden' => 'Elden Ödeme (Nakit)',
                                         'sodexo' => 'Sodexo / Yemek Kartı',
                                         'diger' => 'Diğer'
-                                    ],
+                                    ], \App\Helper\BordroGorunum::eldenGizli() ? ['elden' => true] : []),
                                     selectedValue: 'banka',
                                     label: "Ödeme Türü",
                                     icon: "credit-card",

@@ -19,6 +19,14 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 function personnelResponse(array $payload, int $status = 200): never
 {
     http_response_code($status);
+    if (\App\Helper\BordroGorunum::eldenGizli()) {
+        foreach (['ek_odeme_ozet', 'kesinti_ozet'] as $ozetAnahtari) {
+            if (isset($payload[$ozetAnahtari])) {
+                unset($payload[$ozetAnahtari]['elden_tutar']);
+                $payload[$ozetAnahtari]['elden_gizli'] = true;
+            }
+        }
+    }
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }

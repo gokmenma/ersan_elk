@@ -218,6 +218,15 @@ if ($method === 'GET') {
                 }
             }
 
+            if (\App\Helper\BordroGorunum::eldenGizli()) {
+                foreach ($items as &$item) {
+                    $item['elden'] = 0.0;
+                }
+                unset($item);
+                unset($summary['elden']);
+                $summary['elden_gizli'] = true;
+            }
+
             bordroApiResponse([
                 'success' => true,
                 'donemler' => $donemOptions,

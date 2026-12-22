@@ -310,6 +310,10 @@ try {
     $sheet->getStyle('A1:R' . ($satir - 1))->applyFromArray($dataStyle);
 
     // Dosya adı
+    if (\App\Helper\BordroGorunum::eldenGizli()) {
+        $sheet->removeColumn('R');
+    }
+
     $donemAdiSlug = preg_replace('/[^a-zA-Z0-9]/', '_', $donem->donem_adi);
     $dosyaAdi = 'bordro_listesi_' . $donemAdiSlug . '_' . date('Y-m-d') . '.xlsx';
 

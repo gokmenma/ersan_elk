@@ -126,6 +126,14 @@ try {
         $d=$item['doc'];
         $sheets['Arşiv Özeti']['sheet']->fromArray($safeRow([$d['donem_adi'],$d['baslangic_tarihi'],$d['bitis_tarihi'],$d['archive_status'],$d['surum_no']??'-',$d['kapanis_tarihi']??'',$d['kapatan_adi']??'',$item['count'],$item['net'],$item['banka'],$item['elden'],$item['sodexo'],$item['diger'],$d['manifest_hash']??'']), null, 'A'.$sheets['Arşiv Özeti']['row']++);
     }
+    if (\App\Helper\BordroGorunum::eldenGizli()) {
+        foreach ($headers as $title => $cols) {
+            $index = array_search('Elden', $cols, true);
+            if ($index !== false) {
+                $sheets[$title]['sheet']->removeColumn(\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($index + 1));
+            }
+        }
+    }
     foreach ($sheets as $entry) $entry['sheet']->setShowGridlines(false);
     $book->setActiveSheetIndex(0);
 

@@ -111,6 +111,10 @@ if (!empty($dbKesintiler)) {
             || ($k->hesaplama_tipi ?? '') === 'elden_tutardan'
             || $k->kod === 'elden_tutar_kesintisi'
             || strpos(mb_strtolower($k->kod, 'UTF-8'), 'elden') !== false;
+        if ($isEldenParam && \App\Helper\BordroGorunum::eldenGizli()) {
+            unset($kesinti_turleri[$k->kod]);
+            continue;
+        }
         $kesinti_kanallari[$k->kod] = $isEldenParam ? 'elden' : 'banka';
     }
 } else {
@@ -153,6 +157,7 @@ if (!empty($dbGelirler)) {
     <?php include 'layouts/breadcrumb.php'; ?>
     <script>
         window.kesintiKanallari = <?= json_encode($kesinti_kanallari ?? []) ?>;
+        window.bordroEldenGizli = <?= \App\Helper\BordroGorunum::eldenGizli() ? 'true' : 'false' ?>;
     </script>
     <style>
         /* Dropdown Item Sol Yaslama & Düzen */
@@ -1462,7 +1467,9 @@ if (!empty($dbGelirler)) {
                                             <th class="th-sgk-vergi" style="min-width: 95px;" data-filter="number">SGK / Vergi Kesintisi</th>
                                             <th style="min-width: 85px;" data-filter="number">Banka</th>
                                             <th style="min-width: 85px;" data-filter="number">Sodexo</th>
+                                            <?php if (!\App\Helper\BordroGorunum::eldenGizli()): ?>
                                             <th style="min-width: 80px;" data-filter="number">Elden</th>
+                                            <?php endif; ?>
                                             <th data-filter="none" class="sorting_disabled text-center" style="width: 50px; min-width: 50px;">İşlemler</th>
                                         </tr>
                                     </thead>
@@ -1639,9 +1646,9 @@ if (!empty($dbGelirler)) {
                             </div>
                         </div>
 
-                        <hr>
+                        <hr class="<?= \App\Helper\BordroGorunum::eldenGizli() ? 'd-none' : '' ?>">
 
-                        <div class="d-flex justify-content-between align-items-center">
+                        <div class="<?= \App\Helper\BordroGorunum::eldenGizli() ? 'd-none' : 'd-flex' ?> justify-content-between align-items-center">
                             <span><i class="bx bx-wallet me-1 text-warning"></i> <strong>Elden
                                     Ödenecek:</strong></span>
                             <span class="fs-5 fw-bold text-warning" id="elden_odeme_goster">0,00 ₺</span>
@@ -1920,7 +1927,7 @@ if (!empty($dbGelirler)) {
                                                 ) ?>
                                             </div>
 
-                                            <div class="mb-3" id="div_kesinti_kanali">
+                                            <div class="mb-3 <?= \App\Helper\BordroGorunum::eldenGizli() ? 'd-none' : '' ?>" id="div_kesinti_kanali">
                                                 <label class="form-label fw-bold d-block mb-2"><i
                                                         class="bx bx-transfer me-1"></i>Kesinti Kanalı</label>
                                                 <div class="btn-group w-100" role="group">

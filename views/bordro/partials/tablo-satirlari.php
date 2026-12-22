@@ -214,9 +214,11 @@ foreach ($personeller as $personel):
             <?php endif; ?>
         </div>
     </td>
+    <?php if (!\App\Helper\BordroGorunum::eldenGizli()): ?>
     <td class="text-end fw-bold td-elden <?= $eldenOdeme < 0 ? 'text-danger' : 'text-warning' ?>">
         <?= $hesaplanmis && $eldenOdeme != 0 ? number_format($eldenOdeme, 2, ',', '.') . ' ₺' : '-' ?>
     </td>
+    <?php endif; ?>
     <td class="text-center">
         <div class="dropdown">
             <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-expanded="false">

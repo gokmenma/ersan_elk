@@ -24,7 +24,13 @@ $response = [
 $action = $_POST['action'] ?? '';
 
 $permissionPolicy = new PermissionPolicyModel();
-if ($permissionPolicy->isReady()) {
+if ($action === 'save_bordro_gorunum') {
+    if (!Gate::isSuperAdmin()) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Bu işlem yalnızca Süper Admin tarafından yapılabilir.', 'data' => null], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+} elseif ($permissionPolicy->isReady()) {
     Gate::authorizeApiPolicy('ayarlar/api', (string) $action);
 } elseif (!Gate::allows('ayarlar/duzenle')) {
     http_response_code(403);
@@ -535,6 +541,31 @@ switch ($action) {
         } catch (\Throwable $e) {
             error_log('Avans ayarları kaydetme hatası: ' . $e->getMessage());
             $response['message'] = 'Ayarlar kaydedilirken bir hata oluştu.';
+        }
+        break;
+
+    case 'save_bordro_gorunum':
+        try {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $response['message'] = 'Geçersiz istek.';
+                break;
+            }
+            $firma_id = (int) ($_SESSION['firma_id'] ?? 0);
+            $gizli = ($_POST['bordro_elden_gizli'] ?? '0') === '1' ? '1' : '0';
+            if ($firma_id <= 0 || !$Settings->upsertMultipleSettings([\App\Helper\BordroGorunum::ELDEN_GIZLI_AYARI => $gizli], $firma_id, null)) {
+                $response['message'] = 'Ayar kaydedilemedi.';
+                break;
+            }
+            (new \App\Model\SystemLogModel())->logAction(
+                $_SESSION['user_id'] ?? 0,
+                'Bordro Görünüm Ayarı',
+                'Bordroda elden tutar gösterimi ' . ($gizli === '1' ? 'gizlendi' : 'görünür yapıldı') . '.',
+                \App\Model\SystemLogModel::LEVEL_IMPORTANT
+            );
+            $response = ['status' => 'success', 'message' => 'Bordro görünüm ayarı kaydedildi.'];
+        } catch (\Throwable $e) {
+            error_log('Bordro görünüm ayarı kaydetme hatası: ' . $e->getMessage());
+            $response['message'] = 'Ayar kaydedilirken bir hata oluştu.';
         }
         break;
 

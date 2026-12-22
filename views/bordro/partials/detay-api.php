@@ -739,7 +739,7 @@ $yilIciToplam = floatval($matrahlar['yeni_kumulatif'] ?? ($gelirVergisiMatrah + 
                         }
                         
                         $odemeKanal = '';
-                        if (isset($ek->banka_matrahina_ekle)) {
+                        if (isset($ek->banka_matrahina_ekle) && !\App\Helper\BordroGorunum::eldenGizli()) {
                             $odemeKanal = intval($ek->banka_matrahina_ekle) === 1 
                                 ? ' <span style="color:#38bdf8; font-size:0.7rem; font-weight:normal;">[Banka]</span>' 
                                 : ' <span style="color:#fbbf24; font-size:0.7rem; font-weight:normal;">[Elden]</span>';
@@ -1431,7 +1431,7 @@ $yilIciToplam = floatval($matrahlar['yeni_kumulatif'] ?? ($gelirVergisiMatrah + 
                 $html .= '<div class="ref-card-item"><span class="label">Kesintiler Toplamı</span><span class="value text-danger">' . $fmt($kesintiTutarOzet, true) . '</span></div>';
                 $html .= '<div class="ref-card-item" style="border-bottom: 1px dashed #e2e8f0; padding-bottom:4px; margin-bottom:4px;"><span class="label fw-bold">Ödenecek Net Maaş</span><span class="value text-success fw-bold">' . $fmt($gorunenNetMaas) . '</span></div>';
                 if ($bankaOdemeModal > 0) $html .= '<div class="ref-card-item"><span class="label">Banka Ödemesi</span><span class="value">' . $fmt($bankaOdemeModal) . '</span></div>';
-                if ($eldenOdemeModal > 0) $html .= '<div class="ref-card-item"><span class="label">Elden Ödeme</span><span class="value">' . $fmt($eldenOdemeModal) . '</span></div>';
+                if ($eldenOdemeModal > 0 && !\App\Helper\BordroGorunum::eldenGizli()) $html .= '<div class="ref-card-item"><span class="label">Elden Ödeme</span><span class="value">' . $fmt($eldenOdemeModal) . '</span></div>';
                 if ($sodexoOdemeModal > 0) $html .= '<div class="ref-card-item"><span class="label">Sodexo Ödemesi</span><span class="value">' . $fmt($sodexoOdemeModal) . '</span></div>';
                 if ($digerOdemeModal > 0) $html .= '<div class="ref-card-item"><span class="label">Diğer Ödemeler</span><span class="value">' . $fmt($digerOdemeModal) . '</span></div>';
                 $html .= '</div>';
@@ -1591,7 +1591,7 @@ $yilIciToplam = floatval($matrahlar['yeni_kumulatif'] ?? ($gelirVergisiMatrah + 
                         'kesinti_toplam' => ($kesintiTutarOzet > 0 ? '-' : '') . '₺' . number_format($kesintiTutarOzet, 2, ',', '.'),
                         'net_maas' => '₺' . number_format($gorunenNetMaas, 2, ',', '.'),
                         'banka' => $bankaOdemeModal > 0 ? '₺' . number_format($bankaOdemeModal, 2, ',', '.') : null,
-                        'elden' => $eldenOdemeModal > 0 ? '₺' . number_format($eldenOdemeModal, 2, ',', '.') : null,
+                        'elden' => $eldenOdemeModal > 0 && !\App\Helper\BordroGorunum::eldenGizli() ? '₺' . number_format($eldenOdemeModal, 2, ',', '.') : null,
                         'sodexo' => $sodexoOdemeModal > 0 ? '₺' . number_format($sodexoOdemeModal, 2, ',', '.') : null,
                         'diger' => $digerOdemeModal > 0 ? '₺' . number_format($digerOdemeModal, 2, ',', '.') : null,
                         'banka_detay' => $bankaDetayHtml,

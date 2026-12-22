@@ -110,8 +110,8 @@ $closed = $selectedDonem && (int) ($selectedDonem->kapali_mi ?? 0) === 1;
                 </div>
                 <div class="relative overflow-hidden rounded-2xl border border-amber-100 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-card-dark">
                     <span class="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-900/20"><span class="material-symbols-outlined text-lg">wallet</span></span>
-                    <span class="text-[9px] font-black uppercase tracking-wider text-amber-500">Elden / Sodexo</span>
-                    <p class="mt-1 truncate pr-8 text-sm font-black text-amber-600"><?= $money($summary['elden'] + $summary['sodexo']) ?></p>
+                    <span class="text-[9px] font-black uppercase tracking-wider text-amber-500"><?= \App\Helper\BordroGorunum::eldenGizli() ? 'Sodexo' : 'Elden / Sodexo' ?></span>
+                    <p class="mt-1 truncate pr-8 text-sm font-black text-amber-600"><?= $money((\App\Helper\BordroGorunum::eldenGizli() ? 0 : $summary['elden']) + $summary['sodexo']) ?></p>
                 </div>
             </section>
 
@@ -153,7 +153,7 @@ $closed = $selectedDonem && (int) ($selectedDonem->kapali_mi ?? 0) === 1;
                                 <div class="rounded-xl bg-rose-50 p-2.5 dark:bg-rose-900/10"><span class="mb-1 flex items-center gap-1.5 text-[9px] font-bold uppercase text-rose-400"><i class="flex h-5 w-5 items-center justify-center rounded-md bg-rose-100 not-italic text-rose-500 dark:bg-rose-900/30"><span class="material-symbols-outlined text-[13px]">remove_circle</span></i>Kesinti / İcra</span><b class="text-rose-600"><?= $money($row['kesinti'] + $row['icra']) ?></b></div>
                                 <div class="rounded-xl bg-blue-50 p-2.5 dark:bg-blue-900/10"><span class="mb-1 flex items-center gap-1.5 text-[9px] font-bold uppercase text-blue-400"><i class="flex h-5 w-5 items-center justify-center rounded-md bg-blue-100 not-italic text-blue-500 dark:bg-blue-900/30"><span class="material-symbols-outlined text-[13px]">account_balance</span></i>Banka</span><b class="text-blue-600"><?= $money($row['banka']) ?></b></div>
                                 <div class="rounded-xl bg-cyan-50 p-2.5 dark:bg-cyan-900/10"><span class="mb-1 flex items-center gap-1.5 text-[9px] font-bold uppercase text-cyan-500"><i class="flex h-5 w-5 items-center justify-center rounded-md bg-cyan-100 not-italic text-cyan-600 dark:bg-cyan-900/30"><span class="material-symbols-outlined text-[13px]">restaurant</span></i>Sodexo</span><b class="text-cyan-600"><?= $money($row['sodexo']) ?></b></div>
-                                <div class="rounded-xl bg-amber-50 p-2.5 dark:bg-amber-900/10"><span class="mb-1 flex items-center gap-1.5 text-[9px] font-bold uppercase text-amber-500"><i class="flex h-5 w-5 items-center justify-center rounded-md bg-amber-100 not-italic text-amber-600 dark:bg-amber-900/30"><span class="material-symbols-outlined text-[13px]">payments</span></i>Elden</span><b class="text-amber-600"><?= $money($row['elden']) ?></b></div>
+                                <?php if (!\App\Helper\BordroGorunum::eldenGizli()): ?><div class="rounded-xl bg-amber-50 p-2.5 dark:bg-amber-900/10"><span class="mb-1 flex items-center gap-1.5 text-[9px] font-bold uppercase text-amber-500"><i class="flex h-5 w-5 items-center justify-center rounded-md bg-amber-100 not-italic text-amber-600 dark:bg-amber-900/30"><span class="material-symbols-outlined text-[13px]">payments</span></i>Elden</span><b class="text-amber-600"><?= $money($row['elden']) ?></b></div><?php endif; ?>
                             </div>
                             <div class="my-3 border-t border-dashed border-slate-200 dark:border-slate-700"></div>
                             <div class="mb-2 flex items-center gap-2">

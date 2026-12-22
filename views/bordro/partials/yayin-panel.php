@@ -872,7 +872,7 @@ $yayinYetkiTopluRevizyon = \App\Service\Gate::allows('bordro_toplu_revizyon');
                     <th class="text-end">Onaylanan Banka Net</th>
                     <th class="text-end">Yeni Banka Net</th>
                     <th class="text-end">Fark</th>
-                    <th class="text-end">Elden Fark</th>
+                    <?php if (!\App\Helper\BordroGorunum::eldenGizli()): ?><th class="text-end">Elden Fark</th><?php endif; ?>
                     <th>Sonuç</th>
                   </tr>
                 </thead>

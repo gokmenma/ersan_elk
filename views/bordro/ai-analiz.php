@@ -327,12 +327,14 @@ include 'layouts/breadcrumb.php';
                                                 <td class="text-muted" id="distPrevBanka">0 ₺</td>
                                                 <td class="fw-semibold" id="distDiffBanka">0 ₺</td>
                                             </tr>
+<?php if (!\App\Helper\BordroGorunum::eldenGizli()): ?>
                                             <tr>
                                                 <td class="text-start fw-semibold text-success"><i class="mdi mdi-cash me-1"></i> Elden Ödeme</td>
                                                 <td class="fw-bold" id="distCurrElden">0 ₺</td>
                                                 <td class="text-muted" id="distPrevElden">0 ₺</td>
                                                 <td class="fw-semibold" id="distDiffElden">0 ₺</td>
                                             </tr>
+<?php endif; ?>
                                             <tr>
                                                 <td class="text-start fw-semibold text-info"><i class="mdi mdi-food me-1"></i> Yemek Yardımı</td>
                                                 <td class="fw-bold" id="distCurrYemek">0 ₺</td>

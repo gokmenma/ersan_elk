@@ -277,7 +277,7 @@ $(document).ready(function () {
             let dagilimHtml = `
                 <div class="small"><span class="text-muted">Net:</span> <strong class="text-dark">${formatMoney(p.net_alacagi)}</strong></div>
                 <div class="small"><span class="text-muted">Banka:</span> ${formatMoney(p.banka_alacagi)}</div>
-                <div class="small"><span class="text-muted">Elden:</span> ${formatMoney(p.elden_odeme)}</div>
+                ${p.elden_odeme === undefined ? '' : `<div class="small"><span class="text-muted">Elden:</span> ${formatMoney(p.elden_odeme)}</div>`}
                 ${p.sodexo_alacagi > 0 ? `<div class="small"><span class="text-muted">Yemek:</span> ${formatMoney(p.sodexo_alacagi)}</div>` : ''}
             `;
 
@@ -431,6 +431,8 @@ $(document).ready(function () {
             ['Personel Adı Soyadı', 'TC Kimlik No', 'Ücret Tipi', 'Çalışma Günü', 'Fiili Gün', 'Giriş Tarihi', 'Çıkış Tarihi', 'Net Alacak', 'Banka Ödemesi', 'Elden Ödeme', 'Yemek Yardımı', 'Önceki Dönem Net', 'Risk Durumu', 'Tespit Edilen Bulgular', 'Önerilen Aksiyon']
         ];
 
+        const eldenGizli = summary.toplam_elden === undefined;
+
         rows.forEach(function (r) {
             let riskStatus = r.has_issue ? (r.issues.some(i => i.severity === 'CRITICAL') ? 'Kritik Risk' : 'Uyarı') : 'Sorunsuz';
             let bulgular = [];
@@ -461,6 +463,11 @@ $(document).ready(function () {
                 aksiyonlar.join(' | ')
             ]);
         });
+
+        if (eldenGizli) {
+            const eldenKolonu = excelData[5].indexOf('Elden Ödeme');
+            excelData.slice(5).forEach(function (satir) { satir.splice(eldenKolonu, 1); });
+        }
 
         const wb = XLSX.utils.book_new();
         const ws = XLSX.utils.aoa_to_sheet(excelData);

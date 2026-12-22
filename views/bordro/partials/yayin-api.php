@@ -49,6 +49,12 @@ if ($action === 'yayin-yanitla' && is_array($data) && !empty($data['personel_id'
         error_log('Bordro itiraz sonuç bildirimi: ' . $bildirimHatasi->getMessage());
     }
 }
+if (is_array($data) && isset($data['satirlar']) && \App\Helper\BordroGorunum::eldenGizli()) {
+    foreach ($data['satirlar'] as &$yayinSatiri) {
+        unset($yayinSatiri['eski_elden_kurus'], $yayinSatiri['yeni_elden_kurus']);
+    }
+    unset($yayinSatiri);
+}
 if ($action === 'yayin-sil') {
     $SystemLog->logAction($userId, 'Bordro Yayını', 'Onaylanmamış yayın silindi: ' . ($data['personel'] ?? '') . ' (' . ($data['pusula_no'] ?? '') . ')', \App\Model\SystemLogModel::LEVEL_IMPORTANT);
     $data = ['silindi' => true];

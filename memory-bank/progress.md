@@ -2615,3 +2615,4 @@
 - [x] 2026-12-19 Tema seçiminde gövde (page-content) zemini tema önizleme rengini alır (`--theme-page-bg`, ersan.css). Yatay menü uygulandı: `assets/css/horizontal-menu.css` + `assets/js/horizontal-menu.js` (aynı yetkili sidebar menüsü ≥992px'te şerit; taşanlar "Daha Fazla"); mobil/dar ekranda dikey kalır.
 - [x] 2026-12-22 Bordro dönemine ödeme belgesi (dekont/banka listesi) yükleme (yerelde Chrome ile doğrulandı); canlıya `sql/2026_12_22_bordro_odeme_belgeleri.sql` uygulanacak.
 - [x] 2026-12-22 HTÇ kaydı olan personelde hafta tatili / normal gün dağılımı düzeltildi (parasal sonuç değişmedi; yerelde doğrulandı).
+- [x] 2026-12-22 Bordroda elden tutar gizleme ayarı (Süper Admin) eklendi; masaüstü, Excel, personel kartı ve mobil ekranlar.

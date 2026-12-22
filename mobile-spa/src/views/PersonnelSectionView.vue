@@ -3375,8 +3375,8 @@ onUnmounted(() => {
             <div class="cari-hero-balance-row">
               <span class="cari-hero-balance-label">Ödeme Kanalı:</span>
               <span class="text-emerald fw-bold">Banka: {{ formatMoney(ekOdemeOzet.banka_tutar) }}</span>
-              <span class="text-white-50">·</span>
-              <span class="text-sky fw-bold">Elden: {{ formatMoney(ekOdemeOzet.elden_tutar) }}</span>
+              <span v-if="!ekOdemeOzet.elden_gizli" class="text-white-50">·</span>
+              <span v-if="!ekOdemeOzet.elden_gizli" class="text-sky fw-bold">Elden: {{ formatMoney(ekOdemeOzet.elden_tutar) }}</span>
             </div>
           </div>
 
@@ -3594,7 +3594,7 @@ onUnmounted(() => {
                     >
                       {{ item.tekrar_tipi === 'surekli' ? 'Sürekli' : 'Tek Sefer' }}
                     </span>
-                    <span
+                    <span v-if="!ekOdemeOzet.elden_gizli || item.banka_matrahina_ekle"
                       class="clay-badge"
                       :class="item.banka_matrahina_ekle ? 'clay-badge--emerald' : 'clay-badge--warning'"
                     >
@@ -3832,7 +3832,7 @@ onUnmounted(() => {
                     >
                       Banka
                     </button>
-                    <button
+                    <button v-if="!ekOdemeOzet.elden_gizli"
                       type="button"
                       class="seg-btn"
                       :class="{ 'seg-btn--active': ekOdemeForm.banka_matrahina_ekle == 0 }"
@@ -3920,8 +3920,8 @@ onUnmounted(() => {
             <div class="cari-hero-balance-row">
               <span class="cari-hero-balance-label">Ödeme Kanalı:</span>
               <span class="text-emerald fw-bold">Banka: {{ formatMoney(kesintiOzet.banka_tutar) }}</span>
-              <span class="text-white-50">·</span>
-              <span class="text-coral fw-bold">Elden: {{ formatMoney(kesintiOzet.elden_tutar) }}</span>
+              <span v-if="!kesintiOzet.elden_gizli" class="text-white-50">·</span>
+              <span v-if="!kesintiOzet.elden_gizli" class="text-coral fw-bold">Elden: {{ formatMoney(kesintiOzet.elden_tutar) }}</span>
             </div>
           </div>
 
@@ -4106,7 +4106,7 @@ onUnmounted(() => {
                   >
                     {{ item.tekrar_tipi === 'taksitli' ? `${item.taksit_sayisi || 1} Taksit` : (item.tekrar_tipi === 'surekli' ? 'Sürekli' : 'Tek Sefer') }}
                   </span>
-                  <span
+                  <span v-if="!kesintiOzet.elden_gizli || item.banka_matrahina_ekle"
                     class="clay-badge"
                     :class="item.banka_matrahina_ekle ? 'clay-badge--emerald' : 'clay-badge--warning'"
                   >
@@ -4373,7 +4373,7 @@ onUnmounted(() => {
                     >
                       Banka
                     </button>
-                    <button
+                    <button v-if="!kesintiOzet.elden_gizli"
                       type="button"
                       class="seg-btn"
                       :class="{ 'seg-btn--active': kesintiForm.banka_matrahina_ekle == 0 }"

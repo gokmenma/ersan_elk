@@ -173,7 +173,7 @@ $(document).ready(function () {
                         <td>
                             <div class="small"><span class="text-muted">Net:</span> <strong>${formatMoney(p.net_alacagi)}</strong></div>
                             <div class="small"><span class="text-muted">Banka:</span> ${formatMoney(p.banka_alacagi)}</div>
-                            <div class="small"><span class="text-muted">Elden:</span> ${formatMoney(p.elden_odeme)}</div>
+                            ${p.elden_odeme === undefined ? '' : `<div class="small"><span class="text-muted">Elden:</span> ${formatMoney(p.elden_odeme)}</div>`}
                             ${p.sodexo_alacagi > 0 ? `<div class="small"><span class="text-muted">Yemek:</span> ${formatMoney(p.sodexo_alacagi)}</div>` : ''}
                         </td>
                         <td>${issuesHtml}</td>

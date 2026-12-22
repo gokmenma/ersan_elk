@@ -84,6 +84,9 @@
                             ['label' => 'SODEXO', 'deger' => $toplamSodexo, 'icon' => 'bx-food-menu', 'renk' => 'secondary', 'rozet' => 'YEMEK', 'alt' => 'Yemek kartı yüklemesi', 'id' => 'total-sodexo'],
                             ['label' => 'ELDEN ÖDEME', 'deger' => $toplamElden, 'icon' => 'bx-wallet-alt', 'renk' => 'warning', 'rozet' => 'NAKİT', 'alt' => 'Netin ' . $_bordroOran($toplamElden, $toplamNetAlacagi), 'id' => 'total-elden'],
                         ];
+                        if (\App\Helper\BordroGorunum::eldenGizli()) {
+                            $_bordroKpiKartlari = array_values(array_filter($_bordroKpiKartlari, static fn (array $kart): bool => $kart['id'] !== 'total-elden'));
+                        }
                         ?>
                         <div class="px-3"><div class="row g-3 mb-3 summary-cards-group bordro-kpi-group">
                             <?php foreach ($_bordroKpiKartlari as $_kpi): ?>
