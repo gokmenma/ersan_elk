@@ -2,6 +2,7 @@
 
 
 ## 2026-12-23
+- Ana sayfa İş Operasyonları kartı diğer widget'lardan bağımsız yükleniyor (tarayıcıda doğrulandı; canlı süre kontrolü bekliyor).
 - Bordro listesinde filtre uygulanınca özet kartlar filtre toplamlarını gösteriyor (gerçek sayfada doğrulama bekliyor).
 
 ## 2026-12-22 — Superadmin Yetki Kontrolü

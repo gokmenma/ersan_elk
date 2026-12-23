@@ -19,6 +19,9 @@
                     return xhr ? xhr.then(function (response) { return response; }) : null;
                 };
                 try {
+                    if (document.getElementById('widget-is-operasyonlari')) {
+                        start({ action: 'batch-load-all', stats: 'only' }, { action: 'batch-load-all', stats: 'only', force: false });
+                    }
                     if (document.getElementById('widget-endeks-karsilastirma')) {
                         start({ action: 'get-endeks-comparison' }, { action: 'get-endeks-comparison' });
                     }
@@ -26,7 +29,9 @@
                         start({ action: 'get-kesme-comparison', type: 'olumlu' }, { action: 'get-kesme-comparison', type: 'olumlu' });
                     }
                     const ids = visibleLazyWidgetIds();
-                    start({ action: 'batch-load-all', widgets: ids }, { action: 'batch-load-all', widgets: ids, widths: ids.map(function () { return 'col-md-6'; }), force: false });
+                    if (ids.length) {
+                        start({ action: 'batch-load-all', widgets: ids }, { action: 'batch-load-all', stats: '0', widgets: ids, widths: ids.map(function () { return 'col-md-6'; }), force: false });
+                    }
                 } catch (e) {}
                 return { take: take };
             })();
@@ -2508,8 +2513,55 @@
                     }
                 }
 
-                function initDashboard(force = false) {
-                    const $operationalCards = $('.widget-item .stat-card');
+                function opsReadStore(name) {
+                    try {
+                        const stored = JSON.parse(localStorage.getItem(OPS_STORE_PREFIX + name) || 'null');
+                        return stored && stored.day === window.HOME_DASH_CFG.today ? stored.data : null;
+                    } catch (e) { return null; }
+                }
+
+                function opsWriteStore(name, data) {
+                    try {
+                        localStorage.setItem(OPS_STORE_PREFIX + name, JSON.stringify({ day: window.HOME_DASH_CFG.today, data: data }));
+                    } catch (e) {}
+                }
+
+                function loadOperationalStats(force = false) {
+                    const $card = $('#widget-is-operasyonlari .stat-card');
+                    if (!$card.length) return $.Deferred().resolve().promise();
+
+                    let ready = force || window.HOME_DASH_CFG.opsHazir === true;
+                    if (!ready) {
+                        const stored = opsReadStore('stats');
+                        if (stored) {
+                            try { renderOperationalStats(stored); ready = true; } catch (e) { console.error('Operasyon istatistikleri çizilemedi', e); }
+                        }
+                    }
+                    if (!ready) {
+                        $card.addClass('is-loading');
+                        if (!$card.find('.card-loading-overlay').length) {
+                            $card.append('<div class="card-loading-overlay"><div class="spinner-border text-primary" role="status"></div></div>');
+                        }
+                    }
+
+                    const prefetched = !force && window.__homePrefetch ? window.__homePrefetch.take({ action: 'batch-load-all', stats: 'only' }) : null;
+                    return (prefetched || $.ajax({
+                        url: 'views/home/api.php',
+                        type: 'POST',
+                        data: { action: 'batch-load-all', stats: 'only', force: force }
+                    })).done(function (response) {
+                        try {
+                            const res = typeof response === 'object' ? response : JSON.parse(response);
+                            if (res.status !== 'success' || !res.stats) return;
+                            renderOperationalStats(res.stats);
+                            opsWriteStore('stats', res.stats);
+                        } catch (e) { console.error('Operasyon istatistikleri çizilemedi', e); }
+                    }).always(function () {
+                        if (!ready) $card.removeClass('is-loading');
+                    });
+                }
+
+                function initDashboard() {
                     const lazyWidgets = document.querySelectorAll('[data-lazy-load="true"]');
                     
                     const showContent = function() {
@@ -2522,12 +2574,9 @@
                     const cachedData = localStorage.getItem(cacheKey);
                     const renderedFromCache = {};
                     
-                    if (cachedData && !force) {
+                    if (cachedData) {
                         try {
                             const data = JSON.parse(cachedData);
-                            if (data.stats) {
-                                try { renderOperationalStats(data.stats); } catch (statsErr) { console.error('Operasyon istatistikleri çizilemedi', statsErr); }
-                            }
                             if (data.results) {
                                 Object.keys(data.results).forEach(id => {
                                     const $el = $('#' + id);
@@ -2551,14 +2600,6 @@
                         } catch(e) { console.error("Cache render error", e); }
                     }
 
-                    // 2. Loading State
-                    $operationalCards.addClass('is-loading');
-                    $operationalCards.each(function() {
-                        if (!$(this).find('.card-loading-overlay').length) {
-                            $(this).append('<div class="card-loading-overlay"><div class="spinner-border text-primary" role="status"></div></div>');
-                        }
-                    });
-
                     const widgetIds = [];
                     const widths = [];
                     const widgetVisibility = JSON.parse(localStorage.getItem('dashboard_widget_visibility') || '{}');
@@ -2576,16 +2617,21 @@
                         widths.push(width);
                     });
 
-                    // 3. Single Combined Request
-                    const prefetchedBatch = !force && window.__homePrefetch ? window.__homePrefetch.take({ action: 'batch-load-all', widgets: widgetIds }) : null;
+                    if (!widgetIds.length) {
+                        showContent();
+                        return $.Deferred().resolve().promise();
+                    }
+
+                    const prefetchedBatch = window.__homePrefetch ? window.__homePrefetch.take({ action: 'batch-load-all', widgets: widgetIds }) : null;
                     return (prefetchedBatch || $.ajax({
                         url: 'views/home/api.php',
                         type: 'POST',
                         data: { 
                             action: 'batch-load-all',
+                            stats: '0',
                             widgets: widgetIds,
                             widths: widths,
-                            force: force
+                            force: false
                         }
                     })).done(function (response) {
                         try {
@@ -2596,16 +2642,11 @@
                                         if (k.indexOf('dashboard_cache_') === 0 && k.indexOf('dashboard_cache_v13_') !== 0) localStorage.removeItem(k);
                                     });
                                     localStorage.setItem(cacheKey, JSON.stringify({
-                                        stats: res.stats,
                                         results: res.results,
                                         time: Date.now()
                                     }));
                                 } catch (storageErr) {
                                     try { localStorage.removeItem(cacheKey); } catch (e) {}
-                                }
-
-                                if (res.stats) {
-                                    try { renderOperationalStats(res.stats); } catch (statsErr) { console.error('Operasyon istatistikleri çizilemedi', statsErr); }
                                 }
 
                                 // Render Widgets
@@ -2648,8 +2689,6 @@
                                 }, 150);
                             }
                         } catch (err) { console.error('Dashboard init error:', err); }
-                    }).always(function() {
-                        $operationalCards.removeClass('is-loading');
                     });
                 }
 
@@ -2661,11 +2700,13 @@
                     opsUpdateStats(daily, monthly, lastUpdate);
                 }
 
-                function refreshOperationalStats() { return initDashboard(true); }
+                function refreshOperationalStats() { return loadOperationalStats(true); }
 
+                const OPS_STORE_PREFIX = 'dashboard_ops_v1_' + window.HOME_DASH_CFG.userIdInt + '_' + window.HOME_DASH_CFG.firmaKoduInt + '_';
                 const OPS_MODE_KEY = 'dashboard_ops_mode_' + window.HOME_DASH_CFG.userIdInt;
                 const opsNumberFmt = new Intl.NumberFormat('tr-TR');
-                let opsContractData = null;
+                let opsContractData = opsReadStore('contract');
+                let opsContractFresh = false;
                 let opsContractLoading = null;
 
                 function opsSetNumber(el, value) {
@@ -2800,14 +2841,18 @@
 
                 function opsLoadContract(force = false) {
                     if (opsContractLoading) return opsContractLoading;
-                    if (opsContractData && !force) return $.Deferred().resolve().promise();
+                    if (opsContractFresh && !force) return $.Deferred().resolve().promise();
                     opsContractLoading = $.ajax({
                         url: 'views/home/api.php',
                         type: 'POST',
                         dataType: 'json',
                         data: { action: 'get-operasyon-donem' }
                     }).done(function (res) {
-                        if (res && res.status === 'success') opsContractData = res.data || { period: null, items: {} };
+                        if (res && res.status === 'success') {
+                            opsContractData = res.data || { period: null, items: {} };
+                            opsContractFresh = true;
+                            opsWriteStore('contract', opsContractData);
+                        }
                     }).always(function () {
                         opsContractLoading = null;
                         if (opsCurrentMode() === 'contract') opsRenderPeriod('contract');
@@ -2899,7 +2944,7 @@
                             lines.push('<b>' + step.label + ':</b> <span class="text-danger">bağlantı hatası</span>');
                         }
                     }
-                    opsContractData = null;
+                    opsContractFresh = false;
                     const done = function () {
                         $btn.removeClass('syncing').prop('disabled', false).find('i').removeClass('bx-spin');
                         $card.removeClass('is-loading');
@@ -2921,6 +2966,7 @@
                     if (savedMode !== 'daily') opsSetMode(savedMode);
                 })();
 
+                loadOperationalStats();
                 initDashboard();
 
                 // Online API Sync Logic

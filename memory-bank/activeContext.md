@@ -1,6 +1,12 @@
 # Active Context
 
 
+## 2026-12-23 — Ana sayfa İş Operasyonları kartı hızlandırma
+- Neden: kart, tüm widget'ları getiren tek `batch-load-all` isteği bitene kadar spinner altında kalıyordu; sayılar sunucu HTML'inde hazırken de örtülüyordu.
+- `batch-load-all` artık `stats` parametresi alır: `only` yalnız sayılar için (widget listesi gönderilmez), `0` yalnız widget'lar için kullanılır. Kart kendi isteğini (`loadOperationalStats`) atar.
+- Spinner yalnız aynı güne ait hiçbir veri (sunucu önbelleği `opsHazir` veya localStorage `dashboard_ops_v1_{user}_{firma}_*`) yoksa çıkar; varsa değerler hemen görünür ve arkada tazelenir. Dönem verisi de aynı yöntemle saklanır.
+- Yerelde Aralık verisi olmadığından test sayıları taklit edildi; canlı süre ölçülmedi.
+
 ## 2026-12-23 — Bordro özet kartları filtreye bağlandı
 - `bordroOzetGuncelle()` (views/bordro/js/bordro.js) kartları ve personel sayısını filtrelenen satırların `data-*` tutarlarından toplar.
 - Yerel MySQL kapalı olduğu için gerçek sayfada doğrulanmadı.

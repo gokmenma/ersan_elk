@@ -186,11 +186,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $widgetIds = $_POST['widgets'] ?? [];
                 $widths = $_POST['widths'] ?? [];
                 $force = isset($_POST['force']) && $_POST['force'] == 'true';
+                $statsIstendi = ($_POST['stats'] ?? '1') !== '0';
                 $response = ['status' => 'success', 'results' => [], 'stats' => null];
 
                 // 1. Stats
-                $stats = $force ? null : $getDataCache('operational_stats');
-                if (!$stats) {
+                $stats = $force || !$statsIstendi ? null : $getDataCache('operational_stats');
+                if (!$stats && $statsIstendi) {
                     $endeksModel = new EndeksOkumaModel();
                     $sayacService = new SayacDegisimService();
                     $ihbarModel = new \App\Model\IhbarModel();

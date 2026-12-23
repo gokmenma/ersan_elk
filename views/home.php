@@ -1801,6 +1801,7 @@ if (Gate::allows("ana_sayfa")) {
             'firmaKoduInt' => (string) (int) ($_SESSION['firma_kodu'] ?? 17),
             'firmaKoduRaw' => (string) ($_SESSION['firma_kodu'] ?? 17),
             'today' => date('Y-m-d'),
+            'opsHazir' => $homeOpsHazir,
             'dbSettingsJson' => $dbSettingsJson ? (string) $dbSettingsJson : null,
             'dbOrderJson' => $dbOrderJson ? (string) $dbOrderJson : null,
             'dbFreeLayout' => $dbFreeLayout !== null ? $dbFreeLayout : null,
