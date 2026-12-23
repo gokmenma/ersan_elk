@@ -850,6 +850,9 @@
                 #widget-is-operasyonlari .ops-mini-progress { display:block; height:6px; background:#f1f5f9; border-radius:999px; overflow:hidden; }
                 #widget-is-operasyonlari .ops-mini-fill { display:block; height:100%; width:0; background:var(--ops-color); border-radius:999px; transition:width .5s ease; }
                 #widget-is-operasyonlari .ops-contract-text { font-feature-settings:"tnum"; }
+                #widget-is-operasyonlari .ops-contract-split { display:block; margin-top:8px; font-size:11.5px; line-height:1.35; color:#64748b; font-feature-settings:"tnum"; }
+                #widget-is-operasyonlari .ops-contract-split.d-none { display:none !important; }
+                [data-bs-theme="dark"] #widget-is-operasyonlari .ops-contract-split { color:#94a3b8; }
                 #widget-is-operasyonlari.is-contract .ops-item .dash-kpi-footer { border-top:0; padding-top:8px; }
                 #widget-is-operasyonlari .ops-item .dash-kpi-footer { padding-top:10px; min-height:34px; }
                 #widget-is-operasyonlari .ops-sub b { color:#047857; }

@@ -27,7 +27,7 @@
                                 <div class="d-none d-md-flex align-items-center gap-3">
                                     <div class="text-end me-2">
                                         <p class="text-muted mb-0 small fw-bold">TOPLAM PERSONEL</p>
-                                        <h5 class="mb-0 fw-bold bordro-text-heading"><?= count($personeller) ?> <span
+                                        <h5 class="mb-0 fw-bold bordro-text-heading"><span id="bordroOzetPersonelSayisi"><?= count($personeller) ?></span> <span
                                                 class="small text-muted fw-normal">Kişi</span></h5>
                                     </div>
                                     <div class="vr text-muted opacity-25" style="height: 35px;"></div>
@@ -76,13 +76,13 @@
                             return $payda > 0 ? '%' . number_format(($pay / $payda) * 100, 1, ',', '.') : '%0';
                         };
                         $_bordroKpiKartlari = [
-                            ['label' => 'TOPLAM ALACAĞI', 'deger' => $toplamAlacagi, 'icon' => 'bx-receipt', 'renk' => 'primary', 'rozet' => 'HAKEDİŞ', 'alt' => 'Brüt hakediş toplamı', 'id' => null],
-                            ['label' => 'KESİNTİ TUTARI', 'deger' => $_bordroKesintiToplam, 'icon' => 'bx-minus-circle', 'renk' => 'danger', 'rozet' => 'KESİNTİ', 'alt' => 'Hakedişin ' . $_bordroOran($_bordroKesintiToplam, $toplamAlacagi), 'id' => null],
-                            ['label' => 'NET MAAŞ', 'deger' => $toplamNetAlacagi, 'icon' => 'bx-wallet', 'renk' => 'success', 'rozet' => 'NET', 'alt' => 'Kesintiler sonrası net alacak', 'id' => null],
-                            ['label' => 'İCRA KESİNTİSİ', 'deger' => $toplamIcra, 'icon' => 'bx-shield-x', 'renk' => 'danger', 'rozet' => 'İCRA', 'alt' => 'Kesintinin ' . $_bordroOran($toplamIcra, $_bordroKesintiToplam), 'id' => null],
-                            ['label' => 'BANKA ÖDEMESİ', 'deger' => $toplamBanka, 'icon' => 'bxs-bank', 'renk' => 'info', 'rozet' => 'RESMİ', 'alt' => 'Netin ' . $_bordroOran($toplamBanka, $toplamNetAlacagi), 'id' => null],
-                            ['label' => 'SODEXO', 'deger' => $toplamSodexo, 'icon' => 'bx-food-menu', 'renk' => 'secondary', 'rozet' => 'YEMEK', 'alt' => 'Yemek kartı yüklemesi', 'id' => 'total-sodexo'],
-                            ['label' => 'ELDEN ÖDEME', 'deger' => $toplamElden, 'icon' => 'bx-wallet-alt', 'renk' => 'warning', 'rozet' => 'NAKİT', 'alt' => 'Netin ' . $_bordroOran($toplamElden, $toplamNetAlacagi), 'id' => 'total-elden'],
+                            ['kod' => 'alacak', 'label' => 'TOPLAM ALACAĞI', 'deger' => $toplamAlacagi, 'icon' => 'bx-receipt', 'renk' => 'primary', 'rozet' => 'HAKEDİŞ', 'alt' => 'Brüt hakediş toplamı', 'id' => null],
+                            ['kod' => 'kesinti', 'label' => 'KESİNTİ TUTARI', 'deger' => $_bordroKesintiToplam, 'icon' => 'bx-minus-circle', 'renk' => 'danger', 'rozet' => 'KESİNTİ', 'alt' => 'Hakedişin ' . $_bordroOran($_bordroKesintiToplam, $toplamAlacagi), 'id' => null],
+                            ['kod' => 'net', 'label' => 'NET MAAŞ', 'deger' => $toplamNetAlacagi, 'icon' => 'bx-wallet', 'renk' => 'success', 'rozet' => 'NET', 'alt' => 'Kesintiler sonrası net alacak', 'id' => null],
+                            ['kod' => 'icra', 'label' => 'İCRA KESİNTİSİ', 'deger' => $toplamIcra, 'icon' => 'bx-shield-x', 'renk' => 'danger', 'rozet' => 'İCRA', 'alt' => 'Kesintinin ' . $_bordroOran($toplamIcra, $_bordroKesintiToplam), 'id' => null],
+                            ['kod' => 'banka', 'label' => 'BANKA ÖDEMESİ', 'deger' => $toplamBanka, 'icon' => 'bxs-bank', 'renk' => 'info', 'rozet' => 'RESMİ', 'alt' => 'Netin ' . $_bordroOran($toplamBanka, $toplamNetAlacagi), 'id' => null],
+                            ['kod' => 'sodexo', 'label' => 'SODEXO', 'deger' => $toplamSodexo, 'icon' => 'bx-food-menu', 'renk' => 'secondary', 'rozet' => 'YEMEK', 'alt' => 'Yemek kartı yüklemesi', 'id' => 'total-sodexo'],
+                            ['kod' => 'elden', 'label' => 'ELDEN ÖDEME', 'deger' => $toplamElden, 'icon' => 'bx-wallet-alt', 'renk' => 'warning', 'rozet' => 'NAKİT', 'alt' => 'Netin ' . $_bordroOran($toplamElden, $toplamNetAlacagi), 'id' => 'total-elden'],
                         ];
                         if (\App\Helper\BordroGorunum::eldenGizli()) {
                             $_bordroKpiKartlari = array_values(array_filter($_bordroKpiKartlari, static fn (array $kart): bool => $kart['id'] !== 'total-elden'));
@@ -96,14 +96,14 @@
                                             <div class="d-flex justify-content-between align-items-start">
                                                 <div>
                                                     <span class="summary-kpi-label"><?= htmlspecialchars($_kpi['label'], ENT_QUOTES, 'UTF-8') ?></span>
-                                                    <h3 class="summary-kpi-value my-1"><span<?= $_kpi['id'] ? ' id="' . htmlspecialchars($_kpi['id'], ENT_QUOTES, 'UTF-8') . '"' : '' ?>><?= number_format($_kpi['deger'], 2, ',', '.') ?></span> ₺</h3>
+                                                    <h3 class="summary-kpi-value my-1"><span<?= $_kpi['id'] ? ' id="' . htmlspecialchars($_kpi['id'], ENT_QUOTES, 'UTF-8') . '"' : '' ?> data-kpi="<?= htmlspecialchars($_kpi['kod'], ENT_QUOTES, 'UTF-8') ?>"><?= number_format($_kpi['deger'], 2, ',', '.') ?></span> ₺</h3>
                                                 </div>
                                                 <div class="summary-kpi-icon bg-<?= $_kpi['renk'] ?>-subtle text-<?= $_kpi['renk'] ?> border border-<?= $_kpi['renk'] ?>-subtle">
                                                     <i class="bx <?= $_kpi['icon'] ?>"></i>
                                                 </div>
                                             </div>
                                             <div class="d-flex justify-content-between align-items-center">
-                                                <span class="summary-kpi-subtext"><?= htmlspecialchars($_kpi['alt'], ENT_QUOTES, 'UTF-8') ?></span>
+                                                <span class="summary-kpi-subtext" data-kpi-alt="<?= htmlspecialchars($_kpi['kod'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($_kpi['alt'], ENT_QUOTES, 'UTF-8') ?></span>
                                                 <span class="badge bg-<?= $_kpi['renk'] ?>-subtle text-<?= $_kpi['renk'] ?> border border-<?= $_kpi['renk'] ?>-subtle"><?= htmlspecialchars($_kpi['rozet'], ENT_QUOTES, 'UTF-8') ?></span>
                                             </div>
                                         </div>

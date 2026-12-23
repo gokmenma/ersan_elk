@@ -120,6 +120,43 @@ function renderBordroDetailFooterSummary(summary) {
   }
 }
 
+function bordroOzetGuncelle() {
+  if (!$("#bordroTable").length || !$.fn.DataTable.isDataTable("#bordroTable")) return;
+  const satirlar = $("#bordroTable").DataTable().rows({ search: "applied" }).nodes().toArray();
+  const toplam = { alacak: 0, net: 0, icra: 0, banka: 0, sodexo: 0, elden: 0 };
+
+  satirlar.forEach(function (tr) {
+    Object.keys(toplam).forEach(function (kod) {
+      toplam[kod] += parseFloat(tr.getAttribute("data-" + kod)) || 0;
+    });
+  });
+  toplam.kesinti = toplam.alacak - toplam.net;
+
+  const para = function (deger) {
+    return (Math.round(deger * 100) / 100 || 0).toLocaleString("tr-TR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+  const oran = function (pay, payda) {
+    if (payda <= 0) return "%0";
+    return "%" + ((pay / payda) * 100).toLocaleString("tr-TR", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+  };
+
+  const alan = $("#bordroOzetAlani");
+  Object.keys(toplam).forEach(function (kod) {
+    alan.find('[data-kpi="' + kod + '"]').text(para(toplam[kod]));
+  });
+  alan.find('[data-kpi-alt="kesinti"]').text("Hakedişin " + oran(toplam.kesinti, toplam.alacak));
+  alan.find('[data-kpi-alt="icra"]').text("Kesintinin " + oran(toplam.icra, toplam.kesinti));
+  alan.find('[data-kpi-alt="banka"]').text("Netin " + oran(toplam.banka, toplam.net));
+  alan.find('[data-kpi-alt="elden"]').text("Netin " + oran(toplam.elden, toplam.net));
+  $("#bordroOzetPersonelSayisi").text(satirlar.length);
+}
+
 // Satırlar çizildikten hemen sonra çağrılır; sayfanın sonundaki kütüphaneleri beklemez.
 function initBordroTable() {
   if (!$("#bordroTable").length || $.fn.DataTable.isDataTable("#bordroTable")) return;
@@ -153,6 +190,7 @@ function initBordroTable() {
           if (typeof initAdvancedFilters === "function") initAdvancedFilters(api, settings);
           api.columns.adjust();
           bordroGorselleriYenile($("#bordroTable tbody"));
+          bordroOzetGuncelle();
           window.bordroClientTiming.filters_ms = performance.now() - filterStart;
           $("#bordroTable").trigger("bordro:filters-ready");
         } catch (error) {
@@ -190,6 +228,7 @@ function initBordroTable() {
   $("#bordroTable").DataTable(applyLengthStateSave(options));
   $("#bordroTable").on("draw.dt", function () {
     bordroGorselleriYenile($("#bordroTable tbody"));
+    bordroOzetGuncelle();
   });
 }
 
@@ -1670,7 +1709,6 @@ $(document).ready(function () {
     }
 
     const elden = Math.max(0, net - banka - sodexo - icra - diger);
-    const diff = sodexo - oldSodexo;
 
     $.ajax({
       url: "views/bordro/api.php",
@@ -1705,26 +1743,11 @@ $(document).ready(function () {
           const eldenTd = input.closest("tr").find(".td-elden");
           eldenTd.text(formatMoney(elden) + " ₺");
 
-          // Özet kartlarını güncelle (Sodexo artarsa Elden aynı oranda azalır)
-          const totalSodexoElem = $("#total-sodexo");
-          const totalEldenElem = $("#total-elden");
-
-          if (totalSodexoElem.length) {
-            let currentTotalSodexo =
-              parseFloat(
-                totalSodexoElem.text().replace(/\./g, "").replace(",", "."),
-              ) || 0;
-            let currentTotalElden =
-              parseFloat(
-                totalEldenElem.text().replace(/\./g, "").replace(",", "."),
-              ) || 0;
-
-            const newTotalSodexo = currentTotalSodexo + diff;
-            const newTotalElden = currentTotalElden - diff; // Sodexo artışı eldeni azaltır
-
-            totalSodexoElem.text(formatMoney(newTotalSodexo));
-            totalEldenElem.text(formatMoney(Math.max(0, newTotalElden)));
+          input.closest("tr").attr({ "data-sodexo": sodexo });
+          if (eldenTd.length) {
+            input.closest("tr").attr("data-elden", elden);
           }
+          bordroOzetGuncelle();
 
           // Inputu gizle, span'ı göster
           input.addClass("d-none");

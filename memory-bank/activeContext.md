@@ -1,6 +1,10 @@
 # Active Context
 
 
+## 2026-12-23 — Bordro özet kartları filtreye bağlandı
+- `bordroOzetGuncelle()` (views/bordro/js/bordro.js) kartları ve personel sayısını filtrelenen satırların `data-*` tutarlarından toplar.
+- Yerel MySQL kapalı olduğu için gerçek sayfada doğrulanmadı.
+
 ## Superadmin Yetki Kontrolü (2026-12-22)
 - Superadmin artık `Gate::allows`, `allowsPolicy` ve menüde otomatik geçmez; rolüne atanan yetkiler geçerlidir.
 - İstisna: `Gate::SUPERADMIN_RESOURCES` (Yetki Grupları listesi, düzenleme, API) ve `superadmin_only = 1` politikaları.
@@ -4481,3 +4485,5 @@ Talep oluşunca (PWA createAvansTalebi/createIzinTalebi/createTalepBildirimi, ap
 ## 22.12.2026 - Bordro pusula PDF hatası (Otl.php:337)
 - Neden: mPDF yazı tipi önbelleğinde eksik dosya. `App\Helper\MpdfOnbellek::onar()` eksik önbelleği yeniden ürettirir (pusula ve PWA alacak dökümü).
 - Yerelde yeniden üretilip doğrulandı; sunucu doğrulaması bekliyor.
+
+- 2026-12-23: Ana sayfa İş Operasyonları kartlarında "Dönem" görünümüne mobildeki gibi "Hakediş X + Güncel Y" satırı eklendi (`views/home.php`, `home-dashboard.js`, `home-dashboard.css`).

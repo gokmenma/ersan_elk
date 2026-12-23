@@ -2702,6 +2702,7 @@
                         const last = item.querySelector('.ops-last');
                         const contractBox = item.querySelector('.ops-contract');
                         const rate = item.querySelector('.ops-rate');
+                        const split = item.querySelector('.ops-contract-split');
                         if (!isContract) {
                             const v = Number(num.dataset[mode]) || 0;
                             values[item.dataset.key] = v;
@@ -2727,6 +2728,7 @@
                             rate.textContent = '';
                             contractBox.classList.remove('d-none');
                             contractBox.querySelector('.ops-mini-fill').style.width = '0%';
+                            split.classList.add('d-none');
                             item.querySelector('.ops-contract-text').classList.remove('d-none');
                             item.querySelector('.ops-contract-text').textContent = opsContractLoading ? 'Yükleniyor…' : 'Sözleşme hedefi yok';
                             return;
@@ -2742,7 +2744,9 @@
                         const text = item.querySelector('.ops-contract-text');
                         text.classList.remove('d-none');
                         text.textContent = 'Kalan ' + opsNumberFmt.format(data.kalan || 0);
-                        text.title = 'Hedef ' + opsNumberFmt.format(data.hedef || 0) + ' · Hakediş ' + opsNumberFmt.format(data.hakedis || 0) + ' + Güncel ' + opsNumberFmt.format(data.guncel || 0);
+                        text.title = 'Hedef ' + opsNumberFmt.format(data.hedef || 0);
+                        split.classList.remove('d-none');
+                        split.textContent = 'Hakediş ' + opsNumberFmt.format(data.hakedis || 0) + ' + Güncel ' + opsNumberFmt.format(data.guncel || 0);
                     });
 
                     opsSetNumber(root.querySelector('.ops-total-num'), totals.value);

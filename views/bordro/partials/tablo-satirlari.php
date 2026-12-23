@@ -34,7 +34,14 @@ foreach ($personeller as $personel):
         && str_starts_with($personelResimDosyasi, dirname(__DIR__, 3) . DIRECTORY_SEPARATOR)
         && is_file($personelResimDosyasi);
 ?>
-<tr data-id="<?= $personel->id ?>">
+<tr data-id="<?= $personel->id ?>"
+    data-alacak="<?= (float) $toplamAlacagiPersonel ?>"
+    data-net="<?= (float) $netAlacagi ?>"
+    data-icra="<?= (float) $icraKesintisi ?>"
+    data-banka="<?= (float) $bankaOdemesi ?>"
+    data-sodexo="<?= (float) $sodexoOdemesi ?>"<?php if (!\App\Helper\BordroGorunum::eldenGizli()): ?>
+
+    data-elden="<?= (float) $eldenOdeme ?>"<?php endif; ?>>
     <td>
         <div class="form-check">
             <input type="checkbox" class="form-check-input personel-check" value="<?= $personel->id ?>">

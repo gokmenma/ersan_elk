@@ -531,6 +531,7 @@ if (Gate::allows("ana_sayfa")) {
                             </div>
                             <div class="ops-contract d-none">
                                 <span class="ops-mini-progress"><span class="ops-mini-fill"></span></span>
+                                <span class="ops-contract-split d-none"></span>
                             </div>
                             <div class="dash-kpi-footer">
                                 <?php if (isset($tile['sub_stat'])): ?>

@@ -1,6 +1,9 @@
 # Progress
 
 
+## 2026-12-23
+- Bordro listesinde filtre uygulanınca özet kartlar filtre toplamlarını gösteriyor (gerçek sayfada doğrulama bekliyor).
+
 ## 2026-12-22 — Superadmin Yetki Kontrolü
 - [x] Gate, menü, yetki denetimi ve sayfalardaki superadmin atlamaları kaldırıldı; sözdizimi ve gözlem modu testi geçti
 - [ ] Yerel DB ile tarayıcı doğrulaması; canlıda superadmin rollerinin yetkilerinin kontrolü
@@ -2625,3 +2628,5 @@
 ## 22.12.2026 - Bordro pusula PDF hatası (Otl.php:337)
 - Neden: mPDF yazı tipi önbelleğinde eksik dosya. `App\Helper\MpdfOnbellek::onar()` eksik önbelleği yeniden ürettirir (pusula ve PWA alacak dökümü).
 - Yerelde yeniden üretilip doğrulandı; sunucu doğrulaması bekliyor.
+
+- 2026-12-23: Ana sayfa İş Operasyonları kartlarında "Dönem" görünümüne mobildeki gibi "Hakediş X + Güncel Y" satırı eklendi (`views/home.php`, `home-dashboard.js`, `home-dashboard.css`).
