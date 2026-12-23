@@ -2,6 +2,7 @@
 
 
 ## 2026-12-23
+- Ana sayfa dönem görünümünde Normal Okuma güncel miktarından Diğer okumalar çıkarıldı; Endeks Karşılaştırma ile eşitlendi.
 - Ana sayfa İş Operasyonları kartı diğer widget'lardan bağımsız yükleniyor (tarayıcıda doğrulandı; canlı süre kontrolü bekliyor).
 - Bordro listesinde filtre uygulanınca özet kartlar filtre toplamlarını gösteriyor (gerçek sayfada doğrulama bekliyor).
 

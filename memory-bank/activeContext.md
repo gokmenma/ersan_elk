@@ -126,7 +126,7 @@
 ## İş Operasyonları — Normal / Kıyas Okuma Ayrımı (2026-12-08)
 - Ana sayfa ve mobil SPA operasyon kartlarında `Endeks Okuma` yerine `Normal Okuma` (`reading`) ve `Kıyas Okuma` (`reading_kiyas`) kartları var.
 - Tanım (2026-12-22'de güncellendi): `EndeksOkumaModel::okumaTuru()` normal / kıyas / diğer olarak ayırır; kalıplar model sabitlerindedir ve `puantaj/veri-yukleme` aynı sabitleri kullanır. Diğer = abone bulunamıyor, depremde yıkılmış, iptal, hesap kesim vb.; Normal'e dahil değildir.
-- Dönem görünümünde normal `KASKİ-01`, kıyas `KASKİ-02` sözleşme kalemiyle karşılaştırılır. `KASKİ-01` ilerlemesi hakediş kaynağıyla aynı kalır: EVDE YOK dışındaki tüm okumalar (Diğer dahil).
+- Dönem görünümünde normal `KASKİ-01`, kıyas `KASKİ-02` sözleşme kalemiyle karşılaştırılır. 2026-12-23'te kullanıcı kararıyla `KASKİ-01` güncel miktarı da yalnız Normal okumadır (Diğer hariç); Endeks Karşılaştırma kartıyla aynı sayıyı verir.
 - Endeks Karşılaştırması kartları (web ve mobil SPA) `Normal + Kıyas + Diğer = Toplam` düzeninde; `getMonthlyComparisonByDay()` dönem kayıtlarında `kiyas` ve `diger` döner.
 
 ## Bordro — Karışık Maaş Geçmişinde Puantaj Çift Sayımı (2026-12-05)
