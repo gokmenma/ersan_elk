@@ -176,7 +176,13 @@ try {
             exit('Belge görüntülenemedi.');
         }
 
-        $SystemLog->logAction($currentUserId, 'Araç Ruhsat Görüntüleme', "{$arac->plaka} plakalı araca ait ruhsat belgesi görüntülendi.", SystemLogModel::LEVEL_INFO);
+        $paylasim = ($_GET['amac'] ?? '') === 'paylas';
+        $SystemLog->logAction(
+            $currentUserId,
+            $paylasim ? 'Araç Ruhsat Paylaşma' : 'Araç Ruhsat Görüntüleme',
+            "{$arac->plaka} plakalı araca ait ruhsat belgesi " . ($paylasim ? 'paylaşım için alındı.' : 'görüntülendi.'),
+            $paylasim ? SystemLogModel::LEVEL_IMPORTANT : SystemLogModel::LEVEL_INFO
+        );
 
         header('Content-Type: ' . ($arac->ruhsat_mime_tipi ?: 'application/octet-stream'));
         header('Content-Disposition: inline; filename="' . rawurlencode((string) ($arac->ruhsat_orijinal_ad ?: 'ruhsat')) . '"');

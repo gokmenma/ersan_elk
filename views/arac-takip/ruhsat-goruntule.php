@@ -5,6 +5,12 @@ require_once dirname(__DIR__, 2) . '/Autoloader.php';
 use App\Model\AracModel;
 use App\Model\SystemLogModel;
 use App\Helper\Security;
+use App\Service\Gate;
+
+if (!Gate::allows('arac_takip_yonetim')) {
+    http_response_code(403);
+    exit('Bu işlem için yetkiniz bulunmamaktadır.');
+}
 
 $id = $_GET['id'] ?? '';
 if (empty($id)) {
@@ -47,7 +53,13 @@ try {
 
 $kullaniciId = $_SESSION['user_id'] ?? 0;
 $SystemLog = new SystemLogModel();
-$SystemLog->logAction($kullaniciId, 'Araç Ruhsat Görüntüleme', "{$arac->plaka} plakalı araca ait ruhsat görseli görüntülendi.", SystemLogModel::LEVEL_INFO);
+$paylasim = ($_GET['amac'] ?? '') === 'paylas';
+$SystemLog->logAction(
+    $kullaniciId,
+    $paylasim ? 'Araç Ruhsat Paylaşma' : 'Araç Ruhsat Görüntüleme',
+    "{$arac->plaka} plakalı araca ait ruhsat görseli " . ($paylasim ? 'paylaşım için alındı.' : 'görüntülendi.'),
+    $paylasim ? SystemLogModel::LEVEL_IMPORTANT : SystemLogModel::LEVEL_INFO
+);
 
 header('Content-Type: ' . $arac->ruhsat_mime_tipi);
 header('Content-Disposition: inline; filename="' . rawurlencode($arac->ruhsat_orijinal_ad ?? 'ruhsat') . '"');

@@ -724,6 +724,59 @@ const AracTakip = {
     });
   },
 
+  hazirRuhsat: null,
+
+  ruhsatPaylas: async function (encId) {
+    const btn = $("#btnRuhsatPaylas");
+    if (!encId || btn.prop("disabled")) return;
+    btn.prop("disabled", true);
+    let dosya = null;
+    try {
+      if (AracTakip.hazirRuhsat && AracTakip.hazirRuhsat.id === encId) {
+        dosya = AracTakip.hazirRuhsat.dosya;
+      } else {
+        const yanit = await fetch(
+          "views/arac-takip/ruhsat-goruntule.php?amac=paylas&id=" + encodeURIComponent(encId),
+          { credentials: "same-origin" }
+        );
+        const blob = yanit.ok ? await yanit.blob() : null;
+        if (!blob || !/^(application\/pdf|image\/)/.test(blob.type)) {
+          throw new Error("Ruhsat belgesi alınamadı.");
+        }
+        const uzantilar = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+        let ad = $("#ruhsatDosyaAdi").text().trim() || "Ruhsat";
+        if (!/\.(pdf|jpe?g|png|webp)$/i.test(ad) && uzantilar[blob.type]) ad += "." + uzantilar[blob.type];
+        dosya = new File([blob], ad, { type: blob.type });
+      }
+      AracTakip.hazirRuhsat = null;
+
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [dosya] })) {
+        await navigator.share({ files: [dosya], title: dosya.name });
+        return;
+      }
+
+      const url = URL.createObjectURL(dosya);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = dosya.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      Swal.fire("Belge İndirildi", "Tarayıcınız doğrudan paylaşımı desteklemiyor. İndirilen belgeyi e-posta veya WhatsApp ile gönderebilirsiniz.", "info");
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      if (e && e.name === "NotAllowedError" && dosya) {
+        AracTakip.hazirRuhsat = { id: encId, dosya: dosya };
+        Swal.fire("Belge Hazır", "Paylaşmak için Paylaş düğmesine tekrar basın.", "info");
+        return;
+      }
+      Swal.fire("Hata", "Ruhsat belgesi paylaşılamadı.", "error");
+    } finally {
+      btn.prop("disabled", false);
+    }
+  },
+
   ruhsatSil: function (aracId) {
     Swal.fire({
       title: "Emin misiniz?",
@@ -4049,6 +4102,9 @@ $(document).ready(function () {
     if (encId) {
       window.open("views/arac-takip/ruhsat-goruntule.php?id=" + encodeURIComponent(encId), "_blank");
     }
+  });
+  $(document).on("click", "#btnRuhsatPaylas", function () {
+    AracTakip.ruhsatPaylas($("#btnRuhsatGoruntule").data("id"));
   });
   $(document).on("click", "#btnPoliceFormAc", function () {
     $("#policeForm").toggleClass("d-none");

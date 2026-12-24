@@ -210,7 +210,7 @@
                                                                     <th>Dosya</th>
                                                                     <th style="width:80px" class="text-end">Boyut</th>
                                                                     <th style="width:130px">Yüklenme</th>
-                                                                    <th class="text-center" style="width:130px">İşlem</th>
+                                                                    <th class="text-center text-nowrap" style="width:170px">İşlem</th>
                                                                 </tr>
                                                             </thead>
                                                             <tbody>
@@ -218,8 +218,9 @@
                                                                     <td><i class="bx bx-file-blank fs-5 text-primary me-1 align-middle" id="ruhsatDosyaIkon"></i><span id="ruhsatDosyaAdi">-</span></td>
                                                                     <td class="text-end" id="ruhsatDosyaMeta">-</td>
                                                                     <td id="ruhsatDosyaTarih">-</td>
-                                                                    <td class="text-center">
+                                                                    <td class="text-center text-nowrap">
                                                                         <button type="button" class="btn btn-sm btn-outline-primary me-1" id="btnRuhsatGoruntule" title="Görüntüle"><i class="bx bx-show"></i></button>
+                                                                        <button type="button" class="btn btn-sm btn-outline-success me-1" id="btnRuhsatPaylas" title="Paylaş" aria-label="Ruhsatı Paylaş"><i class="bx bx-share-alt"></i></button>
                                                                         <button type="button" class="btn btn-sm btn-outline-secondary me-1" id="btnRuhsatDegistir" title="Değiştir"><i class="bx bx-refresh"></i></button>
                                                                         <button type="button" class="btn btn-sm btn-outline-danger" id="btnRuhsatSil" title="Kaldır"><i class="bx bx-trash"></i></button>
                                                                     </td>

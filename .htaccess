@@ -25,6 +25,21 @@ RewriteRule ^uploads/bordro-odeme-belgeleri/ - [F,L]
 # Graphify çıktı dizinine web erişimini engelle
 RewriteRule ^graphify-out/ - [F,L]
 
+# Git, araç ve yapılandırma dizinleri web üzerinden sunulmaz (.well-known hariç).
+RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
+# Geliştirme, SQL, dokümantasyon, test ve log dizinleri web üzerinden sunulmaz.
+RewriteRule ^(sql|database|docs|memory-bank|memory-lancedb-pro|brain|design-system|test|tests|test-results|playwright-report|scripts|backups|logs|tmp|deploy|eimza-java)(/|$) - [F,L,NC]
+RewriteRule ^e-Fatura\ teknik - [F,L,NC]
+
+# Kök dizindeki belge, demo, yapılandırma ve tek seferlik script dosyaları sunulmaz.
+RewriteRule ^[^/]+\.(md|sql|xls|xlsx|doc|docx|csv|ts|cache|ps1|sh|bat)$ - [F,L,NC]
+RewriteRule ^(phpunit\.xml|package-lock\.json|gulpfile\.js|update_parametreler(\.php)?|dashboard-analiz-demo.*\.html|kesme-acma-modul-demo.*\.html)$ - [F,L,NC]
+
+# Kod dizinlerindeki veri, şablon ve betik dosyaları yalnız sunucu tarafında okunur.
+RewriteRule ^(App|views|cron|api|layouts)/.*\.(md|sql|xls|xlsx|doc|docx|csv|txt|ps1|sh|bat)$ - [F,L,NC]
+RewriteRule ^cron/test_gorev_sonlandir(\.php)?$ - [F,L,NC]
+
 # Hassas dosyalara doğrudan erişimi engelle
 <Files ".env">
     Require all denied

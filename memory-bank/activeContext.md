@@ -1,6 +1,17 @@
 # Active Context
 
 
+## 2026-12-24 — Web'e açık geçici script ve dosyaların kapatılması
+- `test_menu_module.php` (girişsiz `user_id = 1` oturumu açıyordu), `run_migration_temp.php` ve `check_debug_temp.php` silindi.
+- Kök `.htaccess`: nokta ile başlayan yollar (`.git` dahil), `sql/`, `docs/`, `memory-bank/`, `test/`, `tests/`, `scripts/`, `logs/` vb. dizinler ile kod dizinlerindeki xls/xlsx/docx/sql/md/txt dosyaları 403 döner. `downloads/ErsanEImza.jar` bilerek açıktır.
+- `.htaccess` `ci.yml` içinde deploy dışındadır; canlıya elle yüklenmelidir.
+
+## 2026-12-24 — Araç ruhsatı paylaşma
+- Yönetici mobil (`AracView.vue`: ruhsat kartı ve tam ekran görüntüleyici) ile web araç düzenleme penceresine (`#btnRuhsatPaylas`) Paylaş düğmesi eklendi.
+- Bağlantı değil dosyanın kendisi `navigator.share` ile gönderilir; desteklenmiyorsa dosya indirilir. Tarayıcı dokunma izni düşerse dosya bellekte bekler, ikinci dokunuşta paylaşılır.
+- Dosya `amac=paylas` ile alınır ve "Araç Ruhsat Paylaşma" olarak loglanır.
+- `views/arac-takip/ruhsat-goruntule.php` artık `arac_takip_yonetim` yetkisi ister (`police-goruntule.php` ile aynı).
+
 ## 2026-12-23 — Ana sayfa İş Operasyonları kartı hızlandırma
 - Neden: kart, tüm widget'ları getiren tek `batch-load-all` isteği bitene kadar spinner altında kalıyordu; sayılar sunucu HTML'inde hazırken de örtülüyordu.
 - `batch-load-all` artık `stats` parametresi alır: `only` yalnız sayılar için (widget listesi gönderilmez), `0` yalnız widget'lar için kullanılır. Kart kendi isteğini (`loadOperationalStats`) atar.

@@ -28,6 +28,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Share2,
   Shield,
   ShieldAlert,
   ShieldCheck,
@@ -756,6 +757,58 @@ async function openRuhsatLightbox() {
     showToast(err.message || 'Ruhsat belgesi yüklenemedi.', 'error')
   } finally {
     ruhsatLightbox.value.loading = false
+  }
+}
+
+const ruhsatSharing = ref(false)
+let hazirRuhsat = null
+
+async function ruhsatDosyasiHazirla(detail) {
+  if (hazirRuhsat?.url === detail.ruhsat_url) return hazirRuhsat.dosya
+  const res = await fetch(`${detail.ruhsat_url}&amac=paylas`, { credentials: 'same-origin' })
+  if (!res.ok) throw new Error('Ruhsat belgesi alınamadı.')
+  const blob = await res.blob()
+  const uzantilar = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+  let ad = detail.ruhsat_dosya_adi || `${detail.plaka || 'Araç'} Ruhsat`
+  if (!/\.(pdf|jpe?g|png|webp)$/i.test(ad) && uzantilar[blob.type]) ad += `.${uzantilar[blob.type]}`
+  return new File([blob], ad, { type: blob.type })
+}
+
+function ruhsatIndir(dosya) {
+  const url = URL.createObjectURL(dosya)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = dosya.name
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+  showToast('Bu cihaz doğrudan paylaşımı desteklemiyor, belge indirildi.')
+}
+
+async function shareRuhsat() {
+  const detail = selectedAracDetail.value
+  if (!detail?.ruhsat_url || ruhsatSharing.value) return
+  ruhsatSharing.value = true
+  let dosya = null
+  try {
+    dosya = await ruhsatDosyasiHazirla(detail)
+    hazirRuhsat = null
+    if (navigator.share && navigator.canShare?.({ files: [dosya] })) {
+      await navigator.share({ files: [dosya], title: dosya.name })
+    } else {
+      ruhsatIndir(dosya)
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') return
+    if (err?.name === 'NotAllowedError' && dosya) {
+      hazirRuhsat = { url: detail.ruhsat_url, dosya }
+      showToast('Belge hazır, paylaşmak için tekrar dokunun.')
+      return
+    }
+    showToast('Ruhsat belgesi paylaşılamadı.', 'error')
+  } finally {
+    ruhsatSharing.value = false
   }
 }
 
@@ -2855,11 +2908,21 @@ onBeforeUnmount(() => {
                 </button>
                 <button
                   type="button"
+                  class="ruhsat-share-btn"
+                  title="Ruhsatı Paylaş"
+                  aria-label="Ruhsatı Paylaş"
+                  :disabled="ruhsatSharing"
+                  @click="shareRuhsat"
+                >
+                  <Share2 :size="17" />
+                </button>
+                <button
+                  type="button"
                   class="ruhsat-delete-btn"
                   title="Ruhsatı Sil"
                   @click="deleteRuhsat"
                 >
-                  <Trash2 :size="14" />
+                  <Trash2 :size="17" />
                 </button>
               </div>
             </div>
@@ -3674,9 +3737,14 @@ onBeforeUnmount(() => {
       <div v-if="ruhsatLightbox.open" class="ruhsat-lightbox" @click.self="closeRuhsatLightbox">
         <div class="ruhsat-lightbox-bar">
           <strong class="ruhsat-lightbox-title">{{ ruhsatLightbox.name }}</strong>
-          <button type="button" class="ruhsat-lightbox-close" aria-label="Kapat" @click="closeRuhsatLightbox">
-            <X :size="20" />
-          </button>
+          <div class="ruhsat-lightbox-actions">
+            <button type="button" class="ruhsat-lightbox-close" aria-label="Ruhsatı Paylaş" :disabled="ruhsatSharing" @click="shareRuhsat">
+              <Share2 :size="20" />
+            </button>
+            <button type="button" class="ruhsat-lightbox-close" aria-label="Kapat" @click="closeRuhsatLightbox">
+              <X :size="20" />
+            </button>
+          </div>
         </div>
         <div class="ruhsat-lightbox-body" @click.self="closeRuhsatLightbox">
           <span v-if="ruhsatLightbox.loading" class="ruhsat-lightbox-loading">Belge çözülüyor…</span>
@@ -4785,6 +4853,7 @@ onBeforeUnmount(() => {
 
 .ruhsat-file-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -4830,13 +4899,16 @@ onBeforeUnmount(() => {
 .ruhsat-file-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
+  gap: 8px;
+  flex: 1 0 100%;
 }
 
 .ruhsat-view-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 44px;
   gap: 5px;
   padding: 6px 12px;
   border-radius: 99px;
@@ -4879,6 +4951,17 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ruhsat-lightbox-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ruhsat-lightbox-close:disabled,
+.ruhsat-share-btn:disabled {
+  opacity: 0.5;
 }
 
 .ruhsat-lightbox-close {
@@ -4936,11 +5019,28 @@ onBeforeUnmount(() => {
   transform: scale(0.96);
 }
 
+.ruhsat-share-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--dsx-fg-0284c7);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.ruhsat-share-btn:active {
+  transform: scale(0.92);
+}
+
 .ruhsat-delete-btn {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 0;
   background: rgba(239, 68, 68, 0.1);

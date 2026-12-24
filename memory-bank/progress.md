@@ -1,6 +1,13 @@
 # Progress
 
 
+## 2026-12-24 — Web'e Açık Geçici Script ve Dosyalar
+- [x] Üç geçici script silindi, hassas dizin ve dosyalar kök `.htaccess` ile kapatıldı (yerelde HTTP ile doğrulandı)
+- [ ] `.htaccess` dosyasının canlıya elle yüklenmesi, silinen scriptlerin canlıdan kalktığının ve `.git/config` erişiminin kontrolü
+
+## 2026-12-24
+- Araç ruhsatına mobil ve webde Paylaş eklendi; paylaşım, tekrar dokunma ve indirme yolları tarayıcıda taklit edilmiş paylaşım menüsüyle test edildi (gerçek telefonda deneme bekliyor).
+
 ## 2026-12-23
 - Ana sayfa dönem görünümünde Normal Okuma güncel miktarından Diğer okumalar çıkarıldı; Endeks Karşılaştırma ile eşitlendi.
 - Ana sayfa İş Operasyonları kartı diğer widget'lardan bağımsız yükleniyor (tarayıcıda doğrulandı; canlı süre kontrolü bekliyor).
