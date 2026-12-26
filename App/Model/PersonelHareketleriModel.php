@@ -13,6 +13,7 @@ class PersonelHareketleriModel extends Model
 {
     protected $table = 'personel_hareketleri';
     protected $primaryKey = 'id';
+    private array $sahaGunPersonelDurumlari = [];
 
     public function __construct()
     {
@@ -582,7 +583,8 @@ class PersonelHareketleriModel extends Model
             error_log('PersonelHareketleriModel::sahaGunSinifla mesai ayari okunamadi: ' . $e->getMessage());
         }
 
-        $personeller = $this->getTumPersonelDurumu($firma_id, $gun, $departman);
+        $durumAnahtari = (int) $firma_id . '|' . $gun . '|' . (string) $departman;
+        $personeller = $this->sahaGunPersonelDurumlari[$durumAnahtari] ??= $this->getTumPersonelDurumu($firma_id, $gun, $departman);
         if (!empty($departmanlar)) {
             $personeller = array_values(array_filter($personeller, static function ($p) use ($departmanlar) {
                 return in_array(trim((string) ($p->departman ?? '')), $departmanlar, true);

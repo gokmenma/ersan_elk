@@ -363,4 +363,115 @@
         text-transform: uppercase;
         color: #74788d;
     }
+
+    .ruhsat-paylas-popup .swal2-title {
+        text-align: left;
+        font-size: 16px;
+        padding: 18px 24px 0;
+    }
+
+    #aracModal .ruhsat-paylas-popup .swal2-close {
+        position: absolute !important;
+        top: 14px !important;
+        right: 14px !important;
+        width: 36px;
+        height: 36px;
+        margin: 0 !important;
+    }
+
+    .ruhsat-paylas-popup .swal2-html-container {
+        margin: 0;
+        padding: 18px 24px 22px;
+        text-align: left;
+    }
+
+    .ruhsat-paylas-hedefler {
+        display: flex;
+        justify-content: space-between;
+        gap: 4px;
+        padding-top: 4px;
+        overflow-x: auto;
+    }
+
+    .ruhsat-paylas-hedef {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        flex: 1 1 0;
+        min-width: 58px;
+        font-size: 12px;
+        color: inherit;
+    }
+
+    .ruhsat-paylas-ikon {
+        display: grid;
+        place-items: center;
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        font-size: 27px;
+        color: #fff;
+        transition: transform .15s ease;
+    }
+
+    .ruhsat-paylas-hedef:hover .ruhsat-paylas-ikon {
+        transform: scale(1.06);
+    }
+
+    .ruhsat-paylas-ikon.whatsapp { background: #25d366; }
+    .ruhsat-paylas-ikon.eposta { background: #64748b; }
+    .ruhsat-paylas-ikon.gmail { background: #ea4335; }
+    .ruhsat-paylas-ikon.telegram { background: #229ed9; }
+    .ruhsat-paylas-ikon.indir { background: #334155; }
+
+    .ruhsat-paylas-baglanti {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 22px;
+        padding: 8px 8px 8px 16px;
+        border: 1px solid rgba(100, 116, 139, .4);
+        border-radius: 12px;
+    }
+
+    .ruhsat-paylas-baglanti input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: inherit;
+        font-size: 13px;
+        text-overflow: ellipsis;
+    }
+
+    .ruhsat-paylas-baglanti button {
+        flex-shrink: 0;
+        padding: 8px 16px;
+        border: 1px solid rgba(100, 116, 139, .4);
+        border-radius: 980px;
+        background: transparent;
+        color: inherit;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .ruhsat-paylas-not {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 12px;
+        margin-top: 12px;
+        font-size: 11.5px;
+        opacity: .85;
+    }
+
+    .ruhsat-paylas-not button {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #dc2626;
+        font-weight: 600;
+    }
 </style>

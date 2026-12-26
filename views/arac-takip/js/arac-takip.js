@@ -724,56 +724,130 @@ const AracTakip = {
     });
   },
 
-  hazirRuhsat: null,
-
   ruhsatPaylas: async function (encId) {
     const btn = $("#btnRuhsatPaylas");
     if (!encId || btn.prop("disabled")) return;
     btn.prop("disabled", true);
-    let dosya = null;
     try {
-      if (AracTakip.hazirRuhsat && AracTakip.hazirRuhsat.id === encId) {
-        dosya = AracTakip.hazirRuhsat.dosya;
-      } else {
-        const yanit = await fetch(
-          "views/arac-takip/ruhsat-goruntule.php?amac=paylas&id=" + encodeURIComponent(encId),
-          { credentials: "same-origin" }
-        );
-        const blob = yanit.ok ? await yanit.blob() : null;
-        if (!blob || !/^(application\/pdf|image\/)/.test(blob.type)) {
-          throw new Error("Ruhsat belgesi alınamadı.");
-        }
-        const uzantilar = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-        let ad = $("#ruhsatDosyaAdi").text().trim() || "Ruhsat";
-        if (!/\.(pdf|jpe?g|png|webp)$/i.test(ad) && uzantilar[blob.type]) ad += "." + uzantilar[blob.type];
-        dosya = new File([blob], ad, { type: blob.type });
-      }
-      AracTakip.hazirRuhsat = null;
-
-      if (navigator.share && navigator.canShare && navigator.canShare({ files: [dosya] })) {
-        await navigator.share({ files: [dosya], title: dosya.name });
+      const yanit = await $.ajax({
+        url: this.apiUrl,
+        type: "POST",
+        dataType: "json",
+        data: { action: "arac-ruhsat-paylas", id: encId },
+      });
+      if (yanit.status !== "success") {
+        Swal.fire("Hata", $("<i>").text(yanit.message || "Paylaşım bağlantısı oluşturulamadı.").html(), "error");
         return;
       }
+      AracTakip.ruhsatPaylasPenceresi(encId, yanit.data);
+    } catch (e) {
+      Swal.fire("Hata", "Paylaşım bağlantısı oluşturulamadı.", "error");
+    } finally {
+      btn.prop("disabled", false);
+    }
+  },
 
-      const url = URL.createObjectURL(dosya);
+  ruhsatPaylasPenceresi: function (encId, veri) {
+    const mesaj = veri.plaka + " plakalı araç ruhsatı: " + veri.url;
+    const konu = veri.plaka + " Araç Ruhsatı";
+    const e = encodeURIComponent;
+    const hedefler = [
+      { ad: "WhatsApp", ikon: "bxl-whatsapp", sinif: "whatsapp", href: "https://wa.me/?text=" + e(mesaj) },
+      { ad: "E-posta", ikon: "bx-envelope", sinif: "eposta", href: "mailto:?subject=" + e(konu) + "&body=" + e(mesaj) },
+      { ad: "Gmail", ikon: "bxl-google", sinif: "gmail", href: "https://mail.google.com/mail/?view=cm&fs=1&su=" + e(konu) + "&body=" + e(mesaj) },
+      { ad: "Telegram", ikon: "bxl-telegram", sinif: "telegram", href: "https://t.me/share/url?url=" + e(veri.url) + "&text=" + e(konu) },
+      { ad: "İndir", ikon: "bx-download", sinif: "indir", indir: true },
+    ];
+    let kullanildi = false;
+    let iptalIstendi = false;
+
+    const iptalEt = function () {
+      return $.post(AracTakip.apiUrl, { action: "arac-ruhsat-paylasim-iptal", id: veri.id }, null, "json");
+    };
+
+    const icerik = $('<div class="ruhsat-paylas"></div>');
+    const liste = $('<div class="ruhsat-paylas-hedefler"></div>').appendTo(icerik);
+    hedefler.forEach(function (h) {
+      const oge = $("<a></a>", { class: "ruhsat-paylas-hedef", href: h.href || "#" });
+      if (h.href && h.href.indexOf("https:") === 0) oge.attr({ target: "_blank", rel: "noopener noreferrer" });
+      $("<span></span>", { class: "ruhsat-paylas-ikon " + h.sinif }).append($("<i></i>", { class: "bx " + h.ikon })).appendTo(oge);
+      $("<span></span>").text(h.ad).appendTo(oge);
+      oge.on("click", function (olay) {
+        if (h.indir) {
+          olay.preventDefault();
+          AracTakip.ruhsatIndir(encId);
+          return;
+        }
+        kullanildi = true;
+      });
+      liste.append(oge);
+    });
+
+    const kutu = $('<div class="ruhsat-paylas-baglanti"></div>').appendTo(icerik);
+    const alan = $("<input>", { type: "text", readonly: true, "aria-label": "Paylaşım bağlantısı" }).val(veri.url).appendTo(kutu);
+    const kopyala = $('<button type="button">Kopyala</button>').appendTo(kutu);
+    alan.on("focus", function () { this.select(); }).on("copy", function () { kullanildi = true; });
+    kopyala.on("click", async function () {
+      let tamam = false;
+      try {
+        await navigator.clipboard.writeText(veri.url);
+        tamam = true;
+      } catch (hata) {
+        alan[0].focus();
+        alan[0].select();
+        tamam = document.execCommand("copy");
+      }
+      if (tamam) kullanildi = true;
+      kopyala.text(tamam ? "Kopyalandı" : "Ctrl+C ile kopyalayın");
+      setTimeout(function () { kopyala.text("Kopyala"); }, 2000);
+    });
+
+    const not = $('<div class="ruhsat-paylas-not"></div>').appendTo(icerik);
+    $("<span></span>").text("Bağlantıyı alan herkes belgeyi açabilir. Son geçerlilik: " + veri.bitis).appendTo(not);
+    $('<button type="button">Bağlantıyı iptal et</button>').appendTo(not).on("click", async function () {
+      const dugme = $(this).prop("disabled", true);
+      try {
+        const yanit = await iptalEt();
+        if (yanit.status !== "success") throw new Error();
+        iptalIstendi = true;
+        Swal.fire("Bağlantı İptal Edildi", "Bu bağlantı artık açılamaz.", "success");
+      } catch (hata) {
+        dugme.prop("disabled", false).text("İptal edilemedi, tekrar deneyin");
+      }
+    });
+
+    Swal.fire({
+      title: "Paylaş",
+      html: icerik[0],
+      target: "#aracModal",
+      width: 470,
+      showConfirmButton: false,
+      showCloseButton: true,
+      customClass: { popup: "ruhsat-paylas-popup" },
+      didClose: function () {
+        if (!kullanildi && !iptalIstendi) iptalEt();
+      },
+    });
+  },
+
+  ruhsatIndir: async function (encId) {
+    try {
+      const yanit = await fetch(
+        "views/arac-takip/ruhsat-goruntule.php?amac=paylas&id=" + encodeURIComponent(encId),
+        { credentials: "same-origin" }
+      );
+      const blob = yanit.ok ? await yanit.blob() : null;
+      if (!blob || !/^(application\/pdf|image\/)/.test(blob.type)) throw new Error();
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = dosya.name;
+      link.download = $("#ruhsatDosyaAdi").text().trim() || "Ruhsat";
       document.body.appendChild(link);
       link.click();
       link.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
-      Swal.fire("Belge İndirildi", "Tarayıcınız doğrudan paylaşımı desteklemiyor. İndirilen belgeyi e-posta veya WhatsApp ile gönderebilirsiniz.", "info");
     } catch (e) {
-      if (e && e.name === "AbortError") return;
-      if (e && e.name === "NotAllowedError" && dosya) {
-        AracTakip.hazirRuhsat = { id: encId, dosya: dosya };
-        Swal.fire("Belge Hazır", "Paylaşmak için Paylaş düğmesine tekrar basın.", "info");
-        return;
-      }
-      Swal.fire("Hata", "Ruhsat belgesi paylaşılamadı.", "error");
-    } finally {
-      btn.prop("disabled", false);
+      Swal.fire("Hata", "Ruhsat belgesi indirilemedi.", "error");
     }
   },
 

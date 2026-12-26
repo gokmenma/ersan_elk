@@ -141,15 +141,12 @@ try {
                 $stmt = $db->prepare($sql);
                 $stmt->execute($params);
             } else {
-                // Insert
-                $data['olusturma_tarihi'] = date('Y-m-d H:i:s');
-                $cols = implode(", ", array_keys($data));
-                $vals = ":" . implode(", :", array_keys($data));
-                $sql = "INSERT INTO hakedis_sozlesmeler ($cols) VALUES ($vals)";
-                $stmt = $db->prepare($sql);
-                $stmt->execute($data);
-
-                $sozlesme_id = $db->lastInsertId();
+                $kopyaKaynakId = (int) ($_POST['kopya_kaynak_id'] ?? 0);
+                if ($kopyaKaynakId > 0 && !$model->kopyaTaslagi($kopyaKaynakId, (int) $firma_id)) {
+                    throw new \InvalidArgumentException('Kopyalanacak sözleşme bulunamadı veya yetkiniz yok.');
+                }
+                $db->beginTransaction();
+                $sozlesme_id = $model->ekle($data);
             }
 
 
@@ -181,7 +178,11 @@ try {
                             // Yeni ekle
                             $stmtExt = $db->prepare("INSERT INTO hakedis_kalemleri (sozlesme_id, poz_no, kalem_adi, birim, miktari, teklif_edilen_birim_fiyat) VALUES (?, ?, ?, ?, ?, ?)");
                             $stmtExt->execute([$sid, $k['poz_no'], $k['kalem_adi'], $k['birim'], floatval($k['miktari']), floatval($k['teklif_edilen_birim_fiyat'])]);
-                            $islenen_idleri[] = $db->lastInsertId();
+                            $yeniKalemId = (int) $db->lastInsertId();
+                            $islenen_idleri[] = $yeniKalemId;
+                            if (!empty($kopyaKaynakId) && !empty($k['kaynak_kalem_id'])) {
+                                (new HakedisOtomatikMiktarModel())->kaynaklariKopyala($kopyaKaynakId, (int) $k['kaynak_kalem_id'], $yeniKalemId, (int) $firma_id);
+                            }
                         }
                     }
 
@@ -194,7 +195,29 @@ try {
                     }
                 }
             }
+
+            if (isset($sozlesme_id)) {
+                $db->commit();
+                (new SystemLogModel())->logAction(
+                    $_SESSION['id'],
+                    $kopyaKaynakId > 0 ? 'Sözleşme Kopyalama' : 'Sözleşme Oluşturma',
+                    $kopyaKaynakId > 0
+                        ? "Sözleşme #{$kopyaKaynakId} kopyalanarak yeni sözleşme oluşturuldu (ID: {$sozlesme_id})."
+                        : "Yeni sözleşme oluşturuldu (ID: {$sozlesme_id}).",
+                    SystemLogModel::LEVEL_IMPORTANT
+                );
+            }
             echo json_encode(['status' => 'success']);
+            break;
+
+        case 'getSozlesmeKopya':
+            $model = new HakedisSozlesmeModel();
+            ensureSureUzatimTablosu($model->getDb());
+            $taslak = $model->kopyaTaslagi((int) ($_POST['id'] ?? 0), (int) $firma_id);
+            if (!$taslak) {
+                throw new \InvalidArgumentException('Sözleşme bulunamadı veya yetkiniz yok.');
+            }
+            echo json_encode(['status' => 'success'] + $taslak);
             break;
 
         case 'getSozlesme':
@@ -1473,6 +1496,9 @@ try {
             break;
     }
 } catch (\Throwable $e) {
+    if (isset($db) && $db instanceof PDO && $db->inTransaction()) {
+        $db->rollBack();
+    }
     error_log("Hakedis online-api error: " . $e->getMessage());
     echo json_encode(['status' => 'error', 'message' => ($e instanceof \InvalidArgumentException) ? $e->getMessage() : 'İşlem sırasında bir hata oluştu.']);
 }

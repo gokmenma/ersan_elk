@@ -69,6 +69,21 @@ class HakedisOtomatikMiktarModel extends Model
         return $sonuc;
     }
 
+    public function kaynaklariKopyala(int $kaynakSozlesmeId, int $kaynakKalemId, int $yeniKalemId, int $firmaId): int
+    {
+        $stmt = $this->db->prepare("INSERT INTO hakedis_kalem_kaynaklari (kalem_id, kaynak, secim_modu, degerler, oran)
+            SELECT ?, x.kaynak, x.secim_modu, x.degerler, x.oran
+            FROM hakedis_kalem_kaynaklari x
+            INNER JOIN hakedis_kalemleri k ON k.id = x.kalem_id
+            INNER JOIN hakedis_sozlesmeler s ON s.id = k.sozlesme_id
+            WHERE x.kalem_id = ? AND s.id = ? AND s.firma_id = ?
+              AND x.silinme_tarihi IS NULL AND k.silinme_tarihi IS NULL AND s.silinme_tarihi IS NULL
+            ORDER BY x.id");
+        $stmt->execute([$yeniKalemId, $kaynakKalemId, $kaynakSozlesmeId, $firmaId]);
+
+        return $stmt->rowCount();
+    }
+
     public function sistemMiktarlari(array $hakedis): array
     {
         $kaynaklar = $this->sozlesmeKaynaklari((int) $hakedis['sozlesme_id']);

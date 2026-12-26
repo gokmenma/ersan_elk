@@ -7,6 +7,7 @@ require_once dirname(__DIR__, 2) . '/Autoloader.php';
 
 use App\Model\AracModel;
 use App\Model\AracPoliceModel;
+use App\Model\AracRuhsatPaylasimModel;
 use App\Model\AracZimmetModel;
 use App\Model\AracZimmetFotoModel;
 use App\Model\AracYakitModel;
@@ -18,6 +19,7 @@ use App\Model\SystemLogModel;
 use App\Model\AracIslemLogModel;
 use App\Model\ZimmetDevirModel;
 use App\Model\PermissionPolicyModel;
+use App\Service\DosyaYonetimiService;
 use App\Service\Gate;
 
 use App\Helper\Security;
@@ -568,6 +570,52 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' || (isset($_GET['action']) && in_array(
                 $AracLog->ekle($aracId, 'Ruhsat Silme', 'Ruhsat görseli silindi.');
 
                 echo json_encode(['status' => 'success', 'message' => 'Ruhsat görseli silindi.']);
+                break;
+
+            case 'arac-ruhsat-paylas':
+                $aracId = (int) Security::decrypt((string) ($_POST['id'] ?? ''));
+                $mevcutArac = $aracId > 0 ? $Arac->getRuhsatSahibiArac($aracId) : null;
+                if (!$mevcutArac || empty($mevcutArac->ruhsat_dosya_adi)) {
+                    throw new Exception("Kayıtlı bir ruhsat görseli bulunamadı.");
+                }
+
+                $kullaniciId = (int) ($_SESSION['user_id'] ?? 0);
+                try {
+                    $paylasim = (new AracRuhsatPaylasimModel())->olustur((int) $mevcutArac->firma_id, $aracId, $mevcutArac->ruhsat_dosya_adi, $kullaniciId);
+                } catch (\Throwable $e) {
+                    error_log('Ruhsat paylaşım bağlantısı oluşturulamadı: ' . $e->getMessage());
+                    throw new Exception("Paylaşım bağlantısı oluşturulamadı.");
+                }
+
+                $bitis = date('d.m.Y H:i', strtotime($paylasim['bitis_tarihi']));
+                (new SystemLogModel())->logAction($kullaniciId, 'Araç Ruhsat Paylaşma', "{$mevcutArac->plaka} plakalı araç için ruhsat paylaşım bağlantısı #{$paylasim['id']} oluşturuldu. Son geçerlilik: {$bitis}", SystemLogModel::LEVEL_IMPORTANT);
+
+                echo json_encode([
+                    'status' => 'success',
+                    'data' => [
+                        'id' => Security::encrypt($paylasim['id']),
+                        'url' => DosyaYonetimiService::paylasimUrl($paylasim['token'], 'ruhsat-paylas.php'),
+                        'plaka' => $mevcutArac->plaka,
+                        'bitis' => $bitis,
+                    ],
+                ], JSON_UNESCAPED_UNICODE);
+                break;
+
+            case 'arac-ruhsat-paylasim-iptal':
+                $paylasimId = (int) Security::decrypt((string) ($_POST['id'] ?? ''));
+                try {
+                    $iptal = $paylasimId > 0 ? (new AracRuhsatPaylasimModel())->iptalEt($paylasimId, (int) $_SESSION['firma_id']) : null;
+                } catch (\Throwable $e) {
+                    error_log('Ruhsat paylaşım bağlantısı iptal edilemedi: ' . $e->getMessage());
+                    throw new Exception("Bağlantı iptal edilemedi.");
+                }
+                if (!$iptal) {
+                    throw new Exception("Paylaşım bağlantısı bulunamadı.");
+                }
+
+                (new SystemLogModel())->logAction((int) ($_SESSION['user_id'] ?? 0), 'Araç Ruhsat Paylaşım İptali', "{$iptal->plaka} plakalı aracın ruhsat paylaşım bağlantısı #{$iptal->id} iptal edildi.", SystemLogModel::LEVEL_IMPORTANT);
+
+                echo json_encode(['status' => 'success', 'message' => 'Bağlantı iptal edildi.'], JSON_UNESCAPED_UNICODE);
                 break;
 
             case 'arac-police-listele':

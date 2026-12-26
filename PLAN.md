@@ -1,5 +1,12 @@
 # Ana Firma → Sözleşme/İhale Bazlı Çalışma Yapısına Geçiş
 
+## Durum (2026-12-26)
+
+- **Uygulama başlamadı.** `aktif_sozlesme_id`, kapsam yardımcısı ve operasyon tablolarında `sozlesme_id` yok; `sozlesme_id` yalnız dört hakediş tablosunda var. Canlı ortam kontrol edilmedi.
+- Plan 2026-10-22'de yazıldı; bu sürümde sonradan eklenen modüller (Ek A.7), yeni bulgular (Ek E) ve aşama çıkış koşulları (Ek F) eklendi.
+- **Kararlar:** Aparat, mahalle, bordro parametreleri ve personel hareketleri 2026-12-26'da karara bağlandı (Ek B-10). Açık karar kalmadı.
+- **Envanter:** Yerelde 2026-12-26'da yeniden sayıldı (Ek A.8). Canlı sayımı 1. aşama scriptinden önce yapılacak.
+
 ## Özet
 
 - `firmalar`, Ersan Elektrik ve Meta Yapı gibi gerçek tüzel kişileri temsil etmeye devam edecek.
@@ -50,7 +57,7 @@
 - Mevcut personel KASKİ sözleşmesine başlangıç çalışma kaydıyla bağlanacak; tarihler mevcut görev ve ekip geçmişlerinden üretilecek, belirsiz kayıtlar raporlanacak. Mevcut araçlar ve demirbaşlar doğrudan 1 nolu sözleşmeye bağlanacak.
 - Bordro, izin, talep ve operasyon geçmişi kayıt tarihindeki personel atamasına göre doldurulacak. Birden fazla veya sıfır eşleşme sessizce atanmayacak.
 - Operasyon tablolarında `sozlesme_id` doğrulandıktan sonra zorunlu yapılır; dönem alanlarının kaldırılması aynı sürümde, ayrı SQL scriptiyle yapılır.
-- Son aşamada `sozlesme_donemleri`, `sozlesme_donem_id` (`hakedis_sozlesmeler`, `puantaj_mutabakat_donem`) ve `aktif_donem_id` bağımlılıkları kaldırılır; çalışma ağacındaki dönem bağlayıcı `2026_10_22_*` scriptleri sözleşme bazlıya uyarlanır.
+- Son aşamada `sozlesme_donemleri`, `sozlesme_donem_id` (`hakedis_sozlesmeler`) ve `aktif_donem_id` bağımlılıkları kaldırılır; kaldırılacak kod noktaları Ek E-1'dedir.
 - Her aşamada kayıt sayıları, toplam işlem sayıları ve mali toplamlar geçiş öncesi/sonrası mutabakat raporuyla karşılaştırılacak.
 
 ## Test Planı
@@ -80,7 +87,7 @@
 
 ## Ek A — Tablo Envanteri ve Sınıflandırma
 
-Kaynak: `ersantrc_personel` veritabanı, 188 tablo (yedek tablolar dahil). Satır sayıları 2026-10-22 tarihli yaklaşık değerlerdir. Her tablo için karar: **S** = doğrudan `sozlesme_id` eklenecek, **P** = üst kayıttan miras (kendi kolonu eklenmez), **F** = firma düzeyinde kalır, **A** = tarih aralıklı atama ile bağlanır, **K** = karar bekliyor.
+Kaynak: `ersantrc_personel` veritabanı, 188 tablo (yedek tablolar dahil). Satır sayıları 2026-10-22 tarihli yaklaşık değerlerdir; güncel sayım Ek A.8'dedir. Her tablo için karar: **S** = doğrudan `sozlesme_id` eklenecek, **P** = üst kayıttan miras (kendi kolonu eklenmez), **F** = firma düzeyinde kalır, **A** = tarih aralıklı atama ile bağlanır, **K** = karar bekliyor.
 
 ### A.1. Operasyon (S)
 
@@ -96,12 +103,12 @@ Kaynak: `ersantrc_personel` veritabanı, 188 tablo (yedek tablolar dahil). Satı
 | sayac_degisim | ~19.000 | İndeks zorunlu |
 | ekip_gunluk_durum, ekip_mahalle_atama | 0 | S |
 | nobetler, nobet_plani, nobet_ilce_plani, telefon_nobet | 573 / 34 / 15 / 36 | `nobet_degisim_talepleri`, `nobet_devir_kayitlari`, `nobet_bildirim_loglari` → P |
-| personel_hareketleri | ~21.600 | S (iş bağlamı); giriş/çıkış kayıtlarının sahipliği K |
+| personel_hareketleri | ~21.600 | S (Ek B-10d) |
 | personel_fazla_mesaileri | 6 | S |
 | puantaj_otomasyon_kilitleri | 0 | S |
-| puantaj_mutabakat_donem | 0 | Zaten `sozlesme_donem_id` var; `sozlesme_id`'ye çevrilecek. Alt tablolar (`_calisma`, `_fark`, `_guncel`, `_snapshot`) → P |
-| mahalle, mahalle_mesaj | 99 / 0 | K: ortak tanım ise nullable `sozlesme_id` |
-| aparat_hareket, aparat_sayim, aparat_stok, aparat_tipleri, aparat_transfer | küçük | K |
+| puantaj_mutabakat_donem | 0 | `sozlesme_id` eklenecek (yerelde `sozlesme_donem_id` kolonu artık yok). Alt tablolar (`_calisma`, `_fark`, `_guncel`, `_snapshot`) → P |
+| mahalle, mahalle_mesaj | 99 / 0 | `mahalle` F, `mahalle_mesaj` S (Ek B-10b) |
+| aparat_hareket, aparat_sayim, aparat_stok, aparat_tipleri, aparat_transfer | küçük | `aparat_tipleri` F, diğerleri S (Ek B-10a) |
 
 ### A.2. Bordro, izin, talep (S, kişi bazlı)
 
@@ -109,9 +116,9 @@ Kaynak: `ersantrc_personel` veritabanı, 188 tablo (yedek tablolar dahil). Satı
 |---|---|---|
 | bordro_donemi | 18 | `firma_id`, `baslangic_tarihi`, `bitis_tarihi` zaten var; `sozlesme_id` eklenecek ve dönem tarihleri sözleşme aralığına göre açılacak (Ek D-1) |
 | bordro_personel | ~1.600 | `donem_id` üzerinden miras (P). Ay ortası transfer ve sözleşme bitişinde ayrı dönem satırları Ek D-1'de |
-| bordro_parametreleri | 42 | S veya nullable ortak: K |
+| bordro_parametreleri | 42 | F (Ek B-10c) |
 | bordro_yayin, bordro_kapanis_arsiv | 3 / 0 | Snapshot ve mühür zinciri sözleşme bazlı sürdürülür |
-| personel_izinleri, personel_izin_bakiyeleri, izin_onaylari | 1.628 / 0 / 934 | S; bakiye sözleşme geçişinde taşınır mı: K |
+| personel_izinleri, personel_izin_bakiyeleri, izin_onaylari | 1.628 / 0 / 934 | S; izin bakiyesi sözleşme geçişinde kesintisiz sürer (Ek C.6-2) |
 | personel_talepleri | 245 | S |
 | personel_avanslari, personel_kesintileri, personel_ek_odemeler | 97 / 4.248 / 8.158 | Bordro dönemi üzerinden P; sürekli ek ödemeler S |
 | personel_icralari | 33 | F (personel borcu, işe bağlı değil) |
@@ -144,6 +151,56 @@ faturalar, fatura_satirlari, fatura_tahsilatlari, efatura_*, evrak_takip, evrak_
 
 `bak_20261009_sgk_calisma`, `bak_20261009_sgk_personel`, `perm_mig_bak_20261006_205757_*` (5 tablo), `temp_Table`. Migration'a dahil edilmeyecek; temizlik ayrıca değerlendirilecek.
 
+### A.7. Plandan sonra eklenen veya listede olmayan tablolar
+
+SQL scriptlerinden çıkarıldı.
+
+| Tablo | Karar | Not |
+|---|---|---|
+| hakedis_kalem_kaynaklari | P | `kalem_id` üzerinden; otomatik miktar sorguları sözleşmeyle filtrelenmeli (Ek E-2) |
+| aparat_otomatik_kirma, aparat_sayim_detay | S | Aparat stok ve hareketleriyle aynı kapsam (Ek B-10a) |
+| bordro_odeme_belgeleri, bordro_yayin_revizyon | P | Bordro dönemi / yayını üzerinden |
+| personel_calisma_saatleri | S | Çalışma saati işe göre değişebilir; devirde yeni sözleşme için yeniden girilir |
+| personel_yillik_izin_manuel_hakedis | F | Kıdem ve izin personel bazında sürer (Ek C.6-2) |
+| personel_tutanaklari | S | Tutanak, düzenlendiği tarihteki sözleşmeye bağlanır; bağlı evrak kaydı firmada kalır |
+| personel_sozlesme_sablonlari, personel_karsilama_* | F | Ortak şablon ve mesajlar |
+| arac_police_dosyalari, arac_ruhsat_paylasimlari | P | Araç üzerinden; güncel sözleşme erişimi doğrulanır |
+| nobet_islem_gecmisi, talep_ai_on_analiz | P | Nöbet / talep üzerinden |
+| maliyet_kalem_eslestirme, maliyet_ozel_kalem, maliyet_fatura_kalem | F | Fatura ve gider firma düzeyinde. Sözleşme bazlı maliyet raporu ilk sürümde yok |
+| ik_* | F | İlan hangi iş için açıldıysa isteğe bağlı `sozlesme_id` sonradan eklenebilir |
+| evrak_* (sevk, tarihçe, doğrulama, içerik şablonu), mobil_imza_islemleri, mobil_rozet_durumlari, gorev_liste_paylasimlari, dogum_gunu_bildirim_loglari, gelir_gider_excel_imports | F | |
+| site_* | Kapsam dışı | Ayrı site veritabanında |
+| faturalar_cari_id_yedek, tmp_aparat_personel_devir, yapilan_isler_yedek, yapilan_isler_export, endeks_okuma_purge_temp | Kapsam dışı | Yedek / geçici |
+
+### A.8. Güncel sayım (yerel, 2026-12-26)
+
+Yerel veritabanında 239 tablo/görünüm var. Sayılar silinmiş kayıtları da içerir ve yukarıdaki tablolardaki Ekim sayılarının yerine geçer. Canlı ayrıca sayılmalıdır.
+
+| Alan | Kayıt |
+|---|---|
+| Operasyon | endeks_okuma 89.118, sayac_degisim 19.677, yapilan_isler 18.154, kacak_kontrol 3.392, ihbarlar 1.214, nobetler 579, personel_hareketleri 26.736 |
+| Personel | personel 196, personel_calisma_gecmisi 199, personel_gorev_gecmisi 220, personel_ekip_gecmisi 256 |
+| Bordro / izin / talep | bordro_donemi 19, bordro_personel 1.369, personel_ek_odemeler 10.850, personel_kesintileri 4.267, personel_izinleri 2.199, personel_talepleri 275 |
+| Puantaj mutabakat | puantaj_mutabakat_donem 2, _calisma 496, _fark 29.252, _guncel 50.044, _snapshot 11.785 |
+| Araç | araclar 86, arac_km_kayitlari 8.266, arac_km_bildirimleri 8.443, arac_yakit_kayitlari 4.597, arac_zimmetleri 294 |
+| Demirbaş / aparat | demirbas 31.116, demirbas_zimmet 26.124, demirbas_hareketler 55.777, aparat_hareket 95, aparat_stok 20 |
+
+**`firma_id` değeri 0 veya boş kayıtlar:** endeks_okuma 8.745, yapilan_isler 353, kacak_kontrol 7, arac_km_kayitlari 1, arac_servis_kayitlari 1, is_turu_ucret_gecmisi 340, tanimlamalar 1.203, bordro_parametreleri 20. İlk beşi otomatik taşınmaz, eşleşmeyen kayıt raporuna girer. Son üçünde boş değer ortak tanım olabilir; satırlar incelenmeden taşınmaz.
+
+**Diğer kontroller:** Hakediş alt tablolarında yetim kayıt yok. Çalışma kaydı olmayan 3 personel var; elle düzeltilecek kayıt olarak raporlanır.
+
+**Sayımda çıkan, daha önce sınıflandırılmamış tablolar:**
+
+| Tablo | Karar |
+|---|---|
+| bordro_kapanis_arsiv_dokum, bordro_yayin_* (dokum, kuyruk, olay, talep, talep_ek, yanit) | P (bordro dönemi / yayını) |
+| bordro_genel_ayarlar, bordro_vergi_dilimleri | F (bordro parametreleriyle aynı kural) |
+| zimmet_devirleri, pwa_transfer_receipts | 1. aşamada yapısı incelenip demirbaş/aparat hareketine bağlanacak |
+| arac_islem_loglari, personel_takip_aciklamalar | P (araç / personel hareketi) |
+| dosyalar, dosya_*, izin_onay_seviyeleri, mesaj_log, sms_sablonlari, personel_bildirim_durumu | F |
+| sql_gelir_gider, v_personel_demirbas_bakiye, v_zimmet_detay | Görünüm; demirbaş görünümleri 4. aşamada `sozlesme_id` ile yenilenir |
+| personel_sifre_yedek_20261024 | Kapsam dışı; parola yedeği olduğundan silinmesi ayrıca değerlendirilmeli |
+
 ## Ek B — Envanterden Çıkan Bulgular ve Açık Kararlar
 
 1. **Bordro ve puantaj bölünmesi (karara bağlandı).** Bordro kaydı `bordro_donemi` → `bordro_personel` zinciriyle kişi ve ay bazındadır. Personel ay ortasında işten işe geçerse seçenekler: (a) ay sonu atamasına göre tek sözleşmeye yazmak, (b) iki sözleşmede ayrı bordro satırı üretmek. **Karar verildi:** sözleşme bitişinde çıkış, yeni sözleşmede yeniden giriş yapılacağı için seçenek (b) uygulanır; bkz. Ek C.
@@ -151,10 +208,15 @@ faturalar, fatura_satirlari, fatura_tahsilatlari, efatura_*, evrak_takip, evrak_
 3. **Dönem tabloları.** `sozlesme_donemleri` içindeki 2 kayıt (1. Dönem 2025-11-03 → 2026-12-31 aktif, 2. Dönem 2026-11-05 → 2027-12-31 pasif) dönüştürülmez; dönem işlemleri iptal edildiği için tablo yedeklenip kaldırılır. 2. dönem için sözleşme gerekiyorsa kullanıcı normal sözleşme olarak girer.
 4. **Firma izolasyonu eksik tablolar.** `faturalar`, `cari`, `kasalar`, `gelir_gider`, `bordro_personel`, `personel_izinleri`, `personel_talepleri`, `demirbas_hareketler` tablolarında `firma_id` kolonu yok; firma bağı üst kayıt üzerinden kurulmuş. Sözleşme erişim kontrolü bu tablolarda JOIN gerektirir. Her sorgu için model katmanında tek tip kapsam yardımcısı yazılacak.
 5. **`tanimlamalar` tablosu (~2.400 satır).** Karma tanım deposu. Satırların hangi `grup` değerlerinin sözleşme bazlı, hangilerinin ortak olduğu ayrı bir listeyle çıkarılacak; ortak satırlarda `sozlesme_id IS NULL` koşulu tüm sorgularda tek yardımcıdan gelecek.
-6. **Mevcut yarım çalışma.** Veritabanında `hakedis_sozlesmeler.sozlesme_donem_id` ve `puantaj_mutabakat_donem.sozlesme_donem_id` kolonları, çalışma ağacında `2026_10_22_*` scriptleri ve `ActiveContractPeriod.php` var. Dönem işlemleri iptal edildiği için bunlar sözleşme bazlıya çevrilir: ana sayfa ve Mobil SPA verileri `ActiveContractScope` (sözleşme kapsamı) kullanır, dönem kolonları kaldırma scriptiyle düşürülür. Bu çevrim uygulama sırasında 2. adımın (kapsam yardımcısı) ilk işidir.
+6. **Mevcut yarım çalışma (güncellendi).** `ActiveContractPeriod.php` ve dönem bağlayıcı `2026_10_22_*` scriptleri artık yok. Yerel veritabanında `sozlesme_donem_id` yalnız `hakedis_sozlesmeler` tablosunda (zorunlu, FK'li) kaldı; `puantaj_mutabakat_donem` içinde bulunmuyor. Bu kolonu oluşturan bir script depoda yok, canlıda olup olmadığı kontrol edilmeli. Kapsam yardımcısı `ActiveContractScope` 2. aşamada sıfırdan yazılır.
 7. **Fatura–hakediş bağı.** `hakedis_donemleri.fatura_id` bağı korunur. Fatura firma düzeyinde kalır, hakediş sözleşme düzeyindedir; bu bağ faturanın hangi sözleşmeye ait olduğunu zaten gösterir ve ek kolon gerekmez.
 8. **Yeni yetkiler.** "Sözleşme / İhale Yönetimi" ve "Sözleşme Erişimi" için `permission_key`, menü, politika ve Süper Admin / Firma Sahibi ataması (AGENTS.md §2) ayrı SQL scriptinde verilecek. Mevcut `tanimlamalar/donem-tanimlari` yetkisi yeni ekrana yönlendirilecek, eski yetki pasife alınacak.
-9. **Uygulama sırası.** (1) Yeni tablolar ve nullable kolonlar, (2) kapsam yardımcısı ve oturum, (3) hakediş ve operasyon, (4) personel çalışma kayıtları, araç ve demirbaş sözleşme bağlantısı, (5) bordro, izin, talep, (6) mobil istemciler, (7) zorunlu kılma ve eski dönem bağımlılıklarının kaldırılması. Her aşama için rollback scripti ve öncesinde yedek alınacak.
+9. **Uygulama sırası.** (1) Yeni tablolar ve nullable kolonlar, (2) kapsam yardımcısı ve oturum, (3) hakediş ve operasyon, (4) personel çalışma kayıtları, araç ve demirbaş sözleşme bağlantısı, (5) bordro, izin, talep, (6) mobil istemciler, (7) zorunlu kılma ve eski dönem bağımlılıklarının kaldırılması. Her aşama için rollback scripti ve öncesinde yedek alınacak. Aşama çıkış koşulları Ek F'dedir.
+10. **Karara bağlananlar (kullanıcı onayı 2026-12-26).**
+    - **a) Aparat:** Stok, hareket, sayım, transfer ve otomatik kırma sözleşme bazlı (S), aparat tipleri ortak (F). Gerekçe: demirbaşla aynı kural; personel devrinde üzerindeki aparat iade edilir veya aktarılır.
+    - **b) Mahalle:** Mahalle listesi firma düzeyinde ortak (F), ekip–mahalle ataması ve mahalle mesajları sözleşme bazlı (S). Gerekçe: Maraş 2025 ve Maraş 2026 aynı mahalleleri kullanır, liste yeniden girilmez.
+    - **c) Bordro parametreleri:** Ortak (F). Gerekçe: asgari ücret, SGK ve vergi değerleri yasal ve tarih aralıklıdır; işe göre değişen ücretler zaten ayrı tablolarda sözleşme bazlıdır.
+    - **d) Personel hareketleri:** Giriş/çıkış dahil sözleşme bazlı (S). Gerekçe: puantaj bu kayıtlardan üretilir. Sözleşme, kayıt anındaki açık çalışma kaydından yazılır; geçmiş kayıtlar Ek C çalışma kayıtlarına göre doldurulur.
 
 ## Ek C — Personelin Sözleşme Bitişinde Çıkış ve Yeni Sözleşmede Yeniden Giriş
 
@@ -165,6 +227,7 @@ Karar: Personel sözleşme bitiş tarihinde işten çıkış yapılır, yeni sö
 - Tabloya `sozlesme_id` (nullable → doğrulamadan sonra zorunlu), `silinme_tarihi` ve `is_active` eklenecek. Her çalışma kaydı tek bir sözleşmeye bağlıdır.
 - Kural: aynı personelin tarihleri çakışan iki çalışma kaydı olamaz. Doğrulama sunucuda, transaction içinde ve personel satırı `FOR UPDATE` ile kilitlenerek yapılır.
 - `personel.ise_giris_tarihi` / `isten_cikis_tarihi` alanları, en güncel çalışma kaydının özeti olarak model katmanında senkron tutulur; doğrudan düzenlenmez.
+- **Uyum (2026-12-26):** `personel.izin_hakedis_baslangic_tarihi` 28 Kasım'da eklendi. Yıllık izinde bu alan doluysa öncelikli kalır, boşsa `ilk_ise_giris_tarihi` kullanılır; kıdem her zaman `ilk_ise_giris_tarihi` ile hesaplanır.
 - `personel` tablosuna `ilk_ise_giris_tarihi` (date) eklenir. Değer personelin ilk çalışma kaydının giriş tarihidir; devirlerde değişmez, yalnızca yetkili düzeltmeyle değiştirilir. Kıdem ve yıllık izin hakedişi bu alandan hesaplanır. `ise_giris_tarihi` ise güncel sözleşmedeki giriş tarihini gösterir.
 - Mevcut kayıtlar için ayrı SQL scriptiyle geri doldurma yapılır: `ilk_ise_giris_tarihi` = personelin `personel_calisma_gecmisi` içindeki en eski `ise_giris_tarihi`; çalışma kaydı yoksa `personel.ise_giris_tarihi`. İkisi de boşsa kayıt listelenir, tahmin edilmez.
 - Personel formunda ve detay sayfasında alan `App\Helper\Form` ile gösterilir; yalnızca yetkili kullanıcı düzenleyebilir ve her değişiklik loglanır.
@@ -292,3 +355,29 @@ Telefon, SIM kart, yazıcı gibi demirbaşlar yeni sözleşmede yeniden tanımla
 ### D-9. İleride eklenecek konular
 - İl bazlı veri alınacak sayfaların listesi kullanıcıdan gelecek.
 - Karşılaştırma ekranlarına ilişkin eklemeler kullanıcıdan gelecek.
+
+## Ek E — 22 Ekim Sonrası Bulgular (2026-12-26)
+
+1. **Kaldırılacak dönem kodu:** `App/Model/SozlesmeDonemModel.php`, `views/tanimlamalar/donem-tanimlari.php`, `views/tanimlamalar/api.php`, `views/firma-yonetimi/api.php`, `index.php`, `set-session.php`, `layouts/topbar.php`, `mobile-spa/public/api/auth.php`. `HakedisSozlesmeModel::ekle()` dönem alanını yalnız kolon varsa doldurur; kolon düşünce hata vermez, 7. aşamada bu blok silinir.
+2. **Hakediş otomatik miktarı firma bazlı (yüksek risk).** `HakedisOtomatikMiktarModel::kaynakToplamlari()` endeks, kesme-açma, sayaç değişim ve kaçak kayıtlarını yalnız `firma_id` ve tarihle toplar. Aynı ay iki aktif sözleşme varsa aynı iş iki hakedişe de yazılır. 3. aşama bitmeden tarihleri çakışan ikinci sözleşmede otomatik miktar kullanılmamalıdır.
+3. **Ana sayfa hedefleri.** `HakedisSozlesmeModel::operasyonHedefleri()` sözleşme tarihi en yeni aktif sözleşmeyi seçer; 2. aşamada `aktif_sozlesme_id` ile değiştirilir. O zamana kadar henüz başlamamış sözleşme "Pasif" tutulmalıdır.
+4. **Önbellek anahtarları.** `views/home/api.php` ve `views/home/render_widgets.php` dosya önbellekleri ile tarayıcıdaki `dashboard_ops_v1_*` anahtarları yalnız firma/kullanıcı taşır; hepsine sözleşme ID'si eklenir.
+5. **Sözleşme kopyalama hazır (2026-12-25).** Yeni ihale, mevcut sözleşmeden Kopyala ile açılabilir; kalemler ve otomatik miktar kaynakları taşınır. Hakediş, revizyon ve süre uzatımı kopyalanmaz. Kısa ad, il/ilçe, SGK sicili ve servis profili eklendiğinde kopyalama kuralı da güncellenir: şifreli servis bilgileri kopyalanmaz.
+6. **2027 bordro modeli ("belirlenen ücret + günlük yemek").** Ayrı planı var, kodu yazılmadı. İkisi de `BordroPersonelModel` ve görev geçmişini değiştirir. Sıra: önce 2027 bordro modeli, sonra bu planın 5. aşaması. 5. aşama iki modeli de sözleşme aralığıyla kesiştirir; dönem başına tek ücret modeli kuralı sözleşme bazlı bordro döneminde de geçerlidir.
+7. **Superadmin yetkisi (2026-12-22).** Süper Admin artık `Gate` yetkilerini otomatik geçmez. Firma içindeki tüm sözleşmelere veri erişimi vardır, ama sayfa ve işlem yetkisi rolünden gelir; kodda `|| Gate::isSuperAdmin()` yazılmaz.
+8. **Zamanlanmış işler.** `cron/` altındaki nöbet hatırlatma, görev sonlandırma, araç KM hatırlatma, puantaj özel gün ve okuma HTÇ telafi işlerinde oturum yoktur; aktif sözleşmeleri tek tek dolaşmalı, `aktif_sozlesme_id` varsaymamalıdır.
+9. **İstemci kapsamı.** 6. aşama Mobil SPA (`mobile-spa/`) ve Personel PWA'yı (`views/personel-pwa/`) kapsar. `api/mobile` uçlarını kullanan React Native prototipi yayına alınacaksa aynı kapsam doğrulaması oraya da eklenir.
+
+## Ek F — Aşama Çıkış Koşulları
+
+| Aşama | İçerik | Bitti sayılması için |
+|---|---|---|
+| 1 | Envanter yenileme, yeni tablolar, nullable `sozlesme_id`, eşleşmeyen kayıt raporu | Script iki kez hatasız çalışır; mevcut ekranların davranışı ve sayıları değişmez |
+| 2 | `ActiveContractScope`, oturum, üst menü seçici, kullanıcı–sözleşme erişimi, önbellek anahtarları | Yetkisiz sözleşme URL ve API ile açılamaz; tek sözleşmede ana sayfa sayıları aynı kalır |
+| 3 | Hakediş ve operasyon ekranları, dış servis içe aktarımı | Çakışan iki sözleşmede işler ve otomatik miktarlar karışmaz (Ek E-2) |
+| 4 | Personel devri, araç, demirbaş ve aparat aktarımı | Ek C.7, D-4 ve D-8 testleri geçer |
+| 5 | Bordro, puantaj, izin, talep | Ön koşul: 2027 bordro modeli tamam, `docs/BORDRO_HESAPLAMA_KURALLARI.md` güncel. Eski dönem tutarlarında fark 0,00 ₺ |
+| 6 | Mobil SPA, Personel PWA, zamanlanmış işler | Masaüstüyle aynı kapsam ve aynı sayılar |
+| 7 | `sozlesme_id` zorunlu, FK'ler, dönem yapısının kaldırılması | Yedek alınmış; kodda dönem kullanımı kalmamış (Ek E-1) |
+
+1–2. aşamalar tek sözleşmeyle çalışan mevcut düzeni bozmaz. İkinci sözleşmede saha işi başlayacaksa 3. aşama o tarihten önce canlıda olmalıdır.

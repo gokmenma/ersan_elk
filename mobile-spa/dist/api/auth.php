@@ -139,7 +139,7 @@ function allowedCompanies(object $user): array
     $companies = rawAllowedCompanies($user);
 
     return array_map(static fn(object $company): array => [
-        'id' => Security::encrypt((string) $company->id),
+        'id' => Security::encryptStable((string) $company->id),
         'name' => (string) $company->firma_adi,
         'code' => (string) ($company->firma_kodu ?? ''),
     ], $companies);
@@ -308,7 +308,7 @@ function sessionPayload(): array
         'user' => publicUser($freshUser),
         'company_selected' => !empty($_SESSION['firma_id']),
         'company' => !empty($_SESSION['firma_id']) ? [
-            'id' => Security::encrypt((string) $_SESSION['firma_id']),
+            'id' => Security::encryptStable((string) $_SESSION['firma_id']),
             'name' => (string) ($_SESSION['firma_adi'] ?? ''),
             'code' => (string) ($_SESSION['firma_kodu'] ?? ''),
         ] : null,

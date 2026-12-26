@@ -31,6 +31,9 @@ if (empty($_SESSION['user_id']) || empty($_SESSION['user'])) {
 }
 
 $currentUserId = (int) $_SESSION['user_id'];
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    session_write_close();
+}
 $bildirimModel = new BildirimModel();
 $pushModel = new PushSubscriptionModel();
 $systemLog = new SystemLogModel();

@@ -550,7 +550,7 @@ class DosyaYonetimiService
         return ['token' => $sonuc['token'], 'gun' => $gun];
     }
 
-    public static function paylasimUrl(string $token): string
+    public static function paylasimUrl(string $token, string $sayfa = 'dosya-paylas.php'): string
     {
         $betik = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
         $kok = '';
@@ -563,7 +563,7 @@ class DosyaYonetimiService
         }
         $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
         $host = preg_replace('/[^A-Za-z0-9.:-]/', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
-        return ($https ? 'https' : 'http') . '://' . $host . $kok . '/dosya-paylas.php?t=' . $token;
+        return ($https ? 'https' : 'http') . '://' . $host . $kok . '/' . $sayfa . '?t=' . $token;
     }
 
     public function paylasimListele($sifreliDosyaId): array

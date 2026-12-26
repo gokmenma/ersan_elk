@@ -58,7 +58,7 @@ import {
 } from '@lucide/vue'
 import TopBar from '../components/TopBar.vue'
 import { auth } from '../services/auth.js'
-import { getContractProgress, getDashboard, getEndeksComparison, getKesmeComparison, readDashboardCache, saveDashboardSettings, syncDailyOperations, writeDashboardCache } from '../services/dashboard.js'
+import { getContractProgress, getDashboard, getEndeksComparison, getKesmeComparison, getOperations, readDashboardCache, saveDashboardSettings, syncDailyOperations, writeDashboardCache } from '../services/dashboard.js'
 import { notificationsState, toggleNotificationsDrawer } from '../services/notifications.js'
 import { canGlobalSearch, openSearchSheet } from '../services/search.js'
 
@@ -511,6 +511,31 @@ const operations = computed(() => {
   return list.sort((a, b) => (opSortOrder[a.key] || 99) - (opSortOrder[b.key] || 99))
 })
 
+const operationsLoading = ref(false)
+const operationsError = ref('')
+const operationsCanView = computed(() => {
+  const { reports, illegal, notices } = auth.state.permissions
+  return Boolean(reports || illegal || notices)
+})
+
+function applyOperations(list) {
+  dashboard.value = { ...dashboard.value, operations: list }
+  if (!loading.value) writeDashboardCache(dashboardScope(), dashboard.value)
+}
+
+async function loadOperations() {
+  if (operationsLoading.value || !operationsCanView.value) return
+  operationsLoading.value = true
+  operationsError.value = ''
+  try {
+    applyOperations(await getOperations())
+  } catch (reason) {
+    operationsError.value = reason.message
+  } finally {
+    operationsLoading.value = false
+  }
+}
+
 const operationLinks = {
   reading: '/raporlar?tab=okuma',
   reading_kiyas: '/raporlar?tab=okuma',
@@ -564,9 +589,7 @@ async function handleSyncOperations() {
   isSyncingOperations.value = true
   try {
     const res = await syncDailyOperations()
-    if (res?.dashboard) {
-      dashboard.value = res.dashboard
-    }
+    if (res?.operations) applyOperations(res.operations)
     showToast('Günlük operasyonlar KASKİ sisteminden sorgulandı ve güncellendi.')
   } catch (err) {
     console.error('Sorgulama hatası:', err)
@@ -640,7 +663,7 @@ function isCardVisible(cardId) {
   if (cardId === 'personnel') return Boolean(personnel.value)
   if (cardId === 'birthdays') return Boolean(birthdays.value)
   if (cardId === 'vehicles') return Boolean(vehicles.value)
-  if (cardId === 'operations') return operations.value.length > 0
+  if (cardId === 'operations') return operations.value.length > 0 || operationsLoading.value || Boolean(operationsError.value)
   if (cardId === 'endeks_comparison') return endeksCanView.value
   if (cardId === 'kesme_comparison') return kesmeCanView.value
   if (cardId === 'quick_actions') return actions.value.length > 0
@@ -1245,8 +1268,10 @@ async function load() {
   } else {
     loading.value = true
   }
+  loadOperations()
   try {
-    const data = await getDashboard()
+    const summary = await getDashboard()
+    const data = { ...summary, operations: dashboard.value.operations }
     applyDashboard(data)
     writeDashboardCache(scope, data)
   } catch (reason) {
@@ -1726,6 +1751,17 @@ onMounted(() => {
             </section>
 
             <!-- 5. GÜNÜN OPERASYONLARI -->
+            <div
+              v-else-if="cardId === 'operations' && !operations.length && operationsLoading"
+              class="clay-skeleton-card clay-skeleton-card--lg"
+              role="status"
+              aria-label="Operasyonlar yükleniyor"
+            ></div>
+            <div v-else-if="cardId === 'operations' && !operations.length && operationsError" class="clay-state-card" role="alert">
+              <strong>Operasyonlar alınamadı</strong>
+              <p>{{ operationsError }}</p>
+              <button type="button" class="clay-retry-btn" @click="loadOperations">Tekrar dene</button>
+            </div>
             <section
               v-else-if="cardId === 'operations' && operations.length"
               class="bento-card bento-card--white"

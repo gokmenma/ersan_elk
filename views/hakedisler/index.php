@@ -403,12 +403,18 @@ html[data-theme-preset="macos-dark"] #sozlesmeModalTabs .nav-link.active {
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <form id="yeniSozlesmeForm" class="modal-content">
             <input type="hidden" name="id" id="sozlesme_id">
+            <input type="hidden" name="kopya_kaynak_id" id="kopya_kaynak_id">
             <div class="modal-header bg-primary">
                 <h5 class="modal-title text-white" id="yeniSozlesmeModalLabel">Sözleşme Tanımla/Düzenle</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
                     aria-label="Close"></button>
             </div>
             <div class="modal-body">
+                <div class="alert alert-info d-none" id="sozlesmeKopyaUyarisi">
+                    <i class="bx bx-copy me-1"></i>
+                    Bu kayıt yeni bir sözleşme olarak kaydedilecek. Kaydetmeden önce ihale kayıt no, tarih ve bedel alanlarını kontrol edin.
+                    Hakedişler, iş artış/azalışları ve süre uzatımları kopyalanmaz.
+                </div>
                 <!-- Nav tabs -->
                 <ul class="nav nav-tabs nav-tabs-custom nav-justified" id="sozlesmeModalTabs" role="tablist">
                     <li class="nav-item">

@@ -24,6 +24,21 @@ function dashboardCan(array $permissionKeys): bool
     return Gate::allowsAny($permissionKeys);
 }
 
+function dashboardOperations(MobileDashboardModel $model, array $permissions): array
+{
+    $operations = [];
+    if ($permissions['reports']) {
+        $operations = [...$model->readings(), ...$model->workOperations()];
+    }
+    if ($permissions['illegal']) {
+        $operations[] = $model->illegalUse();
+    }
+    if ($permissions['notices']) {
+        $operations[] = $model->notices();
+    }
+    return $operations;
+}
+
 if (empty($_SESSION['user_id']) || empty($_SESSION['user']) || empty($_SESSION['firma_id'])) {
     dashboardResponse(['success' => false, 'message' => 'Oturumunuz sona ermiş.'], 401);
 }
@@ -58,7 +73,25 @@ $permissions = [
     'requests' => dashboardCan(['talepler', 'avans_talepleri', 'izin_talepleri', 'ariza_talepleri']),
 ];
 
-if (($_GET['section'] ?? '') === 'endeks_comparison') {
+$section = (string) ($_GET['section'] ?? '');
+
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
+
+if ($section === 'operations') {
+    if (!$permissions['reports'] && !$permissions['illegal'] && !$permissions['notices']) {
+        dashboardResponse(['success' => false, 'message' => 'Bu verilere erişim yetkiniz yok.'], 403);
+    }
+    try {
+        dashboardResponse(['success' => true, 'data' => ['operations' => dashboardOperations($model, $permissions)]]);
+    } catch (Throwable $error) {
+        error_log('Mobile dashboard operations API: ' . $error->getMessage());
+        dashboardResponse(['success' => false, 'message' => 'Operasyon verileri alınamadı.'], 500);
+    }
+}
+
+if ($section === 'endeks_comparison') {
     if (!$permissions['reports']) {
         dashboardResponse(['success' => false, 'message' => 'Bu verilere erişim yetkiniz yok.'], 403);
     }
@@ -70,7 +103,7 @@ if (($_GET['section'] ?? '') === 'endeks_comparison') {
     }
 }
 
-if (($_GET['section'] ?? '') === 'kesme_comparison') {
+if ($section === 'kesme_comparison') {
     if (!$permissions['reports']) {
         dashboardResponse(['success' => false, 'message' => 'Bu verilere erişim yetkiniz yok.'], 403);
     }
@@ -82,7 +115,7 @@ if (($_GET['section'] ?? '') === 'kesme_comparison') {
     }
 }
 
-if (($_GET['section'] ?? '') === 'contract_progress') {
+if ($section === 'contract_progress') {
     $allowedKeys = [];
     if ($permissions['reports']) {
         $allowedKeys = ['reading', 'reading_kiyas', 'cut_open', 'meter_change', 'sealing'];
@@ -156,18 +189,11 @@ try {
         $data['pending_approvals'] = $model->pendingApprovals();
     }
 
-    $operations = [];
-    if ($permissions['reports']) {
-        $operations = [...$model->readings(), ...$model->workOperations()];
-    }
-    if ($permissions['illegal']) {
-        $operations[] = $model->illegalUse();
-    }
-    if ($permissions['notices']) {
-        $operations[] = $model->notices();
-    }
-    if ($operations !== []) {
-        $data['operations'] = $operations;
+    if ($section !== 'summary') {
+        $operations = dashboardOperations($model, $permissions);
+        if ($operations !== []) {
+            $data['operations'] = $operations;
+        }
     }
 
     dashboardResponse(['success' => true, 'data' => $data]);

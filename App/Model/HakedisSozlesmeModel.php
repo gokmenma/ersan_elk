@@ -5,6 +5,7 @@ namespace App\Model;
 use App\Model\Model;
 use App\Helper\Security;
 use App\Helper\Helper;
+use InvalidArgumentException;
 use PDO;
 
 class HakedisSozlesmeModel extends Model
@@ -20,6 +21,70 @@ class HakedisSozlesmeModel extends Model
     {
         $stmt = $this->db->prepare("UPDATE hakedis_sozlesmeler SET cari_id = ? WHERE id = ? AND firma_id = ? AND silinme_tarihi IS NULL");
         return $stmt->execute([$cariId, $sozlesmeId, $firmaId]);
+    }
+
+    public function ekle(array $data): int
+    {
+        $data['olusturma_tarihi'] = date('Y-m-d H:i:s');
+
+        $kolonStmt = $this->db->prepare("SELECT COUNT(*) FROM information_schema.columns
+            WHERE table_schema = DATABASE() AND table_name = ? AND column_name = 'sozlesme_donem_id'");
+        $kolonStmt->execute([$this->table]);
+        if ((int) $kolonStmt->fetchColumn() > 0) {
+            $donem = (new SozlesmeDonemModel())->getActiveDonem((int) $data['firma_id']);
+            if (!$donem) {
+                throw new InvalidArgumentException('Sözleşme kaydedebilmek için önce bir sözleşme dönemi tanımlayın.');
+            }
+            $data['sozlesme_donem_id'] = (int) $donem->id;
+        }
+
+        $kolonlar = implode(', ', array_keys($data));
+        $degerler = ':' . implode(', :', array_keys($data));
+        $stmt = $this->db->prepare("INSERT INTO {$this->table} ($kolonlar) VALUES ($degerler)");
+        $stmt->execute($data);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function kopyaTaslagi(int $sozlesmeId, int $firmaId): ?array
+    {
+        $stmt = $this->db->prepare("SELECT * FROM {$this->table} WHERE id = ? AND firma_id = ? AND silinme_tarihi IS NULL");
+        $stmt->execute([$sozlesmeId, $firmaId]);
+        $sozlesme = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$sozlesme) {
+            return null;
+        }
+
+        $uzatimStmt = $this->db->prepare("SELECT onceki_bitis_tarihi, uzatim_gun FROM hakedis_sure_uzatimlari
+            WHERE sozlesme_id = ? ORDER BY uzatim_no, id");
+        $uzatimStmt->execute([$sozlesmeId]);
+        $uzatimlar = $uzatimStmt->fetchAll(PDO::FETCH_ASSOC);
+        if ($uzatimlar) {
+            $sozlesme['isin_bitecegi_tarih'] = $uzatimlar[0]['onceki_bitis_tarihi'];
+            if ($sozlesme['isin_suresi'] !== null) {
+                $sozlesme['isin_suresi'] = max(0, (int) $sozlesme['isin_suresi'] - (int) array_sum(array_column($uzatimlar, 'uzatim_gun')));
+            }
+        }
+
+        unset($sozlesme['id'], $sozlesme['firma_id'], $sozlesme['sozlesme_donem_id'], $sozlesme['olusturma_tarihi'], $sozlesme['silinme_tarihi']);
+        $sozlesme['durum'] = 'aktif';
+        foreach (['yuzde_yirmi_fazla_is', 'son_sure_uzatimi', 'gecici_kabul_tarihi', 'gecici_kabul_itibar_tarihi', 'gecici_kabul_onanma_tarihi'] as $alan) {
+            $sozlesme[$alan] = null;
+        }
+
+        $kalemStmt = $this->db->prepare("SELECT k.id, k.poz_no, k.kalem_adi, k.birim, k.teklif_edilen_birim_fiyat,
+                   k.miktari - COALESCE((
+                       SELECT SUM(rk.degisim_miktari)
+                       FROM hakedis_is_revizyon_kalemleri rk
+                       INNER JOIN hakedis_is_revizyonlari r ON r.id = rk.revizyon_id
+                       WHERE rk.kalem_id = k.id AND r.sozlesme_id = k.sozlesme_id
+                   ), 0) AS sozlesme_ilk_miktari
+            FROM hakedis_kalemleri k
+            WHERE k.sozlesme_id = ? AND k.silinme_tarihi IS NULL
+            ORDER BY k.id");
+        $kalemStmt->execute([$sozlesmeId]);
+
+        return ['data' => $sozlesme, 'kalemler' => $kalemStmt->fetchAll(PDO::FETCH_ASSOC)];
     }
 
     public function ajaxList(array $params, int $firma_id): array

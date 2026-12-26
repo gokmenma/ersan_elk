@@ -1,6 +1,23 @@
 # Active Context
 
 
+## 2026-12-26 — Yönetici mobil ana sayfa açılışı hızlandırma
+- Neden: `auth.php` firma kimliğini her istekte rastgele IV ile şifrelediği için `localStorage` ana sayfa önbelleğinin anahtarı hiç tutmuyor, her açılış iskeletle başlıyordu. Firma kimliği artık `Security::encryptStable()` ile üretilir.
+- `dashboard.php` yeni bölümler: `section=summary` (operasyonsuz) ve `section=operations`. Operasyon kartı ayrı yüklenir, diğer kartları bekletmez. Parametresiz çağrı eski yanıtı verir.
+- `dashboard.php`, `badges.php`, `notifications.php` GET isteklerinde oturum kilidi erken bırakılır.
+- Önbellek yalnız aynı gün geçerlidir; eski anahtarlar otomatik silinir. Saha personel durumu istek başına bir kez sorgulanır.
+- Yerelde operasyon sorgusuna 4 sn gecikme eklenerek ölçüldü: ilk açılış 5,1 → 0,8 sn, ikinci açılış 4,7 → 0,7 sn. Canlı ölçülmedi; `sql/2026_12_22_ana_sayfa_performans_indeksleri.sql` canlıda gereklidir.
+
+## 2026-12-26 — Sözleşme bazlı yönetim planı güncellendi
+- `PLAN.md` (Ana Firma → Sözleşme/İhale) yenilendi: yeni tablolar (A.7), bulgular (Ek E), aşama çıkış koşulları (Ek F). Uygulama başlamadı.
+- Ek B-10 onaylandı: aparat ve personel hareketleri sözleşme bazlı; mahalle listesi, aparat tipleri ve bordro parametreleri firmada ortak. Yerel sayım yenilendi (Ek A.8); canlı sayım yapılmadı.
+
+## 2026-12-25 — Sözleşme kopyalama
+- Sözleşmeler listesine Kopyala düğmesi eklendi (`kopyalaSozlesme`, API `getSozlesmeKopya`); form dolu açılır, kaydedilince yeni sözleşme oluşur.
+- Kalemler iş artışı öncesi miktarla, bitiş tarihi/süre uzatım öncesi değerle gelir; kalemlerin otomatik miktar kaynakları da kopyalanır. Hakediş, revizyon, süre uzatımı ve geçici kabul bilgileri kopyalanmaz.
+- Yeni sözleşme kaydı `HakedisSozlesmeModel::ekle()` üzerinden yapılır; zorunlu `sozlesme_donem_id` aktif dönemden doldurulur (önceden boş kaldığı için kayıt hata veriyordu).
+- Ana sayfa hedefleri (`operasyonHedefleri`) sözleşme tarihi en yeni aktif sözleşmeyi kullanır; kopya aktif kaydedilirse hedefler ona geçebilir.
+
 ## 2026-12-24 — Web'e açık geçici script ve dosyaların kapatılması
 - `test_menu_module.php` (girişsiz `user_id = 1` oturumu açıyordu), `run_migration_temp.php` ve `check_debug_temp.php` silindi.
 - Kök `.htaccess`: nokta ile başlayan yollar (`.git` dahil), `sql/`, `docs/`, `memory-bank/`, `test/`, `tests/`, `scripts/`, `logs/` vb. dizinler ile kod dizinlerindeki xls/xlsx/docx/sql/md/txt dosyaları 403 döner. `downloads/ErsanEImza.jar` bilerek açıktır.
@@ -9,6 +26,8 @@
 ## 2026-12-24 — Araç ruhsatı paylaşma
 - Yönetici mobil (`AracView.vue`: ruhsat kartı ve tam ekran görüntüleyici) ile web araç düzenleme penceresine (`#btnRuhsatPaylas`) Paylaş düğmesi eklendi.
 - Bağlantı değil dosyanın kendisi `navigator.share` ile gönderilir; desteklenmiyorsa dosya indirilir. Tarayıcı dokunma izni düşerse dosya bellekte bekler, ikinci dokunuşta paylaşılır.
+- Web artık YouTube benzeri pencere açar (WhatsApp, E-posta, Gmail, Telegram, İndir, Kopyala). Herkese açık `ruhsat-paylas.php` bağlantısı 7 gün geçerlidir (`AracRuhsatPaylasimModel`); kullanılmadan kapatılırsa veya ruhsat değişir/silinirse geçersiz olur, pencereden iptal edilebilir.
+- Canlıda `sql/2026_12_24_arac_ruhsat_paylasimlari.sql` çalıştırılmalı; çalıştırılmazsa webde Paylaş hata verir.
 - Dosya `amac=paylas` ile alınır ve "Araç Ruhsat Paylaşma" olarak loglanır.
 - `views/arac-takip/ruhsat-goruntule.php` artık `arac_takip_yonetim` yetkisi ister (`police-goruntule.php` ile aynı).
 

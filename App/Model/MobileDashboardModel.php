@@ -8,6 +8,13 @@ use Throwable;
 
 class MobileDashboardModel
 {
+    private ?PersonelHareketleriModel $hareketModel = null;
+
+    private function hareketModel(): PersonelHareketleriModel
+    {
+        return $this->hareketModel ??= new PersonelHareketleriModel();
+    }
+
     private function safely(callable $callback, mixed $fallback = null): mixed
     {
         try {
@@ -58,8 +65,7 @@ class MobileDashboardModel
         $model = new PersonelModel();
         $counts = $this->safely(fn() => $model->personelSayilari('personel'), (object) []);
         $advanced = $this->safely(fn() => $model->getAdvancedDashboardStats(), (object) []);
-        $hareketModel = new PersonelHareketleriModel();
-        $lateCount = (int) $this->safely(fn() => $hareketModel->getGecKalanlarCount($firmaId), 0);
+        $lateCount = (int) $this->safely(fn() => $this->hareketModel()->getGecKalanlarCount($firmaId), 0);
 
         $active = (int) ($counts->aktif_personel ?? 0);
         $onLeave = (int) ($advanced->izinli_personel ?? 0);
@@ -83,7 +89,7 @@ class MobileDashboardModel
         return $this->safely(function () use ($firmaId, $empty): array {
             $depts = (new PersonelModel())->getRestrictedDeptArray();
             $personelModel = new PersonelModel();
-            $hareket = new PersonelHareketleriModel();
+            $hareket = $this->hareketModel();
             $stmt = $personelModel->getDb()->prepare("SELECT TRIM(departman) AS departman, COUNT(*) AS adet FROM personel
                 WHERE firma_id = :firma_id AND aktif_mi = 1 AND saha_takibi = 0 AND silinme_tarihi IS NULL AND departman LIKE :dept GROUP BY TRIM(departman)");
             $stmt->execute([':firma_id' => $firmaId, ':dept' => '%BÜRO%']);

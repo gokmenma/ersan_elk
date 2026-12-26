@@ -55,6 +55,10 @@ $permissions = [
     'requests' => $canAvans || $canIzin || $canAriza,
 ];
 
+if ($method === 'GET' && session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
+
 function badgesRowIds(array $rows): array
 {
     return array_map(static fn ($row): int => (int) (is_object($row) ? $row->id : ($row['id'] ?? 0)), $rows);

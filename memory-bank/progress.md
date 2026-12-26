@@ -1,11 +1,25 @@
 # Progress
 
 
+## 2026-12-26 — Yönetici Mobil Ana Sayfa Hızı
+- [x] Önbellek anahtarı, ayrı operasyon isteği ve oturum kilidi düzeltildi; yanıt içeriği eskiyle karşılaştırıldı, tarayıcıda test edildi, `dist` derlendi
+- [ ] Canlıya yükleme, indeks SQL'inin canlıda çalıştığının ve gerçek sürenin kontrolü
+
+## 2026-12-26 — Sözleşme Bazlı Yönetim
+- [x] `PLAN.md` güncellendi
+- [x] Ek B-10 kararları onaylandı
+- [x] Yerel envanter sayımı
+- [ ] Canlı sayım ve 1. aşama
+
+## 2026-12-25 — Sözleşme Kopyalama
+- [x] Kopyala düğmesi, API ve model eklendi; yerelde tarayıcıda kopyalama, düzenleme ve yeni kayıt formu test edildi
+
 ## 2026-12-24 — Web'e Açık Geçici Script ve Dosyalar
 - [x] Üç geçici script silindi, hassas dizin ve dosyalar kök `.htaccess` ile kapatıldı (yerelde HTTP ile doğrulandı)
 - [ ] `.htaccess` dosyasının canlıya elle yüklenmesi, silinen scriptlerin canlıdan kalktığının ve `.git/config` erişiminin kontrolü
 
 ## 2026-12-24
+- Web ruhsat paylaşım penceresi ve 7 günlük bağlantı eklendi, yerelde tarayıcıda test edildi. Canlıda `2026_12_24_arac_ruhsat_paylasimlari.sql` çalıştırılması bekliyor.
 - Araç ruhsatına mobil ve webde Paylaş eklendi; paylaşım, tekrar dokunma ve indirme yolları tarayıcıda taklit edilmiş paylaşım menüsüyle test edildi (gerçek telefonda deneme bekliyor).
 
 ## 2026-12-23

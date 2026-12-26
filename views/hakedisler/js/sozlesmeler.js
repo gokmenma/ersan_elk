@@ -250,7 +250,7 @@ function initSozlesmelerTable() {
       {
         data: "id",
         className: "text-center",
-        width: "120px",
+        width: "150px",
         orderable: false,
         searchable: false,
         render: function (data) {
@@ -261,6 +261,9 @@ function initSozlesmelerTable() {
               </a>
               <button type="button" class="btn btn-subtle-warning table-action-btn sozlesme-duzenle" data-id="${data}" onclick="editSozlesme(${data})" title="Düzenle">
                 <i class="bx bx-edit-alt font-size-14"></i>
+              </button>
+              <button type="button" class="btn btn-subtle-info table-action-btn sozlesme-kopyala" data-id="${data}" onclick="kopyalaSozlesme(${data})" title="Kopyala">
+                <i class="bx bx-copy font-size-14"></i>
               </button>
               <button type="button" class="btn btn-subtle-danger table-action-btn sozlesme-sil" data-id="${data}" onclick="deleteSozlesme(${data})" title="Sil">
                 <i class="bx bx-trash font-size-14"></i>
@@ -299,6 +302,7 @@ function saveSozlesme(form) {
     if (ad && fiyat > 0) {
       kalemler.push({
         id: kalemId,
+        kaynak_kalem_id: $(this).attr("data-kaynak-kalem-id") || "",
         poz_no: pNo,
         kalem_adi: ad,
         birim: birim,
@@ -370,7 +374,21 @@ function deleteSozlesme(id) {
   });
 }
 
+function sozlesmeKopyaModu(kaynakId) {
+  $("#kopya_kaynak_id").val(kaynakId || "");
+  $("#sozlesmeKopyaUyarisi").toggleClass("d-none", !kaynakId);
+  $("#yeniSozlesmeModalLabel").text(kaynakId ? "Sözleşmeyi Kopyala" : "Sözleşme Tanımla/Düzenle");
+}
+
+function kopyalaSozlesme(id) {
+  sozlesmeFormunuDoldur(id, true);
+}
+
 function editSozlesme(id) {
+  sozlesmeFormunuDoldur(id, false);
+}
+
+function sozlesmeFormunuDoldur(id, kopya) {
   Swal.fire({
     title: "Yükleniyor...",
     allowEscapeKey: false,
@@ -382,7 +400,7 @@ function editSozlesme(id) {
 
   $.post(
     "views/hakedisler/online-api.php",
-    { type: "getSozlesme", id: id },
+    { type: kopya ? "getSozlesmeKopya" : "getSozlesme", id: id },
     function (res) {
       if (res.status === "success") {
         Swal.close();
@@ -390,6 +408,8 @@ function editSozlesme(id) {
         const form = $("#yeniSozlesmeForm")[0];
         form.reset();
         $("#birimFiyatBody").empty();
+        $("#sozlesme_id").val("");
+        sozlesmeKopyaModu(kopya ? id : null);
 
         // Populate form
         for (let key in data) {
@@ -431,7 +451,11 @@ function editSozlesme(id) {
               adi = parts.join(" - ");
             }
 
-            tr.find('input[name="kalem_id[]"]').val(k.id);
+            if (kopya) {
+              tr.attr("data-kaynak-kalem-id", k.id);
+            } else {
+              tr.find('input[name="kalem_id[]"]').val(k.id);
+            }
             tr.find('input[name="kalem_poz_no[]"]').val(pz);
             tr.find('input[name="kalem_adi[]"]').val(adi);
             tr.find('select[name="kalem_birim[]"]').val(k.birim);
@@ -452,8 +476,14 @@ function editSozlesme(id) {
           .prop("readonly", sureUzatimiVar)
           .attr("title", sureUzatimiVar ? "Bu alan süre uzatımları sekmesinden güncellenir." : "");
 
-        revizyonSekmesiniHazirla(data.id, res.kalemler || [], data.sozlesme_bedeli, res.revizyon_sayisi);
-        sureUzatimSekmesiniHazirla(data.id, data.isin_bitecegi_tarih, res.sure_uzatim_sayisi);
+        if (kopya) {
+          revizyonSekmesiniSifirla();
+          sureUzatimSekmesiniSifirla();
+          hesaplaGenelToplam();
+        } else {
+          revizyonSekmesiniHazirla(data.id, res.kalemler || [], data.sozlesme_bedeli, res.revizyon_sayisi);
+          sureUzatimSekmesiniHazirla(data.id, data.isin_bitecegi_tarih, res.sure_uzatim_sayisi);
+        }
 
         // Reset tab
         $('.nav-tabs a[href="#sozlesme-bilgileri-tab"]').tab("show");
@@ -482,13 +512,16 @@ function editSozlesme(id) {
       }
     },
     "json",
-  );
+  ).fail(function () {
+    Swal.fire("Hata", "Sunucu bağlantısında sorun oluştu.", "error");
+  });
 }
 
 // Yeni Sözleşme Butonu Eventi
 $(document).on("click", '[data-bs-target="#yeniSozlesmeModal"]', function () {
   $("#yeniSozlesmeForm")[0].reset();
   $("#sozlesme_id").val("");
+  sozlesmeKopyaModu(null);
   $('#yeniSozlesmeForm [name="isin_bitecegi_tarih"], #yeniSozlesmeForm [name="isin_suresi"]')
     .prop("readonly", false).attr("title", "");
   $("#birimFiyatBody").empty();

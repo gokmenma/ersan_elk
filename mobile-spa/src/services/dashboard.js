@@ -1,4 +1,19 @@
-const DASHBOARD_CACHE_PREFIX = 'ersan_mobile_dashboard_cache_'
+const DASHBOARD_CACHE_PREFIX = 'ersan_mobile_dashboard_v2_'
+const LEGACY_CACHE_PREFIX = 'ersan_mobile_dashboard_cache_'
+
+function istanbulDay(value) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(value)
+}
+
+function removeCacheEntries(prefixes) {
+  try {
+    Object.keys(localStorage)
+      .filter((key) => prefixes.some((prefix) => key.startsWith(prefix)))
+      .forEach((key) => localStorage.removeItem(key))
+  } catch {}
+}
+
+removeCacheEntries([LEGACY_CACHE_PREFIX])
 
 function dashboardCacheKey(scope) {
   return DASHBOARD_CACHE_PREFIX + String(scope || '')
@@ -8,7 +23,8 @@ export function readDashboardCache(scope) {
   try {
     const raw = localStorage.getItem(dashboardCacheKey(scope))
     const parsed = raw ? JSON.parse(raw) : null
-    return parsed && typeof parsed === 'object' && parsed.data ? parsed.data : null
+    if (!parsed?.data || istanbulDay(new Date(parsed.at)) !== istanbulDay(new Date())) return null
+    return parsed.data
   } catch {
     return null
   }
@@ -21,18 +37,21 @@ export function writeDashboardCache(scope, data) {
 }
 
 export function clearDashboardCache() {
-  try {
-    Object.keys(localStorage)
-      .filter((key) => key.startsWith(DASHBOARD_CACHE_PREFIX))
-      .forEach((key) => localStorage.removeItem(key))
-  } catch {}
+  removeCacheEntries([DASHBOARD_CACHE_PREFIX, LEGACY_CACHE_PREFIX])
 }
 
 export async function getDashboard() {
-  const response = await fetch('/api/dashboard.php', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+  const response = await fetch('/api/dashboard.php?section=summary', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
   const payload = await response.json().catch(() => ({ success: false, message: 'Sunucudan geçersiz yanıt alındı.' }))
   if (!response.ok || !payload.success) throw new Error(payload.message || 'Ana sayfa verileri alınamadı.')
   return payload.data || {}
+}
+
+export async function getOperations() {
+  const response = await fetch('/api/dashboard.php?section=operations', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+  const payload = await response.json().catch(() => ({ success: false, message: 'Sunucudan geçersiz yanıt alındı.' }))
+  if (!response.ok || !payload.success) throw new Error(payload.message || 'Operasyon verileri alınamadı.')
+  return payload.data?.operations || []
 }
 
 export async function getEndeksComparison() {
@@ -111,8 +130,7 @@ export async function syncDailyOperations() {
     throw new Error(message)
   }
 
-  const freshDashboard = await getDashboard()
-  return { results, dashboard: freshDashboard }
+  return { results, operations: await getOperations() }
 }
 
 
